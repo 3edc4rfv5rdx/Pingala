@@ -52,7 +52,7 @@ MapView::MapView(QWidget *parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
-    setDragMode(QGraphicsView::ScrollHandDrag);
+    showCursor();
     // Lines keep their width on screen, so an item does not know exactly how
     // much of the map it covers; the whole view is painted instead.
     setViewportUpdateMode(QGraphicsView::FullViewportUpdate);
@@ -82,19 +82,20 @@ void MapView::setEditor(MapEditor *editor)
     m_editor = editor;
     m_panning = false;
     m_scene->setAllAddressesShown(editor != nullptr);
-    setDragMode(editor ? QGraphicsView::NoDrag : QGraphicsView::ScrollHandDrag);
     if (editor) {
         connect(editor, &MapEditor::marksChanged, this, [this] { viewport()->update(); });
-        connect(editor, &MapEditor::toolChanged, this, &MapView::showToolCursor);
-        showToolCursor();
+        connect(editor, &MapEditor::toolChanged, this, &MapView::showCursor);
     }
+    showCursor();
     viewport()->update();
 }
 
-void MapView::showToolCursor()
+void MapView::showCursor()
 {
-    viewport()->setCursor(m_editor->tool() == MapEditor::Tool::Select ? Qt::ArrowCursor
-                                                                      : Qt::CrossCursor);
+    const bool drawing = m_editor && m_editor->tool() != MapEditor::Tool::Select;
+    viewport()->setCursor(m_panning ? Qt::ClosedHandCursor
+                          : drawing ? Qt::CrossCursor
+                                    : Qt::ArrowCursor);
 }
 
 void MapView::fitMap()
@@ -151,16 +152,13 @@ void MapView::wheelEvent(QWheelEvent *event)
 void MapView::mousePressEvent(QMouseEvent *event)
 {
     m_pressedAt = event->pos();
-    if (m_editor) {
-        if (event->button() == Qt::LeftButton) {
-            m_editor->press(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
-        } else {
-            m_panning = true;
-            m_pannedAt = event->pos();
-        }
-        return;
+    if (event->button() != Qt::LeftButton) {
+        m_panning = true;
+        m_pannedAt = event->pos();
+        showCursor();
+    } else if (m_editor) {
+        m_editor->press(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
     }
-    QGraphicsView::mousePressEvent(event);
 }
 
 void MapView::mouseDoubleClickEvent(QMouseEvent *event)
@@ -176,39 +174,34 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
     // Not the end of a drag.
     const bool isClick =
         (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance();
-    if (m_editor) {
-        if (event->button() == Qt::LeftButton) {
+    if (event->button() == Qt::LeftButton) {
+        if (m_editor)
             m_editor->release();
-            return;
-        }
-        m_panning = false;
-        if (event->button() == Qt::RightButton && isClick)
-            m_editor->openMenu(mapToScene(event->pos()), 1 / currentScale());
+        else if (isClick)
+            m_scene->toggleAddressAt(mapToScene(event->pos()));
         return;
     }
-    QGraphicsView::mouseReleaseEvent(event);
-    if (event->button() == Qt::LeftButton && isClick)
-        m_scene->toggleAddressAt(mapToScene(event->pos()));
+    m_panning = false;
+    showCursor();
+    if (event->button() != Qt::RightButton || !isClick)
+        return;
+    if (m_editor)
+        m_editor->openMenu(mapToScene(event->pos()), 1 / currentScale());
+    else
+        emit menuWanted();
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
 {
-    if (m_editor) {
-        if (m_panning) {
-            scrollBy(m_pannedAt - event->pos());
-            m_pannedAt = event->pos();
-            m_fitted = false;
-        }
-        m_editor->move(mapToScene(event->pos()));
-        // The view keeps the place under the mouse for the zoom.
-        QGraphicsView::mouseMoveEvent(event);
-        return;
-    }
-    const QPoint before(horizontalScrollBar()->value(), verticalScrollBar()->value());
-    QGraphicsView::mouseMoveEvent(event);
-    // Only a drag scrolls the view here.
-    if (QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value()) != before)
+    if (m_panning) {
+        scrollBy(m_pannedAt - event->pos());
+        m_pannedAt = event->pos();
         m_fitted = false;
+    }
+    if (m_editor)
+        m_editor->move(mapToScene(event->pos()));
+    // The view keeps the place under the mouse for the zoom.
+    QGraphicsView::mouseMoveEvent(event);
 }
 
 void MapView::keyPressEvent(QKeyEvent *event)

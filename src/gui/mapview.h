@@ -11,9 +11,9 @@ namespace netmon {
 class MapEditor;
 class MapScene;
 
-// Shows the map. It is kept fitted to the window until the user zooms or
-// drags it; fitMap() fits it again. A click on a node shows its address, and
-// another one hides it.
+// Shows the map. It is kept fitted to the window until the user zooms it or
+// drags it with the right or the middle button; fitMap() fits it again. A
+// click on a node shows its address, and another one hides it.
 class MapView : public QGraphicsView
 {
     Q_OBJECT
@@ -38,9 +38,8 @@ public:
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
 
-    // While there is an editor the left button is the editor's, and the map
-    // is dragged with the others; a click of the right one opens the
-    // menu. Null ends the editing.
+    // While there is an editor the left button is the editor's, and a click
+    // of the right one opens the editor's menu. Null ends the editing.
     void setEditor(MapEditor *editor);
 
 public slots:
@@ -48,6 +47,10 @@ public slots:
     // Draws the map and its title this far from their places, in screen
     // pixels; a fitted map has room for PictureShift::MAX_SHIFT.
     void setShift(const QPoint &shift);
+
+signals:
+    // A click of the right button while there is no editor.
+    void menuWanted();
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -61,7 +64,8 @@ protected:
     void drawForeground(QPainter *painter, const QRectF &rect) override;
 
 private:
-    void showToolCursor();
+    // The cursor of what the mouse does now.
+    void showCursor();
     // Puts the title to its corner, with the shift.
     void placeTitle();
     void scrollBy(const QPoint &pixels);
@@ -69,7 +73,7 @@ private:
     MapScene *m_scene;
     QLabel *m_title;
     MapEditor *m_editor = nullptr;
-    // The map is being dragged while edited.
+    // The map is being dragged.
     bool m_panning = false;
     QPoint m_pannedAt;
     bool m_fitted = true;

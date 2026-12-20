@@ -16,7 +16,9 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QKeySequence>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QtTest>
@@ -204,6 +206,34 @@ private slots:
         QVERIFY(scene->isAddressShown(1));
         click(QPointF(0, 0));
         QVERIFY(!scene->isAddressShown(1));
+    }
+
+    void dragsMapWithRightButtonOnly()
+    {
+        MapView view;
+        view.resize(800, 600);
+        view.setMap(sampleMap());
+        view.show();
+        QSignalSpy menu(&view, &MapView::menuWanted);
+        const QPoint from(100, 100);
+        const QPoint shift(60, 40);
+        const auto drag = [&](Qt::MouseButton button) {
+            const QPointF place = view.mapToScene(from);
+            QTest::mousePress(view.viewport(), button, Qt::NoModifier, from);
+            // QTest::mouseMove() tells of no button held.
+            QMouseEvent move(QEvent::MouseMove, from + shift, view.mapToGlobal(from + shift),
+                             Qt::NoButton, button, Qt::NoModifier);
+            QCoreApplication::sendEvent(view.viewport(), &move);
+            QTest::mouseRelease(view.viewport(), button, Qt::NoModifier, from + shift);
+            return view.mapFromScene(place) - from;
+        };
+        QCOMPARE(drag(Qt::LeftButton), QPoint(0, 0));
+        QVERIFY(view.isFitted());
+        QCOMPARE(drag(Qt::RightButton), shift);
+        QVERIFY(!view.isFitted());
+        QCOMPARE(menu.count(), 0);
+        QTest::mouseClick(view.viewport(), Qt::RightButton, Qt::NoModifier, from);
+        QCOMPARE(menu.count(), 1);
     }
 
     void fitsMapToWindow()

@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The left button no longer drags the map, the right one does, and its click opens a menu with Edit
 - F: What adds a copy at once is called Duplicate
 - N: The right button opens a menu in the editor: change, copy, delete, new node
 - F: The properties open in a dialog, by the right button or a double click, with no panel beside the map

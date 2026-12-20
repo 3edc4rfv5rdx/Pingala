@@ -62,6 +62,8 @@ private:
     void drawEditedMap();
     void enableEditActions();
     void editProperties();
+    // The menu of the map while it is not edited.
+    void showViewMenu();
     // What can be done with the selection and at the place of the click.
     void showEditMenu();
 

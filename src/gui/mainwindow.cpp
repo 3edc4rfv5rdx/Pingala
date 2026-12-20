@@ -188,6 +188,8 @@ void MainWindow::createEditTools()
     // Later: the view must be done with the mouse before a dialog or a menu opens.
     connect(m_editor, &MapEditor::propertiesWanted, this, &MainWindow::editProperties,
             Qt::QueuedConnection);
+    connect(m_view, &MapView::menuWanted, this, &MainWindow::showViewMenu,
+            Qt::QueuedConnection);
     connect(m_editor, &MapEditor::menuWanted, this, &MainWindow::showEditMenu,
             Qt::QueuedConnection);
     connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
@@ -225,6 +227,15 @@ void MainWindow::editProperties()
     PropertiesDialog dialog(m_editor, m_monitor->config(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     dialog.exec();
+}
+
+void MainWindow::showViewMenu()
+{
+    QMenu menu(this);
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    menu.addAction(m_editAction);
+    menu.addAction(m_fitAction);
+    menu.exec(QCursor::pos());
 }
 
 void MainWindow::showEditMenu()
