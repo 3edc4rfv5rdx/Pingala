@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The button of the menu is no longer hidden under the page shown
 - N: One button left of the name of the map in place of the menu bar
 - N: A window of settings: the language, the times and the thresholds of the ping; they hold at once
 - N: A Lock button in the corner of the map while it is not locked

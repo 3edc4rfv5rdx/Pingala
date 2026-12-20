@@ -417,6 +417,13 @@ private slots:
         QVERIFY(button && button->isVisible());
         QWidget *pages = button->parentWidget();
         QCOMPARE(pages->childAt(button->geometry().center()), button);
+        // And over a map opened after that.
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        QString error;
+        QVERIFY2(MapFile::write(path, NetworkMap(), error), qPrintable(error));
+        window.openMap(path);
+        QCOMPARE(pages->childAt(button->geometry().center()), button);
 
         // The keys work while the menu is closed, those of its submenus too.
         QAction *lock = nullptr;
@@ -427,7 +434,6 @@ private slots:
         }
         QVERIFY(lock);
         QSignalSpy toggled(lock, &QAction::toggled);
-        lock->setEnabled(true);
         QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier);
         QCOMPARE(toggled.count(), 1);
     }

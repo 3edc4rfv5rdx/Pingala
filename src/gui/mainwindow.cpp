@@ -383,6 +383,8 @@ void MainWindow::createMenuButton()
     m_menuButton->setFixedSize(side, side);
     m_menuButton->move(MENU_BUTTON_PLACE);
     m_menuButton->raise();
+    // A page comes out on top of all when it is shown.
+    connect(m_pages, &QStackedWidget::currentChanged, m_menuButton, &QWidget::raise);
     m_view->setTitlePlace(MENU_BUTTON_PLACE + QPoint(side + MENU_BUTTON_GAP, side / 2));
 }
 
