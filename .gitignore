@@ -1,0 +1,7 @@
+/build*/
+/ADD/
+CMakeLists.txt.user*
+/OUT/
+/DOC/
+/tools/
+.*.swp
