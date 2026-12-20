@@ -84,7 +84,6 @@ void MapView::setEditor(MapEditor *editor)
     m_scene->setAllAddressesShown(editor != nullptr);
     if (editor) {
         connect(editor, &MapEditor::marksChanged, this, [this] { viewport()->update(); });
-        connect(editor, &MapEditor::toolChanged, this, &MapView::showCursor);
     }
     showCursor();
     viewport()->update();
@@ -92,10 +91,7 @@ void MapView::setEditor(MapEditor *editor)
 
 void MapView::showCursor()
 {
-    const bool drawing = m_editor && m_editor->tool() != MapEditor::Tool::Select;
-    viewport()->setCursor(m_panning ? Qt::ClosedHandCursor
-                          : drawing ? Qt::CrossCursor
-                                    : Qt::ArrowCursor);
+    viewport()->setCursor(m_panning ? Qt::ClosedHandCursor : Qt::ArrowCursor);
 }
 
 void MapView::fitMap()

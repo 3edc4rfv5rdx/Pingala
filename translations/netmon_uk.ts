@@ -123,7 +123,7 @@
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Редагувати</translation>
+        <translation>&amp;Редагування</translation>
     </message>
     <message>
         <source>New map</source>
@@ -146,22 +146,6 @@
         <translation>Зберегти зміни?</translation>
     </message>
     <message>
-        <source>Select</source>
-        <translation>Вибір</translation>
-    </message>
-    <message>
-        <source>Node</source>
-        <translation>Вузол</translation>
-    </message>
-    <message>
-        <source>Link</source>
-        <translation>Зв'язок</translation>
-    </message>
-    <message>
-        <source>Area</source>
-        <translation>Область</translation>
-    </message>
-    <message>
         <source>Undo</source>
         <translation>Скасувати</translation>
     </message>
@@ -182,10 +166,6 @@
         <translation>Зберегти</translation>
     </message>
     <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
         <source>Larger</source>
         <translation>Більше</translation>
     </message>
@@ -194,16 +174,28 @@
         <translation>Менше</translation>
     </message>
     <message>
-        <source>Change</source>
-        <translation>Змінити</translation>
-    </message>
-    <message>
         <source>This computer</source>
         <translation>Цей комп'ютер</translation>
     </message>
     <message>
         <source>New node</source>
         <translation>Новий вузол</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Змінити</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>З'єднати</translation>
+    </message>
+    <message>
+        <source>New area</source>
+        <translation>Нова область</translation>
+    </message>
+    <message>
+        <source>Edit map</source>
+        <translation>Редагувати карту</translation>
     </message>
 </context>
 <context>

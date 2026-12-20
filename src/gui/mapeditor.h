@@ -19,8 +19,6 @@ class MapEditor : public QObject
     Q_OBJECT
 
 public:
-    enum class Tool { Select, Node, Link, Area };
-
     // Nodes and areas stand on a grid of this step.
     static constexpr int GRID_STEP = 20;
 
@@ -34,8 +32,6 @@ public:
     const QUndoStack &undoStack() const { return m_undoStack; }
     void markSaved() { m_undoStack.setClean(); }
 
-    Tool tool() const { return m_tool; }
-    void setTool(netmon::MapEditor::Tool tool);
     const MapSelection &selection() const { return m_selection; }
 
     void press(const QPointF &position, double unitsPerPixel, Qt::KeyboardModifiers modifiers);
@@ -46,8 +42,12 @@ public:
 
     // Selects what a menu opened at the position is about.
     void selectForMenu(const QPointF &position, double unitsPerPixel);
-    // Adds a node where the menu was opened.
+    // Add a new one where the menu was opened.
     void addNodeAtMenu();
+    void addAreaAtMenu();
+    // Draws a link from the selected node after the pointer; the next click
+    // on a node puts it there.
+    void startLink();
     void makeSelectedRoot();
 
     // One step each; nothing happens when nothing would change.
@@ -67,7 +67,7 @@ public slots:
     void redo() { m_undoStack.redo(); }
     void removeSelected();
     void copySelected();
-    // Drops the drag; with none, the tool; with none, the selection.
+    // Drops the drag; with none, the selection.
     void cancel();
 
 signals:
@@ -76,7 +76,6 @@ signals:
     // Only shownMap() has changed.
     void dragged();
     void selectionChanged();
-    void toolChanged();
     // The marks over the map have changed.
     void marksChanged();
     // The properties of the one part selected are to be typed in.
@@ -84,10 +83,9 @@ signals:
 
 private:
     class Step;
-    enum class Drag { None, Move, Resize, Band, Link, Area };
+    enum class Drag { None, Move, Resize, Band, Link };
 
     void pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers);
-    void addNodeAt(const QPointF &position);
     void commit(const NetworkMap &after, const MapSelection &selection);
     void show(const NetworkMap &map, const MapSelection &selection);
     void select(const MapSelection &selection);
@@ -102,14 +100,11 @@ private:
     // Which sides of the area's frame the position is on: two at a corner.
     Qt::Edges sidesAt(const QRectF &area, const QPointF &position) const;
     void resizeArea(QRectF &area, const QPointF &shift) const;
-    // Between the press and the pointer, with its corners on the grid.
-    QRectF drawnArea() const;
 
     NetworkMap m_map;
     NetworkMap m_shown;
     MapSelection m_selection;
     QUndoStack m_undoStack;
-    Tool m_tool = Tool::Select;
     // The kind the next new node gets: that of the last one.
     NodeKind m_lastKind = NodeKind::Switch;
 

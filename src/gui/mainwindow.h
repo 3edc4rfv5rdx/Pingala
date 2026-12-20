@@ -3,7 +3,6 @@
 #include "mapeditor.h"
 #include "networkmap.h"
 
-#include <QHash>
 #include <QMainWindow>
 #include <QString>
 
@@ -12,7 +11,6 @@ class QActionGroup;
 class QLabel;
 class QMenu;
 class QStackedWidget;
-class QToolBar;
 
 namespace netmon {
 
@@ -39,7 +37,7 @@ protected:
 
 private:
     void createMenus();
-    void createEditTools();
+    void createEditMenu();
     // Sets every text of the window in the current language.
     void retranslate();
     // Fills the list of maps anew: files come and go.
@@ -84,23 +82,22 @@ private:
     MapEditor *m_editor;
     bool m_editing = false;
 
-    QToolBar *m_editBar = nullptr;
-    QHash<MapEditor::Tool, QAction *> m_toolActions;
+    QMenu *m_editMenu = nullptr;
+    // On while the map is edited.
+    QAction *m_editAction = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
-    QAction *m_copyAction = nullptr;
+    QAction *m_duplicateAction = nullptr;
     QAction *m_deleteAction = nullptr;
     QAction *m_largerAction = nullptr;
     QAction *m_smallerAction = nullptr;
     QAction *m_saveAction = nullptr;
-    QAction *m_doneAction = nullptr;
     QMenu *m_mapMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
     QMenu *m_settingsMenu = nullptr;
     QMenu *m_languageMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;
-    QAction *m_editAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_systemLanguageAction = nullptr;

@@ -25,6 +25,8 @@ const int GRID_THINNING = 5;
 const double GRID_DOT_PIXELS = 2.0;
 // The text under a node is pressed on like the node itself.
 const double NODE_TEXT_HEIGHT = 60.0;
+// A new area is made this large, to be resized then.
+const QSizeF NEW_AREA_SIZE(12 * MapEditor::GRID_STEP, 8 * MapEditor::GRID_STEP);
 // Copies are put this far from the originals.
 const QPointF COPY_SHIFT(2 * MapEditor::GRID_STEP, 2 * MapEditor::GRID_STEP);
 
@@ -103,7 +105,6 @@ void MapEditor::open(const NetworkMap &map)
 {
     m_undoStack.clear();
     show(map, MapSelection());
-    setTool(Tool::Select);
 }
 
 void MapEditor::commit(const NetworkMap &after, const MapSelection &selection)
@@ -131,15 +132,6 @@ void MapEditor::select(const MapSelection &selection)
     emit marksChanged();
 }
 
-void MapEditor::setTool(Tool tool)
-{
-    cancelDrag();
-    if (tool == m_tool)
-        return;
-    m_tool = tool;
-    emit toolChanged();
-}
-
 bool MapEditor::cancelDrag()
 {
     if (m_drag == Drag::None)
@@ -153,11 +145,7 @@ bool MapEditor::cancelDrag()
 
 void MapEditor::cancel()
 {
-    if (cancelDrag())
-        return;
-    if (m_tool != Tool::Select)
-        setTool(Tool::Select);
-    else
+    if (!cancelDrag())
         select(MapSelection());
 }
 
@@ -298,14 +286,6 @@ void MapEditor::resizeArea(QRectF &area, const QPointF &shift) const
         area.setBottom(after(area.bottom() + shift.y(), area.top()));
 }
 
-QRectF MapEditor::drawnArea() const
-{
-    QRectF area = QRectF(onGrid(m_pressed), onGrid(m_pointer)).normalized();
-    area.setWidth(std::min<double>(area.width(), MAX_COORDINATE));
-    area.setHeight(std::min<double>(area.height(), MAX_COORDINATE));
-    return area;
-}
-
 MapSelection MapEditor::partsInBand() const
 {
     const QRectF band = QRectF(m_pressed, m_pointer).normalized();
@@ -324,28 +304,17 @@ MapSelection MapEditor::partsInBand() const
 void MapEditor::press(const QPointF &position, double unitsPerPixel,
                       Qt::KeyboardModifiers modifiers)
 {
+    if (m_drag == Drag::Link) {
+        m_pointer = position; // the link ends here when the button goes up
+        return;
+    }
     cancelDrag();
     m_unitsPerPixel = unitsPerPixel;
     m_pressed = position;
     m_pointer = position;
     m_moved = false;
     m_propertiesOnRelease = false;
-    switch (m_tool) {
-    case Tool::Select:
-        pressToSelect(position, modifiers);
-        break;
-    case Tool::Node:
-        addNodeAt(position);
-        break;
-    case Tool::Link:
-        m_linkFrom = nodeAt(position);
-        if (m_linkFrom != NO_NODE)
-            m_drag = Drag::Link;
-        break;
-    case Tool::Area:
-        m_drag = Drag::Area;
-        break;
-    }
+    pressToSelect(position, modifiers);
     emit marksChanged();
 }
 
@@ -404,20 +373,6 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
     else if (!m_grabbed.areas.isEmpty())
         m_anchor = m_map.areas.at(*m_grabbed.areas.constBegin()).rect.topLeft();
     m_drag = Drag::Move;
-}
-
-void MapEditor::addNodeAt(const QPointF &position)
-{
-    NetworkMap after = m_map;
-    MapNode node;
-    node.kind = m_lastKind;
-    node.position = onGrid(position);
-    node.name = tr("Node");
-    MapSelection selection;
-    selection.nodes.insert(addNode(after, node));
-    commit(after, selection);
-    setTool(Tool::Select);
-    m_propertiesOnRelease = true;
 }
 
 void MapEditor::move(const QPointF &position)
@@ -480,20 +435,6 @@ void MapEditor::release()
         }
         break;
     }
-    case Drag::Area: {
-        MapArea area;
-        area.rect = drawnArea();
-        if (area.rect.width() >= GRID_STEP && area.rect.height() >= GRID_STEP) {
-            NetworkMap after = m_map;
-            MapSelection selection;
-            selection.areas.insert(int(after.areas.size()));
-            after.areas.append(area);
-            commit(after, selection);
-            setTool(Tool::Select);
-            m_propertiesOnRelease = true;
-        }
-        break;
-    }
     }
     emit marksChanged();
     if (m_propertiesOnRelease && m_selection.count() == 1)
@@ -505,8 +446,7 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
                             Qt::KeyboardModifiers modifiers)
 {
     press(position, unitsPerPixel, modifiers);
-    const bool onPart = m_drag == Drag::Move || m_drag == Drag::Resize;
-    m_propertiesOnRelease = m_propertiesOnRelease || onPart;
+    m_propertiesOnRelease = m_drag == Drag::Move || m_drag == Drag::Resize;
 }
 
 void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
@@ -527,9 +467,40 @@ void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
 
 void MapEditor::addNodeAtMenu()
 {
-    addNodeAt(m_menuAt);
-    m_propertiesOnRelease = false; // no button is down
+    NetworkMap after = m_map;
+    MapNode node;
+    node.kind = m_lastKind;
+    node.position = onGrid(m_menuAt);
+    node.name = tr("Node");
+    MapSelection selection;
+    selection.nodes.insert(addNode(after, node));
+    commit(after, selection);
     emit propertiesWanted();
+}
+
+void MapEditor::addAreaAtMenu()
+{
+    NetworkMap after = m_map;
+    MapArea area;
+    area.rect = QRectF(onGrid(m_menuAt), NEW_AREA_SIZE);
+    MapSelection selection;
+    selection.areas.insert(int(after.areas.size()));
+    after.areas.append(area);
+    commit(after, selection);
+    emit propertiesWanted();
+}
+
+void MapEditor::startLink()
+{
+    if (m_selection.count() != 1 || m_selection.nodes.isEmpty())
+        return;
+    cancelDrag();
+    m_linkFrom = *m_selection.nodes.constBegin();
+    m_pressed = m_map.nodes.at(nodeIndex(m_map, m_linkFrom)).position;
+    m_pointer = m_pressed;
+    m_moved = false;
+    m_drag = Drag::Link;
+    emit marksChanged();
 }
 
 void MapEditor::makeSelectedRoot()
@@ -582,8 +553,6 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
 
     if (m_drag == Drag::Band) {
         painter->drawRect(QRectF(m_pressed, m_pointer).normalized());
-    } else if (m_drag == Drag::Area) {
-        painter->drawRect(drawnArea());
     } else if (m_drag == Drag::Link) {
         // Green over a node it may go to, red over one where it would close a
         // ring.

@@ -123,7 +123,7 @@
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Править</translation>
+        <translation>&amp;Правка</translation>
     </message>
     <message>
         <source>New map</source>
@@ -146,22 +146,6 @@
         <translation>Сохранить изменения?</translation>
     </message>
     <message>
-        <source>Select</source>
-        <translation>Выбор</translation>
-    </message>
-    <message>
-        <source>Node</source>
-        <translation>Узел</translation>
-    </message>
-    <message>
-        <source>Link</source>
-        <translation>Связь</translation>
-    </message>
-    <message>
-        <source>Area</source>
-        <translation>Область</translation>
-    </message>
-    <message>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
@@ -182,10 +166,6 @@
         <translation>Сохранить</translation>
     </message>
     <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
         <source>Larger</source>
         <translation>Крупнее</translation>
     </message>
@@ -194,16 +174,28 @@
         <translation>Мельче</translation>
     </message>
     <message>
-        <source>Change</source>
-        <translation>Изменить</translation>
-    </message>
-    <message>
         <source>This computer</source>
         <translation>Этот компьютер</translation>
     </message>
     <message>
         <source>New node</source>
         <translation>Новый узел</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Изменить</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Связать</translation>
+    </message>
+    <message>
+        <source>New area</source>
+        <translation>Новая область</translation>
+    </message>
+    <message>
+        <source>Edit map</source>
+        <translation>Править карту</translation>
     </message>
 </context>
 <context>

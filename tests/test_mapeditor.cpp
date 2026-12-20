@@ -117,14 +117,26 @@ private slots:
     {
         MapEditor editor;
         editor.open(sampleMap());
-        editor.setTool(MapEditor::Tool::Link);
-        drag(editor, QPointF(400, 0), QPointF(0, 0)); // a ring
-        drag(editor, QPointF(400, 0), QPointF(600, 300)); // to nowhere
+        // From node 2: the pointer goes with no button down, then clicks.
+        const auto link = [&editor](const QPointF &to) {
+            click(editor, QPointF(400, 0));
+            editor.startLink();
+            editor.move(to);
+            click(editor, to);
+        };
+        link(QPointF(0, 0)); // a ring
+        link(QPointF(600, 300)); // to nowhere
         QCOMPARE(editor.map().links.size(), 1);
-        drag(editor, QPointF(400, 0), QPointF(800, 0));
+        link(QPointF(800, 0));
         QCOMPARE(editor.map().links.size(), 2);
         QCOMPARE(editor.map().links.at(1).to, 3);
         QCOMPARE(editor.selection().links, QSet<int>{1});
+        editor.undo();
+        click(editor, QPointF(400, 0));
+        editor.startLink();
+        editor.cancel();
+        click(editor, QPointF(800, 0));
+        QCOMPARE(editor.map().links.size(), 1);
     }
 
     void addsNodesAndAreas()
@@ -132,16 +144,19 @@ private slots:
         MapEditor editor;
         editor.open(NetworkMap());
         QSignalSpy wanted(&editor, &MapEditor::propertiesWanted);
-        editor.setTool(MapEditor::Tool::Node);
-        click(editor, QPointF(47, -12));
+        editor.selectForMenu(QPointF(47, -12), 1.0);
+        editor.addNodeAtMenu();
         QCOMPARE(editor.map().nodes.size(), 1);
         QCOMPARE(editor.map().nodes.at(0).position, QPointF(40, -20));
         QCOMPARE(editor.map().root, editor.map().nodes.at(0).id);
         QCOMPARE(wanted.count(), 1);
-        QVERIFY(editor.tool() == MapEditor::Tool::Select);
 
-        editor.setTool(MapEditor::Tool::Area);
-        drag(editor, QPointF(500, 500), QPointF(301, 398));
+        editor.selectForMenu(QPointF(301, 398), 1.0);
+        editor.addAreaAtMenu();
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 240, 160));
+        QCOMPARE(wanted.count(), 2);
+        // To a smaller one, by the corner.
+        drag(editor, QPointF(540, 560), QPointF(500, 500));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 200, 100));
         // By the handle in its corner.
         drag(editor, QPointF(500, 500), QPointF(560, 540));
