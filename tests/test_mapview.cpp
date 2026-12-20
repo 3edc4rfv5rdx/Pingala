@@ -1,10 +1,13 @@
 #include "appsettings.h"
 #include "language.h"
+#include "mainwindow.h"
 #include "mapitems.h"
 #include "mapscene.h"
 #include "mapview.h"
 #include "theme.h"
 
+#include <QDir>
+#include <QFile>
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
@@ -126,6 +129,26 @@ private slots:
         QTRY_COMPARE(view.viewport()->size(), QSize(300, 200));
         QVERIFY(view.isFitted());
         QVERIFY(whole());
+    }
+
+    void opensMaps()
+    {
+        const QDir folder(AppSettings::mapsFolder());
+        QVERIFY(folder.mkpath(QStringLiteral(".")));
+        MainWindow window;
+        window.openCurrentMap(); // none yet
+        QCOMPARE(window.windowTitle(), QStringLiteral("NetMon"));
+        for (const char *name : {"b.json", "a.json"}) {
+            QFile file(folder.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0}]})");
+        }
+        window.openCurrentMap(); // the first by name
+        QCOMPARE(window.windowTitle(), QStringLiteral("a - NetMon"));
+        AppSettings::setCurrentMap(folder.filePath(QStringLiteral("b.json")));
+        window.openCurrentMap();
+        QCOMPARE(window.windowTitle(), QStringLiteral("b - NetMon"));
     }
 
     void loadsTranslations()

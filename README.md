@@ -16,7 +16,7 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt
 ## Run
 
 ```
-OUT/netmon                      # shows ~/.NetMon/map.json
+OUT/netmon                      # shows the map chosen last, from ~/.NetMon/maps
 OUT/netmon examples/map.json    # shows another map
 ```
 

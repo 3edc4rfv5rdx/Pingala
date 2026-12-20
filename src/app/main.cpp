@@ -5,6 +5,7 @@
 #include "version.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QStringList>
 
 int main(int argc, char *argv[])
@@ -18,10 +19,16 @@ int main(int argc, char *argv[])
     QApplication::setPalette(netmon::darkPalette());
     netmon::installLanguage();
 
-    // "netmon some.json" shows another map than the user's own.
+    // The folder for the maps is there from the start.
+    QDir().mkpath(netmon::AppSettings::mapsFolder());
+
+    // "netmon some.json" shows that map this time only.
     const QStringList arguments = QCoreApplication::arguments();
     netmon::MainWindow window;
-    window.openMap(arguments.size() > 1 ? arguments.at(1) : netmon::AppSettings::mapFile());
+    if (arguments.size() > 1)
+        window.openMap(arguments.at(1));
+    else
+        window.openCurrentMap();
     window.show();
     return app.exec();
 }

@@ -12,7 +12,12 @@ class AppSettings
 public:
     // The folder of everything that is the user's own.
     static QString dataFolder();
-    static QString mapFile();
+    // The folder whose files the menu offers as maps.
+    static QString mapsFolder();
+
+    // The map to show at start; empty when none was chosen yet.
+    static QString currentMap();
+    static void setCurrentMap(const QString &path);
 
     // Code of the interface language; empty: follow the system.
     static QString language();

@@ -10,8 +10,9 @@ namespace {
 
 const char DATA_FOLDER[] = ".NetMon";
 const char SETTINGS_FILE[] = "settings.ini";
-const char MAP_FILE[] = "map.json";
+const char MAPS_FOLDER[] = "maps";
 
+const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 
@@ -39,9 +40,19 @@ QString AppSettings::dataFolder()
     return QDir::home().filePath(QLatin1String(DATA_FOLDER));
 }
 
-QString AppSettings::mapFile()
+QString AppSettings::mapsFolder()
 {
-    return pathInDataFolder(MAP_FILE);
+    return pathInDataFolder(MAPS_FOLDER);
+}
+
+QString AppSettings::currentMap()
+{
+    return readValue(KEY_CURRENT_MAP).toString();
+}
+
+void AppSettings::setCurrentMap(const QString &path)
+{
+    writeValue(KEY_CURRENT_MAP, path);
 }
 
 QString AppSettings::language()

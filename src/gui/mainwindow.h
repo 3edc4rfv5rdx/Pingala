@@ -21,6 +21,8 @@ public:
 
     // Shows the map of this file, or in its place what is wrong with it.
     void openMap(const QString &path);
+    // Shows the map chosen last, or the first one in the maps folder.
+    void openCurrentMap();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -30,6 +32,11 @@ private:
     void createMenus();
     // Sets every text of the window in the current language.
     void retranslate();
+    // Fills the list of maps anew: files come and go.
+    void listMaps();
+    void browseForMap();
+    // Opens the map now and at every start.
+    void chooseMap(const QString &path);
     void showMessage(const QString &text);
 
     QStackedWidget *m_pages;
@@ -38,7 +45,9 @@ private:
     // The file last given to openMap().
     QString m_path;
     QMenu *m_mapMenu = nullptr;
+    QMenu *m_mapListMenu = nullptr;
     QMenu *m_languageMenu = nullptr;
+    QAction *m_openAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_systemLanguageAction = nullptr;

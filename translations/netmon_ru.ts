@@ -97,6 +97,14 @@
         <source>the map is empty</source>
         <translation>карта пуста</translation>
     </message>
+    <message>
+        <source>&amp;Choose</source>
+        <translation>Вы&amp;брать</translation>
+    </message>
+    <message>
+        <source>&amp;Open</source>
+        <translation>&amp;Открыть</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
