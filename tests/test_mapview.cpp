@@ -437,9 +437,9 @@ private slots:
                 lock = action;
         }
         QVERIFY(lock);
-        QSignalSpy toggled(lock, &QAction::toggled);
+        QCOMPARE(lock->text(), QStringLiteral("Unlock"));
         QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier);
-        QCOMPARE(toggled.count(), 1);
+        QCOMPARE(lock->text(), QStringLiteral("Lock"));
     }
 
     void menuEditsMap()
@@ -482,7 +482,7 @@ private slots:
         };
         // That of a locked map offers no changes, only to unlock it.
         QVERIFY(editor->isLocked());
-        choose(QStringLiteral("Lock map"));
+        choose(QStringLiteral("Unlock"));
         QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QTRY_VERIFY(!editor->isLocked());

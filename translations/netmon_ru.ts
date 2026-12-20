@@ -186,12 +186,12 @@
         <translation>область</translation>
     </message>
     <message>
-        <source>Lock map</source>
-        <translation>Закрепить карту</translation>
-    </message>
-    <message>
         <source>Lock</source>
         <translation>Закрепить</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Открепить</translation>
     </message>
 </context>
 <context>

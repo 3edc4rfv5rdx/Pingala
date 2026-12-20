@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The menu says Unlock or Lock in place of a check mark
 - F: More room between the menu button and the name of the map
 - F: The question mark of a state not certain is large and yellow, over the drawing
 - E: The button of the menu is no longer hidden under the page shown

@@ -163,12 +163,10 @@ void MainWindow::createEditMenu()
         {QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
     m_smallerAction = add(QKeySequence::ZoomOut, [this] { m_editor->enlargeItems(-1); });
     m_editMenu->addSeparator();
-    m_lockAction = m_editMenu->addAction(QString());
+    m_lockAction = m_editMenu->addAction(QString(), this,
+                                         [this] { lockMap(!m_editor->isLocked()); });
     m_lockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
-    m_lockAction->setCheckable(true);
-    m_lockAction->setChecked(true);
-    connect(m_lockAction, &QAction::toggled, this, &MainWindow::lockMap);
-    connect(m_view, &MapView::lockWanted, this, [this] { m_lockAction->setChecked(true); });
+    connect(m_view, &MapView::lockWanted, this, [this] { lockMap(true); });
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
@@ -200,11 +198,17 @@ void MainWindow::enableEditActions()
     m_fitAction->setEnabled(m_hasMap);
 }
 
+void MainWindow::nameLockAction()
+{
+    m_lockAction->setText(m_editor->isLocked() ? tr("Unlock") : tr("Lock"));
+}
+
 void MainWindow::lockMap(bool locked)
 {
     m_editor->setLocked(locked);
     m_view->mapScene()->setAllAddressesShown(!locked);
     m_view->showLockButton(!locked);
+    nameLockAction();
     if (locked) {
         m_pictureShift->start();
         if (m_view->isFitted())
@@ -394,7 +398,7 @@ void MainWindow::retranslate()
     m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));
     m_editMenu->setTitle(tr("&Edit"));
-    m_lockAction->setText(tr("Lock map"));
+    nameLockAction();
     m_view->setLockText(tr("Lock"));
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
@@ -458,7 +462,7 @@ void MainWindow::createMap()
     else if (MapFile::write(path, NetworkMap(), error)) {
         chooseMap(path);
         if (m_path == path)
-            m_lockAction->setChecked(false); // there is all to be drawn yet
+            lockMap(false); // there is all to be drawn yet
         return;
     }
     QMessageBox::warning(this, tr("New map"), error);

@@ -51,6 +51,8 @@ private:
     void createMap();
     // Nothing of a locked map can be changed.
     void lockMap(bool locked);
+    // The action says what it will do.
+    void nameLockAction();
     // Writes the map of the editor into its file; a failure is shown over the
     // map until a writing succeeds. The file as it was opened is kept as a
     // backup.
