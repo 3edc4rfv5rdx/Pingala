@@ -40,6 +40,9 @@ public:
 
 public slots:
     void fitMap();
+    // Draws the map this far from its place, in screen pixels; a fitted map
+    // has room for PictureShift::MAX_SHIFT.
+    void setShift(const QPoint &shift);
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -54,6 +57,7 @@ protected:
 
 private:
     void showToolCursor();
+    void scrollBy(const QPoint &pixels);
 
     MapScene *m_scene;
     MapEditor *m_editor = nullptr;
@@ -61,6 +65,7 @@ private:
     bool m_panning = false;
     QPoint m_pannedAt;
     bool m_fitted = true;
+    QPoint m_shift;
     // Where the left button went down, in the viewport.
     QPoint m_pressedAt;
 };

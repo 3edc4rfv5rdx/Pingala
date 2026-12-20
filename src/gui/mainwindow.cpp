@@ -7,6 +7,7 @@
 #include "mapview.h"
 #include "monitor.h"
 #include "networkmap.h"
+#include "pictureshift.h"
 #include "propertiespanel.h"
 #include "theme.h"
 
@@ -46,7 +47,6 @@ const int EDIT_TEXT_PIXELS = 18;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int BANNER_MARGIN = 10;
 const int TITLE_TEXT_PIXELS = 24;
-const int TITLE_MARGIN = 6;
 const int STATS_INTERVAL_MS = 1000;
 
 // The maps in the maps folder, by name.
@@ -98,6 +98,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_message(messageLabel(MESSAGE_MARGIN))
     , m_banner(messageLabel(BANNER_MARGIN))
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
+    , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_properties(new PropertiesPanel(m_editor))
 {
@@ -108,7 +109,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_banner->hide();
 
     m_title->setTextFormat(Qt::PlainText);
-    m_title->setMargin(TITLE_MARGIN);
+    shiftPicture(QPoint());
     setTextPixels(m_title, TITLE_TEXT_PIXELS, true);
 
     m_pages->addWidget(m_view);
@@ -133,6 +134,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
+    connect(m_pictureShift, &PictureShift::shifted, this, &MainWindow::shiftPicture);
+    m_pictureShift->start();
     QTimer *statsTimer = new QTimer(this);
     connect(statsTimer, &QTimer::timeout, this, &MainWindow::showStats);
     statsTimer->start(STATS_INTERVAL_MS);
@@ -348,6 +351,7 @@ void MainWindow::startEditing()
     if (m_editing)
         return;
     m_editing = true;
+    m_pictureShift->stop(); // the map stands still under the mouse
     m_view->setEditor(m_editor);
     m_editor->open(m_map); // draws it
     m_pages->setCurrentWidget(m_view);
@@ -374,6 +378,7 @@ bool MainWindow::finishEditing()
     }
     m_editor->open(m_map); // as it is in the file
     m_editing = false;
+    m_pictureShift->start();
     m_view->setEditor(nullptr);
     m_editBar->hide();
     m_properties->hide();
@@ -465,6 +470,15 @@ void MainWindow::showCondition()
                                                        : tr("No network");
     m_banner->setText(text);
     m_banner->setVisible(!text.isEmpty());
+}
+
+void MainWindow::shiftPicture(const QPoint &shift)
+{
+    m_view->setShift(shift);
+    // The margins change places with each other: the height stays.
+    const int room = PictureShift::MAX_SHIFT;
+    m_title->setContentsMargins(room + shift.x(), room + shift.y(), room - shift.x(),
+                                room - shift.y());
 }
 
 void MainWindow::showStats()

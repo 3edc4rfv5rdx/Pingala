@@ -2,6 +2,7 @@
 
 #include "mapeditor.h"
 #include "mapscene.h"
+#include "pictureshift.h"
 
 #include <QApplication>
 #include <QKeyEvent>
@@ -21,8 +22,9 @@ namespace {
 // Wheel angle of one notch, in the units of QWheelEvent::angleDelta().
 const double WHEEL_NOTCH = 120.0;
 // Left free on each side of a fitted map, in pixels: the view is scrolled by
-// whole pixels, and the edge of the map must not fall outside.
-const double FIT_MARGIN = 4.0;
+// whole pixels, and the edge of the map must not fall outside; the rest is for
+// the shift.
+const double FIT_MARGIN = 4.0 + PictureShift::MAX_SHIFT;
 
 } // namespace
 
@@ -81,6 +83,7 @@ void MapView::fitMap()
     if (content.isEmpty()) {
         resetTransform();
         centerOn(0, 0);
+        scrollBy(-m_shift);
         return;
     }
     const double wanted =
@@ -89,6 +92,20 @@ void MapView::fitMap()
     const double scale = qBound(MIN_SCALE, wanted, MAX_FIT_SCALE);
     setTransform(QTransform::fromScale(scale, scale));
     centerOn(content.center());
+    scrollBy(-m_shift);
+}
+
+void MapView::setShift(const QPoint &shift)
+{
+    const QPoint change = shift - m_shift;
+    m_shift = shift;
+    scrollBy(-change);
+}
+
+void MapView::scrollBy(const QPoint &pixels)
+{
+    horizontalScrollBar()->setValue(horizontalScrollBar()->value() + pixels.x());
+    verticalScrollBar()->setValue(verticalScrollBar()->value() + pixels.y());
 }
 
 void MapView::wheelEvent(QWheelEvent *event)
@@ -150,10 +167,8 @@ void MapView::mouseMoveEvent(QMouseEvent *event)
 {
     if (m_editor) {
         if (m_panning) {
-            const QPoint shift = event->pos() - m_pannedAt;
+            scrollBy(m_pannedAt - event->pos());
             m_pannedAt = event->pos();
-            horizontalScrollBar()->setValue(horizontalScrollBar()->value() - shift.x());
-            verticalScrollBar()->setValue(verticalScrollBar()->value() - shift.y());
             m_fitted = false;
         }
         m_editor->move(mapToScene(event->pos()));

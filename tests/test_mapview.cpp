@@ -6,6 +6,7 @@
 #include "mapscene.h"
 #include "mapview.h"
 #include "nodeicons.h"
+#include "pictureshift.h"
 #include "statetext.h"
 #include "theme.h"
 
@@ -189,6 +190,27 @@ private slots:
         QTRY_COMPARE(view.viewport()->size(), QSize(300, 200));
         QVERIFY(view.isFitted());
         QVERIFY(whole());
+
+        const QPoint before = view.mapFromScene(QPointF(0, 0));
+        const int most = PictureShift::MAX_SHIFT;
+        for (const QPoint &shift : {QPoint(most, -most), QPoint(-most, most), QPoint(0, 0)}) {
+            view.setShift(shift);
+            QCOMPARE(view.mapFromScene(QPointF(0, 0)), before + shift);
+            QVERIFY(view.isFitted());
+            QVERIFY(whole());
+        }
+    }
+
+    void shiftsWithinLimits()
+    {
+        QPoint shift;
+        for (int i = 0; i < 1000; ++i) {
+            const QPoint next = PictureShift::nextShift(shift);
+            QVERIFY(next != shift);
+            QVERIFY(qAbs(next.x()) <= PictureShift::MAX_SHIFT);
+            QVERIFY(qAbs(next.y()) <= PictureShift::MAX_SHIFT);
+            shift = next;
+        }
     }
 
     void opensMaps()

@@ -18,6 +18,7 @@ namespace netmon {
 
 class MapView;
 class Monitor;
+class PictureShift;
 class PropertiesPanel;
 
 class MainWindow : public QMainWindow
@@ -62,6 +63,8 @@ private:
     void drawEditedMap();
     void enableEditActions();
 
+    // Moves the map and its name aside from their places.
+    void shiftPicture(const QPoint &shift);
     // Why nothing is asked, or that there is no network.
     void showCondition();
     // Brings the numbers on the map up to date.
@@ -74,6 +77,7 @@ private:
     QLabel *m_message;
     QLabel *m_banner;
     Monitor *m_monitor;
+    PictureShift *m_pictureShift;
     // The file last given to openMap().
     QString m_path;
     // What that file holds; empty when it cannot be read.
