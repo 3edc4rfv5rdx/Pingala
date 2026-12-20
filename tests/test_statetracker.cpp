@@ -11,7 +11,7 @@ using namespace netmon;
 namespace {
 
 // A network in which chosen nodes do not answer, asked the way the program
-// asks: each node once per interval, one after another, a miss known only
+// asks: each node once per two seconds, one after another, a miss known only
 // after the timeout.
 class Network
 {
@@ -24,9 +24,9 @@ public:
         bool hasAddress = true;
     };
 
-    explicit Network(const QList<NodeSpec> &nodes, const MonitorConfig &config = MonitorConfig())
-        : m_config(config)
-        , tracker(config)
+    explicit Network(const QList<NodeSpec> &nodes)
+        : m_config(frequentConfig())
+        , tracker(m_config)
     {
         NetworkMap map;
         map.root = nodes.first().id;
@@ -74,6 +74,14 @@ public:
     qint64 now() const { return m_now; }
 
 private:
+    // The times in the tests are counted for this interval, not the usual one.
+    static MonitorConfig frequentConfig()
+    {
+        MonitorConfig config;
+        config.intervalMs = 2000;
+        return config;
+    }
+
     void remember()
     {
         const QList<int> changed = tracker.takeChanged();

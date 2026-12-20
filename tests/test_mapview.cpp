@@ -321,7 +321,7 @@ private slots:
         AppSettings::monitorConfig();
         QFile file(QDir(AppSettings::dataFolder()).filePath(QStringLiteral("settings.ini")));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        QVERIFY(file.readAll().contains("intervalMs=2000"));
+        QVERIFY(file.readAll().contains("intervalMs=10000"));
         QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
     }
 
@@ -334,7 +334,7 @@ private slots:
         // In the order of the dialog: interval, timeout, misses and so on.
         const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
         QCOMPARE(fields.size(), 13); // two of them belong to the hours
-        QCOMPARE(fields.at(0)->text(), QStringLiteral("2"));
+        QCOMPARE(fields.at(0)->text(), QStringLiteral("10"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
         dialog.accept(); // the timeout is longer than the interval

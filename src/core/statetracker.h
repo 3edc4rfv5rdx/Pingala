@@ -22,7 +22,7 @@ struct MonitorConfig
 {
     // The pause between two requests to one node, and how long an answer is
     // waited for.
-    int intervalMs = 2000;
+    int intervalMs = 10000;
     int timeoutMs = 1000;
     // Missed answers in a row that make a node silent, and answers in a row
     // that bring it back.

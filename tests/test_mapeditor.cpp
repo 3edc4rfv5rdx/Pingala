@@ -226,7 +226,7 @@ private slots:
 
         PropertiesDialog dialog(&editor, MonitorConfig());
         QLineEdit *name = field(dialog, QStringLiteral("N2"));
-        QLineEdit *interval = field(dialog, QStringLiteral("2"));
+        QLineEdit *interval = field(dialog, QStringLiteral("10"));
         QLineEdit *misses = field(dialog, QStringLiteral("3"));
         QVERIFY(name && interval && misses);
         name->setText(QStringLiteral(" "));
