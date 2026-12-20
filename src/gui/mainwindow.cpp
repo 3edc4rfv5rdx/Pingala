@@ -46,7 +46,6 @@ const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int BANNER_MARGIN = 10;
-const int TITLE_TEXT_PIXELS = 24;
 const int STATS_INTERVAL_MS = 1000;
 
 // The maps in the maps folder, by name.
@@ -66,11 +65,10 @@ QString mapName(const QString &path)
     return QFileInfo(path).completeBaseName();
 }
 
-void setTextPixels(QWidget *widget, int pixels, bool bold = false)
+void setTextPixels(QWidget *widget, int pixels)
 {
     QFont font = widget->font();
     font.setPixelSize(pixels);
-    font.setBold(bold);
     widget->setFont(font);
 }
 
@@ -92,7 +90,6 @@ QLabel *messageLabel(int margin)
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , m_title(new QLabel)
     , m_pages(new QStackedWidget(this))
     , m_view(new MapView)
     , m_message(messageLabel(MESSAGE_MARGIN))
@@ -108,17 +105,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_banner->setAutoFillBackground(true);
     m_banner->hide();
 
-    m_title->setTextFormat(Qt::PlainText);
-    shiftPicture(QPoint());
-    setTextPixels(m_title, TITLE_TEXT_PIXELS, true);
-
     m_pages->addWidget(m_view);
     m_pages->addWidget(m_message);
     QWidget *content = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(content);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(m_title);
     layout->addWidget(m_banner);
     QHBoxLayout *middle = new QHBoxLayout;
     middle->addWidget(m_pages, 1);
@@ -134,7 +126,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
-    connect(m_pictureShift, &PictureShift::shifted, this, &MainWindow::shiftPicture);
+    connect(m_pictureShift, &PictureShift::shifted, m_view, &MapView::setShift);
     m_pictureShift->start();
     QTimer *statsTimer = new QTimer(this);
     connect(statsTimer, &QTimer::timeout, this, &MainWindow::showStats);
@@ -447,8 +439,7 @@ void MainWindow::openMap(const QString &path)
     m_path = path;
     m_map = NetworkMap();
     const bool isFile = QFileInfo(path).isFile();
-    m_title->setText(isFile ? mapName(path) : QString());
-    m_title->setVisible(isFile);
+    m_view->setTitle(mapName(path));
     setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - NetMon") : QStringLiteral("NetMon"));
     if (!isFile) {
         showMessage(withPlace(path, tr("no map")));
@@ -481,15 +472,6 @@ void MainWindow::showCondition()
                                                        : tr("No network");
     m_banner->setText(text);
     m_banner->setVisible(!text.isEmpty());
-}
-
-void MainWindow::shiftPicture(const QPoint &shift)
-{
-    m_view->setShift(shift);
-    // The margins change places with each other: the height stays.
-    const int room = PictureShift::MAX_SHIFT;
-    m_title->setContentsMargins(room + shift.x(), room + shift.y(), room - shift.x(),
-                                room - shift.y());
 }
 
 void MainWindow::showStats()

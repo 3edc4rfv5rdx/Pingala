@@ -63,15 +63,11 @@ private:
     void drawEditedMap();
     void enableEditActions();
 
-    // Moves the map and its name aside from their places.
-    void shiftPicture(const QPoint &shift);
     // Why nothing is asked, or that there is no network.
     void showCondition();
     // Brings the numbers on the map up to date.
     void showStats();
 
-    // The name of the map, over it.
-    QLabel *m_title;
     QStackedWidget *m_pages;
     MapView *m_view;
     QLabel *m_message;

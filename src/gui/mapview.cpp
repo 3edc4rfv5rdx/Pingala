@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
@@ -26,12 +27,24 @@ const double WHEEL_NOTCH = 120.0;
 // the shift.
 const double FIT_MARGIN = 4.0 + PictureShift::MAX_SHIFT;
 
+const int TITLE_TEXT_PIXELS = 24;
+
 } // namespace
 
 MapView::MapView(QWidget *parent)
     : QGraphicsView(parent)
     , m_scene(new MapScene(this))
+    , m_title(new QLabel(this))
 {
+    m_title->setTextFormat(Qt::PlainText);
+    QFont font = m_title->font();
+    font.setPixelSize(TITLE_TEXT_PIXELS);
+    font.setBold(true);
+    m_title->setFont(font);
+    // What is under it can still be clicked.
+    m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
+    placeTitle();
+
     setScene(m_scene);
     setRenderHint(QPainter::Antialiasing);
     setFrameShape(QFrame::NoFrame);
@@ -49,6 +62,17 @@ void MapView::setMap(const NetworkMap &map)
 {
     m_scene->setMap(map);
     fitMap();
+}
+
+void MapView::setTitle(const QString &title)
+{
+    m_title->setText(title);
+    m_title->adjustSize();
+}
+
+void MapView::placeTitle()
+{
+    m_title->move(QPoint(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT) + m_shift);
 }
 
 void MapView::setEditor(MapEditor *editor)
@@ -100,6 +124,7 @@ void MapView::setShift(const QPoint &shift)
     const QPoint change = shift - m_shift;
     m_shift = shift;
     scrollBy(-change);
+    placeTitle();
 }
 
 void MapView::scrollBy(const QPoint &pixels)

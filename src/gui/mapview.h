@@ -4,6 +4,8 @@
 
 #include <QGraphicsView>
 
+class QLabel;
+
 namespace netmon {
 
 class MapEditor;
@@ -33,6 +35,8 @@ public:
     bool isFitted() const { return m_fitted; }
 
     void setMap(const NetworkMap &map);
+    // Written over the map, in the left top corner.
+    void setTitle(const QString &title);
 
     // While there is an editor the left button is the editor's, and the map
     // is dragged with the others; null ends the editing.
@@ -40,8 +44,8 @@ public:
 
 public slots:
     void fitMap();
-    // Draws the map this far from its place, in screen pixels; a fitted map
-    // has room for PictureShift::MAX_SHIFT.
+    // Draws the map and its title this far from their places, in screen
+    // pixels; a fitted map has room for PictureShift::MAX_SHIFT.
     void setShift(const QPoint &shift);
 
 protected:
@@ -57,9 +61,12 @@ protected:
 
 private:
     void showToolCursor();
+    // Puts the title to its corner, with the shift.
+    void placeTitle();
     void scrollBy(const QPoint &pixels);
 
     MapScene *m_scene;
+    QLabel *m_title;
     MapEditor *m_editor = nullptr;
     // The map is being dragged while edited.
     bool m_panning = false;
