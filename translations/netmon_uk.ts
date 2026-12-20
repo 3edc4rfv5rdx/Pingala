@@ -353,20 +353,20 @@
         <translation>Інше</translation>
     </message>
     <message>
-        <source>Interval s</source>
-        <translation>Опит сек</translation>
+        <source>Interval, s</source>
+        <translation>Інтервал, с</translation>
     </message>
     <message>
         <source>Misses</source>
         <translation>Пропуски</translation>
     </message>
     <message>
-        <source>Loss %</source>
-        <translation>Втрати %</translation>
+        <source>Loss, %</source>
+        <translation>Втрати, %</translation>
     </message>
     <message>
-        <source>Slow ms</source>
-        <translation>Погано мс</translation>
+        <source>Slow, ms</source>
+        <translation>Погано, мс</translation>
     </message>
     <message>
         <source>Node</source>

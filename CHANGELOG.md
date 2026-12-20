@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Units in the properties stand after a comma
 - F: Deleting asks first
 - F: The place of this computer is set only in the properties of a node
 - N: A map can have its own interval between requests, in its properties

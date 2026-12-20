@@ -54,7 +54,7 @@ PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &commo
     const MapSelection &selection = m_editor->selection();
     if (selection.isEmpty()) {
         setWindowTitle(tr("Map"));
-        m_interval = addLimit(tr("Interval s"), map.intervalMs, common.intervalMs, MS_PER_SECOND);
+        m_interval = addLimit(tr("Interval, s"), map.intervalMs, common.intervalMs, MS_PER_SECOND);
     } else if (!selection.nodes.isEmpty()) {
         const int id = *selection.nodes.constBegin();
         const int index = nodeIndex(map, id);
@@ -114,11 +114,11 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_root->setEnabled(!isRoot);
     m_form->addRow(QString(), m_root);
 
-    m_interval = addLimit(tr("Interval s"), node.limits.intervalMs, common.intervalMs,
+    m_interval = addLimit(tr("Interval, s"), node.limits.intervalMs, common.intervalMs,
                           MS_PER_SECOND);
     m_downAfter = addLimit(tr("Misses"), node.limits.downAfter, common.downAfter);
-    m_loss = addLimit(tr("Loss %"), node.limits.lossPercent, common.lossPercent);
-    m_slow = addLimit(tr("Slow ms"), node.limits.slowMs, common.slowMs);
+    m_loss = addLimit(tr("Loss, %"), node.limits.lossPercent, common.lossPercent);
+    m_slow = addLimit(tr("Slow, ms"), node.limits.slowMs, common.slowMs);
 }
 
 void PropertiesDialog::accept()
