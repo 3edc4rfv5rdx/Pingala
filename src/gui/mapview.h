@@ -5,6 +5,7 @@
 #include <QGraphicsView>
 
 class QLabel;
+class QPushButton;
 
 namespace netmon {
 
@@ -37,6 +38,9 @@ public:
     void setMap(const NetworkMap &map);
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
+    // Of the button that locks the map, in the right top corner.
+    void setLockText(const QString &text);
+    void showLockButton(bool shown);
 
     // The left button is the editor's while the map is not locked.
     void setEditor(MapEditor *editor);
@@ -50,6 +54,8 @@ public slots:
 signals:
     // A click of the right button, at this place of the map.
     void menuWanted(const QPointF &position);
+    // The button that locks the map was pressed.
+    void lockWanted();
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -68,10 +74,12 @@ private:
     bool isEditable() const;
     // Puts the title to its corner, with the shift.
     void placeTitle();
+    void placeLockButton();
     void scrollBy(const QPoint &pixels);
 
     MapScene *m_scene;
     QLabel *m_title;
+    QPushButton *m_lockButton;
     MapEditor *m_editor = nullptr;
     // The map is being dragged.
     bool m_panning = false;

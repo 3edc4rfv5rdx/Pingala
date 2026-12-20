@@ -159,6 +159,7 @@ void MainWindow::createEditMenu()
     m_lockAction->setCheckable(true);
     m_lockAction->setChecked(true);
     connect(m_lockAction, &QAction::toggled, this, &MainWindow::lockMap);
+    connect(m_view, &MapView::lockWanted, this, [this] { m_lockAction->setChecked(true); });
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
@@ -194,6 +195,7 @@ void MainWindow::lockMap(bool locked)
 {
     m_editor->setLocked(locked);
     m_view->mapScene()->setAllAddressesShown(!locked);
+    m_view->showLockButton(!locked);
     if (locked) {
         m_pictureShift->start();
         if (m_view->isFitted())
@@ -362,6 +364,7 @@ void MainWindow::retranslate()
     m_newAction->setText(tr("&New"));
     m_editMenu->setTitle(tr("&Edit"));
     m_lockAction->setText(tr("Lock map"));
+    m_view->setLockText(tr("Lock"));
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));

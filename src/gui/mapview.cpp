@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QWheelEvent>
@@ -35,12 +36,18 @@ MapView::MapView(QWidget *parent)
     : QGraphicsView(parent)
     , m_scene(new MapScene(this))
     , m_title(new QLabel(this))
+    , m_lockButton(new QPushButton(this))
 {
     m_title->setTextFormat(Qt::PlainText);
     QFont font = m_title->font();
     font.setPixelSize(TITLE_TEXT_PIXELS);
     font.setBold(true);
     m_title->setFont(font);
+    m_lockButton->setFont(font);
+    // The keys stay with the map.
+    m_lockButton->setFocusPolicy(Qt::NoFocus);
+    m_lockButton->hide();
+    connect(m_lockButton, &QPushButton::clicked, this, &MapView::lockWanted);
     // What is under it can still be clicked.
     m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
     placeTitle();
@@ -73,6 +80,25 @@ void MapView::setTitle(const QString &title)
 void MapView::placeTitle()
 {
     m_title->move(QPoint(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT) + m_shift);
+}
+
+void MapView::setLockText(const QString &text)
+{
+    m_lockButton->setText(text);
+    m_lockButton->adjustSize();
+    placeLockButton();
+}
+
+void MapView::showLockButton(bool shown)
+{
+    m_lockButton->setVisible(shown);
+}
+
+void MapView::placeLockButton()
+{
+    // With no shift: the picture stands still while the map is not locked.
+    m_lockButton->move(width() - m_lockButton->width() - PictureShift::MAX_SHIFT,
+                       PictureShift::MAX_SHIFT);
 }
 
 void MapView::setEditor(MapEditor *editor)
@@ -218,6 +244,7 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
 void MapView::resizeEvent(QResizeEvent *event)
 {
     QGraphicsView::resizeEvent(event);
+    placeLockButton();
     if (m_fitted)
         fitMap();
 }

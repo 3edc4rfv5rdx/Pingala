@@ -327,6 +327,17 @@ private slots:
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QVERIFY(editor->selection().isEmpty());
+        QPushButton *lock = view->findChild<QPushButton *>();
+        QVERIFY(lock && !lock->isVisible());
+        trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
+        QVERIFY(!editor->isLocked());
+        // The button in the corner locks it again and goes away.
+        QVERIFY(lock->isVisible());
+        QVERIFY(view->rect().contains(lock->geometry()));
+        QVERIFY(lock->geometry().center().x() > view->width() / 2);
+        QTest::mouseClick(lock, Qt::LeftButton);
+        QVERIFY(editor->isLocked());
+        QVERIFY(!lock->isVisible());
         trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
         QVERIFY(!editor->isLocked());
         QVERIFY(view->mapScene()->isAddressShown(1));

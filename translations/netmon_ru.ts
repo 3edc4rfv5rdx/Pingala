@@ -201,6 +201,10 @@
         <source>Lock map</source>
         <translation>Закрепить карту</translation>
     </message>
+    <message>
+        <source>Lock</source>
+        <translation>Закрепить</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
