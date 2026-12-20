@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QHostAddress>
 #include <QHostInfo>
+#include <QSet>
 
 #include <algorithm>
 #include <utility>
@@ -52,24 +53,64 @@ void Monitor::setMap(const NetworkMap &map)
     m_targets.clear();
     m_next = 0;
     m_lastAskedAt = -1;
-    ++m_mapNumber;
     m_tracker.setMap(map, m_clock.elapsed());
+    takeTargets(map);
+}
 
+void Monitor::updateMap(const NetworkMap &map)
+{
+    m_tracker.updateMap(map, m_clock.elapsed());
+    takeTargets(map);
+}
+
+void Monitor::takeTargets(const NetworkMap &map)
+{
+    // The names looked up now are found by their places in the old list.
+    ++m_mapNumber;
+    const QList<Target> before = m_targets;
+    m_targets.clear();
+    QSet<int> kept; // nodes asked on at the same address
+    bool unresolved = false;
     for (const MapNode &node : map.nodes) {
-        if (!node.host.isEmpty())
-            m_targets.append(Target{node.id, node.host, addressFromText(node.host)});
+        if (node.host.isEmpty())
+            continue;
+        Target target{node.id, node.host, addressFromText(node.host)};
+        for (const Target &old : before) {
+            if (old.id == node.id && old.host == node.host) {
+                target.address = old.address;
+                kept.insert(node.id);
+            }
+        }
+        unresolved = unresolved || target.address == 0;
+        m_targets.append(target);
     }
-    if (!m_targets.isEmpty()) {
-        m_askTimer.setInterval(std::max(1, m_config.intervalMs / int(m_targets.size())));
-        m_resolveTimer.start();
-        resolveNames();
-        if (m_open)
-            m_askTimer.start();
+    // An answer to a request to the former address says nothing of the node.
+    for (auto it = m_requests.begin(); it != m_requests.end();) {
+        if (kept.contains(it->id))
+            ++it;
         else
-            openPinger();
-    } else {
+            it = m_requests.erase(it);
+    }
+
+    if (m_targets.isEmpty()) {
+        m_askTimer.stop();
         m_resolveTimer.stop();
         m_openTimer.stop();
+        m_next = 0;
+        m_lastAskedAt = -1;
+    } else {
+        m_next %= int(m_targets.size());
+        const int interval = std::max(1, m_config.intervalMs / int(m_targets.size()));
+        if (interval != m_askTimer.interval())
+            m_askTimer.setInterval(interval);
+        if (!m_resolveTimer.isActive())
+            m_resolveTimer.start();
+        if (unresolved)
+            resolveNames();
+        if (!m_open)
+            openPinger();
+        else if (!m_askTimer.isActive())
+            m_askTimer.start();
     }
     report();
 }

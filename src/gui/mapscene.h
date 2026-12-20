@@ -33,7 +33,13 @@ public:
 
     // Shows the address of the node drawn at 'position', or hides it again.
     void toggleAddressAt(const QPointF &position);
-    bool isAddressShown(int id) const { return m_shownAddresses.contains(id); }
+    // All addresses, in this map and the next ones, while this is on; clicks
+    // count for nothing then.
+    void setAllAddressesShown(bool shown);
+    bool isAddressShown(int id) const 
+    {
+        return m_allAddressesShown || m_shownAddresses.contains(id);
+    }
 
     // The part of the scene the map takes; empty for an empty map.
     QRectF contentRect() const { return m_contentRect; }
@@ -43,6 +49,7 @@ private:
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
     QSet<int> m_shownAddresses;
+    bool m_allAddressesShown = false;
     QRectF m_contentRect;
 };
 

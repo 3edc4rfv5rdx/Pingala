@@ -27,16 +27,29 @@ void StateTracker::setMap(const NetworkMap &map, qint64 now)
     m_nodes.clear();
     m_changed.clear();
     m_online = true;
+    updateMap(map, now);
+}
 
+void StateTracker::updateMap(const NetworkMap &map, qint64 now)
+{
+    const QHash<int, Node> before = m_nodes;
+    m_nodes.clear();
     const QHash<int, int> parents = nodeParents(map);
     for (const MapNode &source : map.nodes) {
         Node node;
+        const auto known = before.constFind(source.id);
+        if (known != before.constEnd() && known->host == source.host) {
+            node = known.value();
+            node.witnesses.clear();
+        } else {
+            node.host = source.host;
+            node.hasAddress = !source.host.isEmpty();
+            node.state = initialState(source);
+            node.stateSince = now;
+            m_changed.insert(source.id);
+        }
         node.parent = parents.value(source.id);
-        node.hasAddress = !source.host.isEmpty();
-        node.state = initialState(source);
-        node.stateSince = now;
         m_nodes.insert(source.id, node);
-        m_changed.insert(source.id);
     }
     // Each node with an address is a witness of the nodes without one
     // between it and the next address towards the root.
@@ -49,6 +62,7 @@ void StateTracker::setMap(const NetworkMap &map, qint64 now)
             id = m_nodes[id].parent;
         }
     }
+    evaluate(now);
 }
 
 void StateTracker::forget(Node &node)

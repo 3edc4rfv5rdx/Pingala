@@ -16,6 +16,9 @@ enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Inter
 // Node numbers are positive; this one stands for "no node".
 constexpr int NO_NODE = 0;
 
+// Positions and sizes beyond this are a mistake in the file.
+constexpr int MAX_COORDINATE = 100000;
+
 // Positions and sizes are in map units: one unit is one pixel of the screen
 // when the map is shown at its natural size.
 struct MapNode
@@ -54,13 +57,24 @@ struct NetworkMap
     QList<MapArea> areas;
 };
 
+inline bool operator==(const MapNode &a, const MapNode &b)
+{
+    return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
+           && a.position == b.position && a.note == b.note;
+}
+
+inline bool operator==(const MapArea &a, const MapArea &b)
+{
+    return a.title == b.title && a.rect == b.rect;
+}
+
 // For every node, the next node on the way from it to the root. The root
 // itself has NO_NODE. In a part of the map not linked to the root, the part's
 // first node takes the root's place.
 QHash<int, int> nodeParents(const NetworkMap &map);
 
-// Reading of a map file. On failure these return false, put a message for the
-// user into 'error' and leave 'map' as it was.
+// Reading and writing of a map file. On failure these return false and put a
+// message for the user into 'error'; reading leaves 'map' as it was then.
 class MapFile
 {
     Q_DECLARE_TR_FUNCTIONS(netmon::MapFile)
@@ -68,6 +82,11 @@ class MapFile
 public:
     static bool read(const QString &path, NetworkMap &map, QString &error);
     static bool fromJson(const QJsonObject &root, NetworkMap &map, QString &error);
+
+    // Keeps the former file as a backup. A map that could not be read again
+    // is not written.
+    static bool write(const QString &path, const NetworkMap &map, QString &error);
+    static QJsonObject toJson(const NetworkMap &map);
 };
 
 } // namespace netmon

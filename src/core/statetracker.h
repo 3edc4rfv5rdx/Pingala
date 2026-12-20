@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QList>
 #include <QSet>
+#include <QString>
 
 namespace netmon {
 
@@ -58,6 +59,9 @@ public:
     explicit StateTracker(const MonitorConfig &config = MonitorConfig());
 
     void setMap(const NetworkMap &map, qint64 now);
+    // The map was edited: a node that keeps its number and address keeps what
+    // is known of it.
+    void updateMap(const NetworkMap &map, qint64 now);
     // Forgets all outcomes: nothing is known of the time that has passed.
     void reset(qint64 now);
 
@@ -89,6 +93,7 @@ private:
     struct Node
     {
         int parent = NO_NODE;
+        QString host;
         bool hasAddress = false;
         // Of a node with no address: the nearest nodes with one behind it.
         QList<int> witnesses;

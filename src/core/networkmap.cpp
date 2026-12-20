@@ -32,9 +32,6 @@ const char KEY_TO[] = "to";
 const char KEY_LABEL[] = "label";
 const char KEY_TITLE[] = "title";
 
-// Positions and sizes beyond this are a mistake in the file.
-const int MAX_COORDINATE = 100000;
-
 // Names of the kinds in the file, in the order of NodeKind.
 const QStringList &kindNames()
 {
@@ -44,6 +41,19 @@ const QStringList &kindNames()
         QStringLiteral("internet"), QStringLiteral("other"),
     };
     return names;
+}
+
+// Text that may be absent is not written when empty.
+void putOptional(QJsonObject &object, const char *key, const QString &text)
+{
+    if (!text.isEmpty())
+        object.insert(QLatin1String(key), text);
+}
+
+void putPosition(QJsonObject &object, const QPointF &position)
+{
+    object.insert(QLatin1String(KEY_X), position.x());
+    object.insert(QLatin1String(KEY_Y), position.y());
 }
 
 QPointF readPosition(JsonReader &reader, const QJsonObject &object, const QString &where)
@@ -107,6 +117,57 @@ bool MapFile::read(const QString &path, NetworkMap &map, QString &error)
         return false;
     }
     return true;
+}
+
+bool MapFile::write(const QString &path, const NetworkMap &map, QString &error)
+{
+    const QJsonObject root = toJson(map);
+    NetworkMap readAgain;
+    if (!fromJson(root, readAgain, error)) {
+        error = withPlace(path, error);
+        return false;
+    }
+    return JsonFile::write(path, root, error);
+}
+
+QJsonObject MapFile::toJson(const NetworkMap &map)
+{
+    QJsonArray nodes;
+    for (const MapNode &node : map.nodes) {
+        QJsonObject object;
+        object.insert(QLatin1String(KEY_ID), node.id);
+        object.insert(QLatin1String(KEY_NAME), node.name);
+        putOptional(object, KEY_HOST, node.host);
+        object.insert(QLatin1String(KEY_KIND), kindNames().at(int(node.kind)));
+        putPosition(object, node.position);
+        putOptional(object, KEY_NOTE, node.note);
+        nodes.append(object);
+    }
+    QJsonArray links;
+    for (const MapLink &link : map.links) {
+        QJsonObject object;
+        object.insert(QLatin1String(KEY_FROM), link.from);
+        object.insert(QLatin1String(KEY_TO), link.to);
+        putOptional(object, KEY_LABEL, link.label);
+        links.append(object);
+    }
+    QJsonArray areas;
+    for (const MapArea &area : map.areas) {
+        QJsonObject object;
+        putOptional(object, KEY_TITLE, area.title);
+        putPosition(object, area.rect.topLeft());
+        object.insert(QLatin1String(KEY_WIDTH), area.rect.width());
+        object.insert(QLatin1String(KEY_HEIGHT), area.rect.height());
+        areas.append(object);
+    }
+
+    QJsonObject root = JsonFile::withHeader(FILE_TYPE_MAP, MAP_FORMAT);
+    if (map.root != NO_NODE)
+        root.insert(QLatin1String(KEY_ROOT), map.root);
+    root.insert(QLatin1String(KEY_NODES), nodes);
+    root.insert(QLatin1String(KEY_LINKS), links);
+    root.insert(QLatin1String(KEY_AREAS), areas);
+    return root;
 }
 
 bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)

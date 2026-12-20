@@ -1,6 +1,7 @@
 #include "appsettings.h"
 #include "language.h"
 #include "mainwindow.h"
+#include "mapeditor.h"
 #include "mapitems.h"
 #include "mapscene.h"
 #include "mapview.h"
@@ -8,10 +9,12 @@
 #include "statetext.h"
 #include "theme.h"
 
+#include <QAction>
 #include <QDir>
 #include <QFile>
 #include <QGraphicsScene>
 #include <QImage>
+#include <QKeySequence>
 #include <QPainter>
 #include <QTemporaryDir>
 #include <QTranslator>
@@ -206,6 +209,47 @@ private slots:
         AppSettings::setCurrentMap(folder.filePath(QStringLiteral("b.json")));
         window.openCurrentMap();
         QCOMPARE(window.windowTitle(), QStringLiteral("b - NetMon"));
+    }
+
+    void editsMap()
+    {
+        const QString path =
+            QDir(AppSettings::mapsFolder()).filePath(QStringLiteral("edited.json"));
+        QVERIFY(QDir().mkpath(AppSettings::mapsFolder()));
+        QString error;
+        NetworkMap map = sampleMap();
+        for (MapNode &node : map.nodes)
+            node.host.clear(); // nothing is pinged here
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        MainWindow window;
+        window.openMap(path);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+
+        const auto trigger = [&window](const QKeySequence &keys) {
+            const QList<QAction *> actions = window.findChildren<QAction *>();
+            for (QAction *action : actions) {
+                if (action->shortcut() == keys)
+                    action->trigger();
+            }
+        };
+        trigger(QKeySequence(Qt::CTRL | Qt::Key_E));
+        QVERIFY(view->mapScene()->isAddressShown(1));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QCOMPARE(editor->selection().nodes, QSet<int>{2});
+        editor->removeSelected();
+        QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
+        trigger(QKeySequence(QKeySequence::Save));
+        QVERIFY(editor->undoStack().isClean());
+
+        NetworkMap saved;
+        QVERIFY2(MapFile::read(path, saved, error), qPrintable(error));
+        QCOMPARE(saved.nodes.size(), 1);
+        QVERIFY(window.close()); // nothing to ask
+        QVERIFY(QFile::remove(path));
     }
 
     void loadsTranslations()

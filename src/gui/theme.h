@@ -4,6 +4,7 @@
 
 #include <QColor>
 #include <QPalette>
+#include <QPen>
 
 namespace netmon {
 
@@ -12,6 +13,9 @@ namespace color {
 extern const QColor BACKGROUND;
 extern const QColor TEXT;
 extern const QColor AREA;
+// Of the editor: the dots of the grid, and what is selected.
+extern const QColor GRID;
+extern const QColor SELECTION;
 // Behind a message that the monitoring itself does not work.
 extern const QColor BANNER;
 } // namespace color
@@ -20,6 +24,9 @@ extern const QColor BANNER;
 // Full HD screen.
 constexpr double LINE_PIXELS = 3.0;
 constexpr double THICK_LINE_PIXELS = 6.0;
+
+// A line of this width on screen, whatever the zoom.
+QPen linePen(const QColor &color, double pixels);
 
 // How a node in a given state is drawn. Its link to the node nearer to the
 // root takes the same colour and width.

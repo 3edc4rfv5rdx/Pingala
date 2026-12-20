@@ -3,10 +3,12 @@ add_library(netmon_gui STATIC
     appsettings.h appsettings.cpp
     language.h language.cpp
     mainwindow.h mainwindow.cpp
+    mapeditor.h mapeditor.cpp
     mapitems.h mapitems.cpp
     mapscene.h mapscene.cpp
     mapview.h mapview.cpp
     nodeicons.h nodeicons.cpp
+    propertiespanel.h propertiespanel.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
 )

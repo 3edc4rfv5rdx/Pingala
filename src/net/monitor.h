@@ -27,6 +27,9 @@ public:
 
     // Starts anew with this map; an empty one stops the requests.
     void setMap(const NetworkMap &map);
+    // The map was edited: the requests go on, and a node that keeps its
+    // number and address keeps its state.
+    void updateMap(const NetworkMap &map);
 
     NodeState state(int id) const { return m_tracker.state(id); }
     NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
@@ -56,6 +59,8 @@ private:
         qint64 sentAt = 0;
     };
 
+    // Sends the requests to the nodes of this map from now on.
+    void takeTargets(const NetworkMap &map);
     void openPinger();
     // Looks up the addresses of all nodes given by name.
     void resolveNames();

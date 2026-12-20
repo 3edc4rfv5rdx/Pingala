@@ -23,6 +23,10 @@
         <source>not a NetMon file</source>
         <translation>не файл NetMon</translation>
     </message>
+    <message>
+        <source>cannot write</source>
+        <translation>не записується</translation>
+    </message>
 </context>
 <context>
     <name>netmon::JsonReader</name>
@@ -113,6 +117,74 @@
         <source>No network</source>
         <translation>Немає мережі</translation>
     </message>
+    <message>
+        <source>&amp;New</source>
+        <translation>&amp;Нова</translation>
+    </message>
+    <message>
+        <source>&amp;Edit</source>
+        <translation>&amp;Редагувати</translation>
+    </message>
+    <message>
+        <source>New map</source>
+        <translation>Нова карта</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>wrong name</source>
+        <translation>неприпустима назва</translation>
+    </message>
+    <message>
+        <source>already exists</source>
+        <translation>вже є</translation>
+    </message>
+    <message>
+        <source>Save the changes?</source>
+        <translation>Зберегти зміни?</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Вибір</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Вузол</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Зв'язок</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Область</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Повторити</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копіювати</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Видалити</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Зберегти</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -193,6 +265,76 @@
     <message>
         <source>loss %1%</source>
         <translation>втрати %1%</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::MapEditor</name>
+    <message>
+        <source>Node</source>
+        <translation>Вузол</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::PropertiesPanel</name>
+    <message>
+        <source>Name</source>
+        <translation>Ім'я</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адреса</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Нотатка</translation>
+    </message>
+    <message>
+        <source>This computer is here</source>
+        <translation>Цей комп'ютер тут</translation>
+    </message>
+    <message>
+        <source>Link label</source>
+        <translation>Підпис зв'язку</translation>
+    </message>
+    <message>
+        <source>Area title</source>
+        <translation>Підпис області</translation>
+    </message>
+    <message>
+        <source>Router</source>
+        <translation>Роутер</translation>
+    </message>
+    <message>
+        <source>Wi-Fi router</source>
+        <translation>Wi-Fi роутер</translation>
+    </message>
+    <message>
+        <source>Switch</source>
+        <translation>Світч</translation>
+    </message>
+    <message>
+        <source>Access point</source>
+        <translation>Точка доступу</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Сервер</translation>
+    </message>
+    <message>
+        <source>TV</source>
+        <translation>Телевізор</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <translation>Інтернет</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Інше</translation>
     </message>
 </context>
 </TS>

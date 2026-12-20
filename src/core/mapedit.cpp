@@ -1,0 +1,168 @@
+#include "mapedit.h"
+
+#include <QHash>
+
+#include <algorithm>
+#include <utility>
+
+namespace netmon {
+
+namespace {
+
+// The node of the same part of the map that nodeParents() puts at its top.
+int topOf(const QHash<int, int> &parents, int id)
+{
+    while (parents.value(id) != NO_NODE)
+        id = parents.value(id);
+    return id;
+}
+
+} // namespace
+
+bool MapSelection::contains(const MapSelection &other) const
+{
+    return nodes.contains(other.nodes) && links.contains(other.links)
+           && areas.contains(other.areas);
+}
+
+void MapSelection::add(const MapSelection &other)
+{
+    nodes.unite(other.nodes);
+    links.unite(other.links);
+    areas.unite(other.areas);
+}
+
+void MapSelection::remove(const MapSelection &other)
+{
+    nodes.subtract(other.nodes);
+    links.subtract(other.links);
+    areas.subtract(other.areas);
+}
+
+bool operator==(const MapSelection &a, const MapSelection &b)
+{
+    return a.nodes == b.nodes && a.links == b.links && a.areas == b.areas;
+}
+
+int nodeIndex(const NetworkMap &map, int id)
+{
+    for (int i = 0; i < int(map.nodes.size()); ++i) {
+        if (map.nodes.at(i).id == id)
+            return i;
+    }
+    return -1;
+}
+
+int addNode(NetworkMap &map, MapNode node)
+{
+    QSet<int> used;
+    for (const MapNode &other : std::as_const(map.nodes))
+        used.insert(other.id);
+    // Small even when the file holds huge numbers.
+    node.id = int(used.size()) + 1;
+    while (used.contains(node.id))
+        ++node.id;
+    if (map.nodes.isEmpty())
+        map.root = node.id;
+    map.nodes.append(node);
+    return node.id;
+}
+
+bool canLink(const NetworkMap &map, int from, int to)
+{
+    if (nodeIndex(map, from) < 0 || nodeIndex(map, to) < 0)
+        return false;
+    const QHash<int, int> parents = nodeParents(map);
+    return topOf(parents, from) != topOf(parents, to);
+}
+
+void removeParts(NetworkMap &map, const MapSelection &parts)
+{
+    QList<MapNode> nodes;
+    for (const MapNode &node : std::as_const(map.nodes)) {
+        if (!parts.nodes.contains(node.id))
+            nodes.append(node);
+    }
+    QList<MapLink> links;
+    for (int i = 0; i < int(map.links.size()); ++i) {
+        const MapLink &link = map.links.at(i);
+        if (!parts.links.contains(i) && !parts.nodes.contains(link.from)
+            && !parts.nodes.contains(link.to))
+            links.append(link);
+    }
+    QList<MapArea> areas;
+    for (int i = 0; i < int(map.areas.size()); ++i) {
+        if (!parts.areas.contains(i))
+            areas.append(map.areas.at(i));
+    }
+    map.nodes = nodes;
+    map.links = links;
+    map.areas = areas;
+    if (nodeIndex(map, map.root) < 0)
+        map.root = map.nodes.isEmpty() ? NO_NODE : map.nodes.first().id;
+}
+
+void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta)
+{
+    // What the coordinates may still change by, in both directions.
+    double left = -2.0 * MAX_COORDINATE;
+    double right = 2.0 * MAX_COORDINATE;
+    double up = left;
+    double down = right;
+    const auto limitBy = [&](const QPointF &point) {
+        left = std::max(left, -MAX_COORDINATE - point.x());
+        right = std::min(right, MAX_COORDINATE - point.x());
+        up = std::max(up, -MAX_COORDINATE - point.y());
+        down = std::min(down, MAX_COORDINATE - point.y());
+    };
+    for (const MapNode &node : std::as_const(map.nodes)) {
+        if (parts.nodes.contains(node.id))
+            limitBy(node.position);
+    }
+    for (int i = 0; i < int(map.areas.size()); ++i) {
+        if (parts.areas.contains(i))
+            limitBy(map.areas.at(i).rect.topLeft());
+    }
+    delta = QPointF(std::clamp(delta.x(), left, right), std::clamp(delta.y(), up, down));
+
+    for (MapNode &node : map.nodes) {
+        if (parts.nodes.contains(node.id))
+            node.position += delta;
+    }
+    for (int i = 0; i < int(map.areas.size()); ++i) {
+        if (parts.areas.contains(i))
+            map.areas[i].rect.translate(delta);
+    }
+}
+
+MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF &delta)
+{
+    MapSelection copies;
+    QHash<int, int> numbers; // of the copies, by those of the originals
+    const QList<MapNode> nodes = map.nodes;
+    for (const MapNode &node : nodes) {
+        if (!parts.nodes.contains(node.id))
+            continue;
+        const int id = addNode(map, node);
+        numbers.insert(node.id, id);
+        copies.nodes.insert(id);
+    }
+    const QList<MapLink> links = map.links;
+    for (const MapLink &link : links) {
+        if (!numbers.contains(link.from) || !numbers.contains(link.to))
+            continue;
+        copies.links.insert(int(map.links.size()));
+        map.links.append(MapLink{numbers.value(link.from), numbers.value(link.to), link.label});
+    }
+    const QList<MapArea> areas = map.areas;
+    for (int i = 0; i < int(areas.size()); ++i) {
+        if (!parts.areas.contains(i))
+            continue;
+        copies.areas.insert(int(map.areas.size()));
+        map.areas.append(areas.at(i));
+    }
+    moveParts(map, copies, delta);
+    return copies;
+}
+
+} // namespace netmon

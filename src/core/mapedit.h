@@ -1,0 +1,51 @@
+#pragma once
+
+#include "networkmap.h"
+
+#include <QPointF>
+#include <QSet>
+#include <QString>
+
+namespace netmon {
+
+// Parts of a map: nodes by number, links and areas by their place in the
+// lists.
+struct MapSelection
+{
+    QSet<int> nodes;
+    QSet<int> links;
+    QSet<int> areas;
+
+    int count() const { return int(nodes.size() + links.size() + areas.size()); }
+    bool isEmpty() const { return count() == 0; }
+    bool contains(const MapSelection &other) const;
+    void add(const MapSelection &other);
+    void remove(const MapSelection &other);
+};
+
+bool operator==(const MapSelection &a, const MapSelection &b);
+
+// The place of the node in the list, or -1.
+int nodeIndex(const NetworkMap &map, int id);
+
+// Adds the node under a new number, which is returned. The first node of a
+// map becomes its root.
+int addNode(NetworkMap &map, MapNode node);
+
+// Whether a link between the two would join two parts of the map: links never
+// close a ring.
+bool canLink(const NetworkMap &map, int from, int to);
+
+// Removes the selected parts and the links of the removed nodes. When the
+// root goes, the first node left takes its place.
+void removeParts(NetworkMap &map, const MapSelection &parts);
+
+// Moves the selected nodes and areas together, not beyond the limits of the
+// coordinates.
+void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
+
+// Adds copies of the selected nodes, the links between them and the selected
+// areas, shifted by 'delta'; returns the copies.
+MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF &delta);
+
+} // namespace netmon

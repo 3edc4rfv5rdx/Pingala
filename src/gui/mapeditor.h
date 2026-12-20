@@ -1,0 +1,119 @@
+#pragma once
+
+#include "mapedit.h"
+#include "networkmap.h"
+
+#include <QObject>
+#include <QPointF>
+#include <QRectF>
+#include <QUndoStack>
+
+class QPainter;
+
+namespace netmon {
+
+// Edits a map with the mouse: turns presses and drags over it into steps that
+// can be undone. Positions are in map units.
+class MapEditor : public QObject
+{
+    Q_OBJECT
+
+public:
+    enum class Tool { Select, Node, Link, Area };
+
+    // Nodes and areas stand on a grid of this step.
+    static constexpr int GRID_STEP = 20;
+
+    explicit MapEditor(QObject *parent = nullptr);
+
+    // Starts afresh with this map, nothing to undo.
+    void open(const NetworkMap &map);
+    const NetworkMap &map() const { return m_map; }
+    // The map with the drag going on now, if any.
+    const NetworkMap &shownMap() const { return m_shown; }
+    const QUndoStack &undoStack() const { return m_undoStack; }
+    void markSaved() { m_undoStack.setClean(); }
+
+    Tool tool() const { return m_tool; }
+    void setTool(netmon::MapEditor::Tool tool);
+    const MapSelection &selection() const { return m_selection; }
+
+    void press(const QPointF &position, double unitsPerPixel, Qt::KeyboardModifiers modifiers);
+    void move(const QPointF &position);
+    void release();
+    void doubleClick(const QPointF &position, double unitsPerPixel,
+                     Qt::KeyboardModifiers modifiers);
+
+    // One step each; nothing happens when nothing would change.
+    void changeNode(const MapNode &node, bool isRoot);
+    void changeLinkLabel(int index, const QString &label);
+    void changeAreaTitle(int index, const QString &title);
+
+    void paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const;
+    // The selection and what is being dragged, over the map.
+    void paintMarks(QPainter *painter, double unitsPerPixel) const;
+
+public slots:
+    void undo() { m_undoStack.undo(); }
+    void redo() { m_undoStack.redo(); }
+    void removeSelected();
+    void copySelected();
+    // Drops the drag; with none, the tool; with none, the selection.
+    void cancel();
+
+signals:
+    // A step was made, undone or redone: map() has changed.
+    void mapEdited();
+    // Only shownMap() has changed.
+    void dragged();
+    void selectionChanged();
+    void toolChanged();
+    // The marks over the map have changed.
+    void marksChanged();
+    // The properties of the selection are to be typed in.
+    void propertiesWanted();
+
+private:
+    class Step;
+    enum class Drag { None, Move, Resize, Band, Link, Area };
+
+    void pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers);
+    void addNodeAt(const QPointF &position);
+    void commit(const NetworkMap &after, const MapSelection &selection);
+    void show(const NetworkMap &map, const MapSelection &selection);
+    void select(const MapSelection &selection);
+    bool cancelDrag();
+
+    // What is drawn at the position: one part or none.
+    MapSelection partAt(const QPointF &position) const;
+    int nodeAt(const QPointF &position) const;
+    MapSelection partsInBand() const;
+    // The single area selected, or -1.
+    int resizableArea() const;
+    QRectF resizeHandle(const QRectF &area, double unitsPerPixel) const;
+    // Between the press and the pointer, with its corners on the grid.
+    QRectF drawnArea() const;
+
+    NetworkMap m_map;
+    NetworkMap m_shown;
+    MapSelection m_selection;
+    QUndoStack m_undoStack;
+    Tool m_tool = Tool::Select;
+    // The kind the next new node gets: that of the last one.
+    NodeKind m_lastKind = NodeKind::Switch;
+
+    Drag m_drag = Drag::None;
+    // The pointer has gone far enough from the press to drag.
+    bool m_moved = false;
+    QPointF m_pressed;
+    QPointF m_pointer;
+    double m_unitsPerPixel = 1.0;
+    // The part pressed on, and the point of it that is kept on the grid.
+    MapSelection m_grabbed;
+    QPointF m_anchor;
+    // A click without a drag leaves only the part pressed on selected.
+    bool m_narrow = false;
+    int m_linkFrom = NO_NODE;
+};
+
+} // namespace netmon

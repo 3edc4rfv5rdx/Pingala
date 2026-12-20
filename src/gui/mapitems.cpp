@@ -47,13 +47,6 @@ QFont mapFont(int size, bool bold)
     return font;
 }
 
-QPen linePen(const QColor &color, double pixels)
-{
-    QPen pen(color, pixels, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    pen.setCosmetic(true); // width in pixels, not in map units
-    return pen;
-}
-
 // The room a line of text takes, with its left top corner at (0, 0); null for
 // no text.
 QRectF textSize(const QString &text, const QFont &font)

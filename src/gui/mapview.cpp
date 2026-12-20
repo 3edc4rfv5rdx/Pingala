@@ -1,8 +1,10 @@
 #include "mapview.h"
 
+#include "mapeditor.h"
 #include "mapscene.h"
 
 #include <QApplication>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
@@ -47,13 +49,40 @@ void MapView::setMap(const NetworkMap &map)
     fitMap();
 }
 
+void MapView::setEditor(MapEditor *editor)
+{
+    if (m_editor)
+        disconnect(m_editor, nullptr, this, nullptr);
+    m_editor = editor;
+    m_panning = false;
+    m_scene->setAllAddressesShown(editor != nullptr);
+    setDragMode(editor ? QGraphicsView::NoDrag : QGraphicsView::ScrollHandDrag);
+    if (editor) {
+        connect(editor, &MapEditor::marksChanged, this, [this] { viewport()->update(); });
+        connect(editor, &MapEditor::toolChanged, this, &MapView::showToolCursor);
+        showToolCursor();
+    }
+    viewport()->update();
+}
+
+void MapView::showToolCursor()
+{
+    viewport()->setCursor(m_editor->tool() == MapEditor::Tool::Select ? Qt::ArrowCursor
+                                                                      : Qt::CrossCursor);
+}
+
 void MapView::fitMap()
 {
     m_fitted = true;
     const QRectF content = m_scene->contentRect();
     const QSizeF view = viewport()->size();
-    if (content.isEmpty() || view.isEmpty())
+    if (view.isEmpty())
         return;
+    if (content.isEmpty()) {
+        resetTransform();
+        centerOn(0, 0);
+        return;
+    }
     const double wanted =
         std::min((view.width() - 2 * FIT_MARGIN) / content.width(),
                  (view.height() - 2 * FIT_MARGIN) / content.height());
@@ -79,13 +108,37 @@ void MapView::wheelEvent(QWheelEvent *event)
 
 void MapView::mousePressEvent(QMouseEvent *event)
 {
+    if (m_editor) {
+        if (event->button() == Qt::LeftButton) {
+            m_editor->press(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
+        } else {
+            m_panning = true;
+            m_pannedAt = event->pos();
+        }
+        return;
+    }
     if (event->button() == Qt::LeftButton)
         m_pressedAt = event->pos();
     QGraphicsView::mousePressEvent(event);
 }
 
+void MapView::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if (m_editor && event->button() == Qt::LeftButton)
+        m_editor->doubleClick(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
+    else
+        mousePressEvent(event);
+}
+
 void MapView::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (m_editor) {
+        if (event->button() == Qt::LeftButton)
+            m_editor->release();
+        else
+            m_panning = false;
+        return;
+    }
     QGraphicsView::mouseReleaseEvent(event);
     // A click, not the end of a drag.
     if (event->button() == Qt::LeftButton
@@ -95,11 +148,46 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
 {
+    if (m_editor) {
+        if (m_panning) {
+            const QPoint shift = event->pos() - m_pannedAt;
+            m_pannedAt = event->pos();
+            horizontalScrollBar()->setValue(horizontalScrollBar()->value() - shift.x());
+            verticalScrollBar()->setValue(verticalScrollBar()->value() - shift.y());
+            m_fitted = false;
+        }
+        m_editor->move(mapToScene(event->pos()));
+        // The view keeps the place under the mouse for the zoom.
+        QGraphicsView::mouseMoveEvent(event);
+        return;
+    }
     const QPoint before(horizontalScrollBar()->value(), verticalScrollBar()->value());
     QGraphicsView::mouseMoveEvent(event);
     // Only a drag scrolls the view here.
     if (QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value()) != before)
         m_fitted = false;
+}
+
+void MapView::keyPressEvent(QKeyEvent *event)
+{
+    if (m_editor && event->key() == Qt::Key_Escape)
+        m_editor->cancel();
+    else
+        QGraphicsView::keyPressEvent(event);
+}
+
+void MapView::drawBackground(QPainter *painter, const QRectF &rect)
+{
+    QGraphicsView::drawBackground(painter, rect);
+    if (m_editor)
+        m_editor->paintGrid(painter, rect, 1 / currentScale());
+}
+
+void MapView::drawForeground(QPainter *painter, const QRectF &rect)
+{
+    QGraphicsView::drawForeground(painter, rect);
+    if (m_editor)
+        m_editor->paintMarks(painter, 1 / currentScale());
 }
 
 void MapView::resizeEvent(QResizeEvent *event)

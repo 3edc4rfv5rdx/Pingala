@@ -75,8 +75,14 @@ class JsonFile
     Q_DECLARE_TR_FUNCTIONS(netmon::JsonFile)
 
 public:
+    // The start of a file that JsonReader::header() accepts.
+    static QJsonObject withHeader(const char *type, int format);
+
     static bool read(const QString &path, QJsonObject &root, QString &error);
-    // The same for what a file named 'place' holds, already read.
+    // Replaces the file at once or not at all; what it held before is kept
+    // beside it, with ".bak" added to the name.
+    static bool write(const QString &path, const QJsonObject &root, QString &error);
+    // Like read(), for what a file named 'place' holds, already in memory.
     static bool parse(const QByteArray &data, const QString &place, QJsonObject &root,
                       QString &error);
 };

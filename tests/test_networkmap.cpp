@@ -142,6 +142,38 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void writesMap()
+    {
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        const QString backup = path + QStringLiteral(".bak");
+        NetworkMap map;
+        QString error;
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error)); // an empty one
+        QVERIFY(!QFile::exists(backup));
+
+        QVERIFY(parseMap(mapWith(R"("root": 2, "links": [{"from": 2, "to": 1, "label": "1G"}],
+                                    "areas": [{"title": "T", "x": 1, "y": 2,
+                                               "width": 3, "height": 4}])"),
+                         map, error));
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        NetworkMap again;
+        QVERIFY2(MapFile::read(path, again, error), qPrintable(error));
+        QCOMPARE(again.root, 2);
+        QVERIFY(again.nodes == map.nodes);
+        QVERIFY(again.areas == map.areas);
+        QCOMPARE(again.links.at(0).from, 2);
+        QCOMPARE(again.links.at(0).label, QStringLiteral("1G"));
+        QVERIFY(MapFile::read(backup, again, error));
+        QVERIFY(again.nodes.isEmpty()); // the one before
+
+        // One that could not be read again leaves the file as it was.
+        map.nodes[0].name.clear();
+        QVERIFY(!MapFile::write(path, map, error));
+        QVERIFY(MapFile::read(path, again, error));
+        QCOMPARE(again.nodes.size(), 3);
+    }
+
     void readsExample()
     {
         NetworkMap map;

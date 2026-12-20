@@ -12,8 +12,8 @@ const double AREA_LAYER = 0.0;
 const double LINK_LAYER = 1.0;
 const double NODE_LAYER = 2.0;
 
-// Empty room around the map, so that any part of it can be moved to the
-// middle of the view.
+// Empty room around the largest map, so that any part of it can be moved to
+// the middle of the view.
 const double SCENE_MARGIN = 4000.0;
 
 } // namespace
@@ -22,6 +22,11 @@ MapScene::MapScene(QObject *parent)
     : QGraphicsScene(parent)
 {
     setBackgroundBrush(color::BACKGROUND);
+    // The same for every map: the view must not shift while one is edited.
+    const double reach = MAX_COORDINATE + SCENE_MARGIN;
+    setSceneRect(-reach, -reach, 2 * reach, 2 * reach);
+    // An edited map is drawn anew at every step of a drag.
+    setItemIndexMethod(QGraphicsScene::NoIndex);
 }
 
 void MapScene::setMap(const NetworkMap &map)
@@ -39,6 +44,7 @@ void MapScene::setMap(const NetworkMap &map)
     for (const MapNode &node : map.nodes) {
         NodeItem *item = new NodeItem(node);
         item->setZValue(NODE_LAYER);
+        item->setAddressShown(m_allAddressesShown);
         addItem(item);
         m_nodes.insert(node.id, item);
     }
@@ -57,7 +63,6 @@ void MapScene::setMap(const NetworkMap &map)
     }
 
     m_contentRect = items().isEmpty() ? QRectF() : itemsBoundingRect();
-    setSceneRect(m_contentRect.adjusted(-SCENE_MARGIN, -SCENE_MARGIN, SCENE_MARGIN, SCENE_MARGIN));
 }
 
 void MapScene::setNodeState(int id, NodeState state)
@@ -68,8 +73,17 @@ void MapScene::setNodeState(int id, NodeState state)
         link->setState(state);
 }
 
+void MapScene::setAllAddressesShown(bool shown)
+{
+    m_allAddressesShown = shown;
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
+        it.value()->setAddressShown(isAddressShown(it.key()));
+}
+
 void MapScene::toggleAddressAt(const QPointF &position)
 {
+    if (m_allAddressesShown)
+        return;
     for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
         if (!it.value()->sceneBoundingRect().contains(position))
             continue;

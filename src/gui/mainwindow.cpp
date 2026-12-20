@@ -7,6 +7,7 @@
 #include "mapview.h"
 #include "monitor.h"
 #include "networkmap.h"
+#include "propertiespanel.h"
 #include "theme.h"
 
 #include <QAction>
@@ -16,13 +17,18 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
+#include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPalette>
+#include <QRegularExpression>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QToolBar>
 #include <QVBoxLayout>
 
 namespace netmon {
@@ -32,6 +38,11 @@ namespace {
 const QSize DEFAULT_WINDOW_SIZE(1280, 720);
 const int MESSAGE_MARGIN = 40;
 const char MAP_FILE_FILTER[] = "*.json";
+const char MAP_FILE_SUFFIX[] = ".json";
+// Not allowed in the name of a file on one system or another.
+const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
+// Of the tools and the properties: the map is edited on a TV.
+const int EDIT_TEXT_PIXELS = 18;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int BANNER_MARGIN = 10;
 const int TITLE_TEXT_PIXELS = 24;
@@ -87,6 +98,8 @@ MainWindow::MainWindow(QWidget *parent)
     , m_message(messageLabel(MESSAGE_MARGIN))
     , m_banner(messageLabel(BANNER_MARGIN))
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
+    , m_editor(new MapEditor(this))
+    , m_properties(new PropertiesPanel(m_editor))
 {
     QPalette bannerPalette = m_banner->palette();
     bannerPalette.setColor(QPalette::Window, color::BANNER);
@@ -106,8 +119,16 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_title);
     layout->addWidget(m_banner);
-    layout->addWidget(m_pages, 1);
+    QHBoxLayout *middle = new QHBoxLayout;
+    middle->addWidget(m_pages, 1);
+    middle->addWidget(m_properties);
+    layout->addLayout(middle, 1);
     setCentralWidget(content);
+    // The default menu of a main window would hide the tools for good.
+    setContextMenuPolicy(Qt::NoContextMenu);
+    setTextPixels(m_properties, EDIT_TEXT_PIXELS);
+    m_properties->hide();
+    createEditTools();
     createMenus();
 
     connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
@@ -120,6 +141,85 @@ MainWindow::MainWindow(QWidget *parent)
         resize(DEFAULT_WINDOW_SIZE);
 }
 
+MainWindow::~MainWindow()
+{
+    // The steps are deleted after this window has ceased to be one, and tell
+    // of it.
+    disconnect(&m_editor->undoStack(), nullptr, this, nullptr);
+}
+
+void MainWindow::createEditTools()
+{
+    m_editBar = new QToolBar(this);
+    m_editBar->setMovable(false);
+    setTextPixels(m_editBar, EDIT_TEXT_PIXELS);
+    addToolBar(m_editBar);
+
+    QActionGroup *tools = new QActionGroup(this);
+    const auto addTool = [&](MapEditor::Tool tool, Qt::Key key) {
+        QAction *action = m_editBar->addAction(QString());
+        action->setShortcut(QKeySequence(key));
+        action->setCheckable(true);
+        tools->addAction(action);
+        m_toolActions.insert(tool, action);
+        connect(action, &QAction::triggered, this, [this, tool] {
+            m_editor->setTool(tool);
+            m_view->setFocus(); // for the Escape key
+        });
+    };
+    addTool(MapEditor::Tool::Select, Qt::Key_S);
+    addTool(MapEditor::Tool::Node, Qt::Key_N);
+    addTool(MapEditor::Tool::Link, Qt::Key_L);
+    addTool(MapEditor::Tool::Area, Qt::Key_A);
+    m_editBar->addSeparator();
+
+    // What is typed in the properties goes first, as a step of its own.
+    const auto addStep = [&](const QKeySequence &keys, auto step) {
+        QAction *action = m_editBar->addAction(QString());
+        action->setShortcut(keys);
+        connect(action, &QAction::triggered, this, [this, step] {
+            m_properties->apply();
+            step();
+        });
+        return action;
+    };
+    m_undoAction = addStep(QKeySequence::Undo, [this] { m_editor->undo(); });
+    m_redoAction = addStep(QKeySequence::Redo, [this] { m_editor->redo(); });
+    m_copyAction =
+        addStep(QKeySequence(Qt::CTRL | Qt::Key_D), [this] { m_editor->copySelected(); });
+    m_deleteAction = addStep(QKeySequence::Delete, [this] { m_editor->removeSelected(); });
+    m_editBar->addSeparator();
+    m_saveAction = addStep(QKeySequence::Save, [this] { saveMap(); });
+    m_doneAction = addStep(QKeySequence(), [this] { finishEditing(); });
+
+    connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
+    connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
+    connect(m_editor, &MapEditor::propertiesWanted, m_properties, &PropertiesPanel::startTyping);
+    connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
+    connect(m_editor, &MapEditor::toolChanged, this, &MainWindow::enableEditActions);
+    const QUndoStack *steps = &m_editor->undoStack();
+    connect(steps, &QUndoStack::canUndoChanged, this, &MainWindow::enableEditActions);
+    connect(steps, &QUndoStack::canRedoChanged, this, &MainWindow::enableEditActions);
+    m_editBar->hide();
+    enableEditActions();
+}
+
+void MainWindow::enableEditActions()
+{
+    for (auto it = m_toolActions.cbegin(); it != m_toolActions.cend(); ++it) {
+        it.value()->setEnabled(m_editing);
+        it.value()->setChecked(it.key() == m_editor->tool());
+    }
+    const bool selected = m_editing && !m_editor->selection().isEmpty();
+    m_undoAction->setEnabled(m_editing && m_editor->undoStack().canUndo());
+    m_redoAction->setEnabled(m_editing && m_editor->undoStack().canRedo());
+    m_copyAction->setEnabled(selected);
+    m_deleteAction->setEnabled(selected);
+    // Always: what is being typed is not known to be a change yet.
+    m_saveAction->setEnabled(m_editing);
+    m_doneAction->setEnabled(m_editing);
+}
+
 void MainWindow::createMenus()
 {
     m_mapMenu = menuBar()->addMenu(QString());
@@ -127,6 +227,11 @@ void MainWindow::createMenus()
     connect(m_mapMenu, &QMenu::aboutToShow, this, &MainWindow::listMaps);
     m_openAction = m_mapMenu->addAction(QString(), this, &MainWindow::browseForMap);
     m_openAction->setShortcut(QKeySequence(QKeySequence::Open));
+    m_newAction = m_mapMenu->addAction(QString(), this, &MainWindow::createMap);
+    m_newAction->setShortcut(QKeySequence(QKeySequence::New));
+    m_mapMenu->addSeparator();
+    m_editAction = m_mapMenu->addAction(QString(), this, &MainWindow::startEditing);
+    m_editAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_E));
     m_mapMenu->addSeparator();
     m_fitAction = m_mapMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
@@ -162,11 +267,24 @@ void MainWindow::retranslate()
     m_mapMenu->setTitle(tr("&Map"));
     m_mapListMenu->setTitle(tr("&Choose"));
     m_openAction->setText(tr("&Open"));
+    m_newAction->setText(tr("&New"));
+    m_editAction->setText(tr("&Edit"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));
     m_settingsMenu->setTitle(tr("&Settings"));
     m_languageMenu->setTitle(tr("&Language"));
     m_systemLanguageAction->setText(tr("System"));
+
+    m_toolActions.value(MapEditor::Tool::Select)->setText(tr("Select"));
+    m_toolActions.value(MapEditor::Tool::Node)->setText(tr("Node"));
+    m_toolActions.value(MapEditor::Tool::Link)->setText(tr("Link"));
+    m_toolActions.value(MapEditor::Tool::Area)->setText(tr("Area"));
+    m_undoAction->setText(tr("Undo"));
+    m_redoAction->setText(tr("Redo"));
+    m_copyAction->setText(tr("Copy"));
+    m_deleteAction->setText(tr("Delete"));
+    m_saveAction->setText(tr("Save"));
+    m_doneAction->setText(tr("Done"));
 }
 
 void MainWindow::listMaps()
@@ -197,8 +315,105 @@ void MainWindow::browseForMap()
 
 void MainWindow::chooseMap(const QString &path)
 {
+    if (!finishEditing())
+        return;
     AppSettings::setCurrentMap(path);
     openMap(path);
+}
+
+void MainWindow::createMap()
+{
+    if (!finishEditing())
+        return;
+    const QString name = QInputDialog::getText(this, tr("New map"), tr("Name")).trimmed();
+    if (name.isEmpty())
+        return;
+    const QString path =
+        QDir(AppSettings::mapsFolder()).filePath(name + QLatin1String(MAP_FILE_SUFFIX));
+    QString error;
+    if (name.contains(QRegularExpression(QLatin1String(WRONG_NAME_PATTERN))))
+        error = withPlace(name, tr("wrong name"));
+    else if (QFileInfo::exists(path))
+        error = withPlace(name, tr("already exists"));
+    else if (MapFile::write(path, NetworkMap(), error)) {
+        chooseMap(path);
+        startEditing();
+        return;
+    }
+    QMessageBox::warning(this, tr("New map"), error);
+}
+
+void MainWindow::startEditing()
+{
+    if (m_editing)
+        return;
+    m_editing = true;
+    m_view->setEditor(m_editor);
+    m_editor->open(m_map); // draws it
+    m_pages->setCurrentWidget(m_view);
+    m_editBar->show();
+    m_properties->show();
+    m_editAction->setEnabled(false);
+    m_fitAction->setEnabled(true);
+    enableEditActions();
+    m_view->fitMap();
+    m_view->setFocus();
+}
+
+bool MainWindow::finishEditing()
+{
+    if (!m_editing)
+        return true;
+    m_properties->apply();
+    if (!m_editor->undoStack().isClean()) {
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+            this, mapName(m_path), tr("Save the changes?"),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+        if (answer == QMessageBox::Save ? !saveMap() : answer != QMessageBox::Discard)
+            return false;
+    }
+    m_editor->open(m_map); // as it is in the file
+    m_editing = false;
+    m_view->setEditor(nullptr);
+    m_editBar->hide();
+    m_properties->hide();
+    m_editAction->setEnabled(true);
+    enableEditActions();
+    if (m_map.nodes.isEmpty())
+        openMap(m_path); // says so
+    else
+        m_view->fitMap();
+    return true;
+}
+
+bool MainWindow::saveMap()
+{
+    if (m_editor->undoStack().isClean())
+        return true;
+    QString error;
+    if (!MapFile::write(m_path, m_editor->map(), error)) {
+        QMessageBox::warning(this, mapName(m_path), error);
+        return false;
+    }
+    m_map = m_editor->map();
+    m_editor->markSaved();
+    return true;
+}
+
+void MainWindow::takeEditedMap()
+{
+    m_monitor->updateMap(m_editor->map());
+    drawEditedMap();
+}
+
+void MainWindow::drawEditedMap()
+{
+    MapScene *scene = m_view->mapScene();
+    scene->setMap(m_editor->shownMap());
+    const QList<int> ids = scene->nodeIds();
+    for (int id : ids)
+        scene->setNodeState(id, m_monitor->state(id));
+    showStats();
 }
 
 void MainWindow::openCurrentMap()
@@ -214,6 +429,7 @@ void MainWindow::openCurrentMap()
 void MainWindow::openMap(const QString &path)
 {
     m_path = path;
+    m_map = NetworkMap();
     const bool isFile = QFileInfo(path).isFile();
     m_title->setText(isFile ? mapName(path) : QString());
     m_title->setVisible(isFile);
@@ -228,8 +444,10 @@ void MainWindow::openMap(const QString &path)
         showMessage(error);
         return;
     }
+    m_map = map;
     if (map.nodes.isEmpty()) {
         showMessage(withPlace(path, tr("the map is empty")));
+        m_editAction->setEnabled(true);
         return;
     }
     m_view->setMap(map);
@@ -237,6 +455,7 @@ void MainWindow::openMap(const QString &path)
     showStats();
     m_pages->setCurrentWidget(m_view);
     m_fitAction->setEnabled(true);
+    m_editAction->setEnabled(true);
 }
 
 void MainWindow::showCondition()
@@ -262,6 +481,7 @@ void MainWindow::showMessage(const QString &text)
     m_message->setText(text);
     m_pages->setCurrentWidget(m_message);
     m_fitAction->setEnabled(false);
+    m_editAction->setEnabled(false);
 }
 
 void MainWindow::changeEvent(QEvent *event)
@@ -278,6 +498,10 @@ void MainWindow::changeEvent(QEvent *event)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (!finishEditing()) {
+        event->ignore();
+        return;
+    }
     AppSettings::setWindowGeometry(saveGeometry());
     QMainWindow::closeEvent(event);
 }

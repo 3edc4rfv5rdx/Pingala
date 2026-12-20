@@ -6,6 +6,7 @@
 
 namespace netmon {
 
+class MapEditor;
 class MapScene;
 
 // Shows the map. It is kept fitted to the window until the user zooms or
@@ -33,6 +34,10 @@ public:
 
     void setMap(const NetworkMap &map);
 
+    // While there is an editor the left button is the editor's, and the map
+    // is dragged with the others; null ends the editing.
+    void setEditor(MapEditor *editor);
+
 public slots:
     void fitMap();
 
@@ -41,10 +46,20 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    void drawBackground(QPainter *painter, const QRectF &rect) override;
+    void drawForeground(QPainter *painter, const QRectF &rect) override;
 
 private:
+    void showToolCursor();
+
     MapScene *m_scene;
+    MapEditor *m_editor = nullptr;
+    // The map is being dragged while edited.
+    bool m_panning = false;
+    QPoint m_pannedAt;
     bool m_fitted = true;
     // Where the left button went down, in the viewport.
     QPoint m_pressedAt;

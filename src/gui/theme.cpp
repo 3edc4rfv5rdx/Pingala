@@ -6,6 +6,8 @@ namespace color {
 const QColor BACKGROUND(13, 17, 23);
 const QColor TEXT(255, 255, 255);
 const QColor AREA(70, 110, 230);
+const QColor GRID(70, 85, 120);
+const QColor SELECTION(255, 90, 230);
 const QColor BANNER(120, 40, 170);
 } // namespace color
 
@@ -23,6 +25,13 @@ const QColor HIGHLIGHT_COLOR(40, 100, 220);
 const QColor DISABLED_TEXT_COLOR(150, 160, 175);
 
 } // namespace
+
+QPen linePen(const QColor &color, double pixels)
+{
+    QPen pen(color, pixels, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    pen.setCosmetic(true); // width in pixels, not in map units
+    return pen;
+}
 
 StateStyle stateStyle(NodeState state)
 {

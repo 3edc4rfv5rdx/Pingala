@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QSaveFile>
 
 #include <climits>
 #include <cmath>
@@ -11,10 +12,20 @@ namespace netmon {
 
 namespace {
 
+const char BACKUP_SUFFIX[] = ".bak";
+
 const char KEY_TYPE[] = "type";
 const char KEY_FORMAT[] = "format";
 
 } // namespace
+
+QJsonObject JsonFile::withHeader(const char *type, int format)
+{
+    QJsonObject root;
+    root.insert(QLatin1String(KEY_TYPE), QLatin1String(type));
+    root.insert(QLatin1String(KEY_FORMAT), format);
+    return root;
+}
 
 QString withPlace(const QString &place, const QString &message)
 {
@@ -182,6 +193,30 @@ bool JsonFile::read(const QString &path, QJsonObject &root, QString &error)
         return false;
     }
     return parse(data, path, root, error);
+}
+
+bool JsonFile::write(const QString &path, const QJsonObject &root, QString &error)
+{
+    const auto fail = [&](const QString &place, const QString &reason) {
+        error = withPlace(place, tr("cannot write") + QLatin1String(" (") + reason
+                                     + QLatin1Char(')'));
+        return false;
+    };
+    if (QFile::exists(path)) {
+        const QString backup = path + QLatin1String(BACKUP_SUFFIX);
+        QFile::remove(backup);
+        QFile current(path);
+        if (!current.copy(backup))
+            return fail(backup, current.errorString());
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return fail(path, file.errorString());
+    file.write(QJsonDocument(root).toJson());
+    // Also tells of a failure of the writing itself.
+    if (!file.commit())
+        return fail(path, file.errorString());
+    return true;
 }
 
 bool JsonFile::parse(const QByteArray &data, const QString &place, QJsonObject &root,

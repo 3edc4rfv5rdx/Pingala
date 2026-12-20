@@ -1,0 +1,101 @@
+#include "mapedit.h"
+
+#include <QtTest>
+
+using namespace netmon;
+
+namespace {
+
+// Nodes 1 - 2 - 3 in a row, node 4 apart, and one area.
+NetworkMap sampleMap()
+{
+    NetworkMap map;
+    for (int i = 0; i < 4; ++i) {
+        MapNode node;
+        node.name = QStringLiteral("N");
+        node.position = QPointF(i * 100, 0);
+        addNode(map, node);
+    }
+    map.links = {MapLink{1, 2, QString()}, MapLink{2, 3, QStringLiteral("x")}};
+    map.areas = {MapArea{QStringLiteral("A"), QRectF(0, 0, 50, 50)}};
+    return map;
+}
+
+} // namespace
+
+class TestMapEdit : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void numbersNodes()
+    {
+        NetworkMap map = sampleMap();
+        QCOMPARE(map.root, 1);
+        QCOMPARE(map.nodes.last().id, 4);
+        removeParts(map, MapSelection{{2}, {}, {}});
+        const int id = addNode(map, MapNode());
+        QVERIFY(id != 1 && id != 3 && id != 4);
+        QCOMPARE(map.root, 1);
+    }
+
+    void refusesRings()
+    {
+        const NetworkMap map = sampleMap();
+        QVERIFY(canLink(map, 1, 4));
+        QVERIFY(canLink(map, 4, 3));
+        QVERIFY(!canLink(map, 1, 3));
+        QVERIFY(!canLink(map, 1, 2));
+        QVERIFY(!canLink(map, 1, 1));
+        QVERIFY(!canLink(map, 4, 4));
+        QVERIFY(!canLink(map, 1, 9));
+        QVERIFY(!canLink(map, 1, NO_NODE));
+    }
+
+    void removesParts()
+    {
+        NetworkMap map = sampleMap();
+        removeParts(map, MapSelection{{1}, {}, {0}});
+        QCOMPARE(map.nodes.size(), 3);
+        QCOMPARE(map.root, 2);
+        QCOMPARE(map.links.size(), 1);
+        QCOMPARE(map.links.at(0).from, 2);
+        QVERIFY(map.areas.isEmpty());
+        removeParts(map, MapSelection{{}, {0}, {}});
+        QVERIFY(map.links.isEmpty());
+        QCOMPARE(map.nodes.size(), 3);
+        removeParts(map, MapSelection{{2, 3, 4}, {}, {}});
+        QCOMPARE(map.root, NO_NODE);
+    }
+
+    void movesTogetherWithinLimits()
+    {
+        NetworkMap map = sampleMap();
+        const MapSelection parts{{1, 2}, {}, {0}};
+        moveParts(map, parts, QPointF(20, 40));
+        QCOMPARE(map.nodes.at(0).position, QPointF(20, 40));
+        QCOMPARE(map.nodes.at(2).position, QPointF(200, 0));
+        QCOMPARE(map.areas.at(0).rect, QRectF(20, 40, 50, 50));
+        moveParts(map, parts, QPointF(10 * MAX_COORDINATE, 0));
+        QCOMPARE(map.nodes.at(1).position, QPointF(MAX_COORDINATE, 40));
+        QCOMPARE(map.nodes.at(0).position, QPointF(MAX_COORDINATE - 100, 40));
+    }
+
+    void copiesWithLinksBetween()
+    {
+        NetworkMap map = sampleMap();
+        const MapSelection copies =
+            copyParts(map, MapSelection{{2, 3}, {}, {0}}, QPointF(0, 100));
+        QCOMPARE(copies.nodes.size(), 2);
+        QCOMPARE(map.nodes.size(), 6);
+        QCOMPARE(map.links.size(), 3); // not the one to node 1
+        QCOMPARE(map.links.at(2).label, QStringLiteral("x"));
+        QVERIFY(copies.nodes.contains(map.links.at(2).from));
+        QCOMPARE(map.areas.size(), 2);
+        QCOMPARE(map.areas.at(1).rect, QRectF(0, 100, 50, 50));
+        QCOMPARE(map.nodes.at(1).position, QPointF(100, 0));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestMapEdit)
+#include "test_mapedit.moc"
