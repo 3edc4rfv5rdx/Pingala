@@ -155,8 +155,10 @@ private slots:
         const QString backup = path + QStringLiteral(".bak");
         NetworkMap map;
         QString error;
+        QVERIFY(JsonFile::backUp(path, error)); // nothing to keep yet
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error)); // an empty one
         QVERIFY(!QFile::exists(backup));
+        QVERIFY2(JsonFile::backUp(path, error), qPrintable(error));
 
         QVERIFY(parseMap(mapWith(R"("root": 2, "links": [{"from": 2, "to": 1, "label": "1G"}],
                                     "areas": [{"title": "T", "x": 1, "y": 2,
@@ -179,7 +181,7 @@ private slots:
         QCOMPARE(again.links.at(0).from, 2);
         QCOMPARE(again.links.at(0).label, QStringLiteral("1G"));
         QVERIFY(MapFile::read(backup, again, error));
-        QVERIFY(again.nodes.isEmpty()); // the one before
+        QVERIFY(again.nodes.isEmpty()); // the one backed up
 
         // One that could not be read again leaves the file as it was.
         map.nodes[0].name.clear();

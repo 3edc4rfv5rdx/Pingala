@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: No editing mode: every change is saved at once, and Lock map keeps the mouse from moving the nodes
 - F: The grid is drawn with lines
 - F: Units in the properties stand after a comma
 - F: Deleting asks first

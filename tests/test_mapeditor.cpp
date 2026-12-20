@@ -139,22 +139,40 @@ private slots:
         QCOMPARE(editor.map().links.size(), 1);
     }
 
+    void lockedKeepsNothingSelected()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        click(editor, QPointF(400, 0));
+        editor.setLocked(true);
+        QVERIFY(editor.selection().isEmpty());
+        // All but the mouse goes on.
+        editor.selectForMenu(QPointF(400, 0), 1.0);
+        editor.startLink();
+        QVERIFY(editor.isLinking());
+        editor.move(QPointF(800, 0));
+        click(editor, QPointF(800, 0));
+        QVERIFY(!editor.isLinking());
+        QCOMPARE(editor.map().links.size(), 2);
+        QVERIFY(editor.selection().isEmpty());
+        editor.undo();
+        QCOMPARE(editor.map().links.size(), 1);
+        QVERIFY(editor.selection().isEmpty());
+    }
+
     void addsNodesAndAreas()
     {
         MapEditor editor;
         editor.open(NetworkMap());
-        QSignalSpy wanted(&editor, &MapEditor::propertiesWanted);
         editor.selectForMenu(QPointF(47, -12), 1.0);
         editor.addNodeAtMenu();
         QCOMPARE(editor.map().nodes.size(), 1);
         QCOMPARE(editor.map().nodes.at(0).position, QPointF(40, -20));
         QCOMPARE(editor.map().root, editor.map().nodes.at(0).id);
-        QCOMPARE(wanted.count(), 1);
 
         editor.selectForMenu(QPointF(301, 398), 1.0);
         editor.addAreaAtMenu();
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 240, 160));
-        QCOMPARE(wanted.count(), 2);
         // To a smaller one, by the corner.
         drag(editor, QPointF(540, 560), QPointF(500, 500));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 200, 100));

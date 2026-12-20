@@ -202,28 +202,39 @@ bool JsonFile::read(const QString &path, QJsonObject &root, QString &error)
     return parse(data, path, root, error);
 }
 
+bool JsonFile::backUp(const QString &path, QString &error)
+{
+    if (!QFile::exists(path))
+        return true;
+    const QString backup = path + QLatin1String(BACKUP_SUFFIX);
+    QFile::remove(backup);
+    QFile current(path);
+    if (current.copy(backup))
+        return true;
+    error = cannotWrite(backup, current.errorString());
+    return false;
+}
+
 bool JsonFile::write(const QString &path, const QJsonObject &root, QString &error)
 {
-    const auto fail = [&](const QString &place, const QString &reason) {
-        error = withPlace(place, tr("cannot write") + QLatin1String(" (") + reason
-                                     + QLatin1Char(')'));
-        return false;
-    };
-    if (QFile::exists(path)) {
-        const QString backup = path + QLatin1String(BACKUP_SUFFIX);
-        QFile::remove(backup);
-        QFile current(path);
-        if (!current.copy(backup))
-            return fail(backup, current.errorString());
-    }
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
-        return fail(path, file.errorString());
+    if (!file.open(QIODevice::WriteOnly)) {
+        error = cannotWrite(path, file.errorString());
+        return false;
+    }
     file.write(QJsonDocument(root).toJson());
     // Also tells of a failure of the writing itself.
-    if (!file.commit())
-        return fail(path, file.errorString());
+    if (!file.commit()) {
+        error = cannotWrite(path, file.errorString());
+        return false;
+    }
     return true;
+}
+
+QString JsonFile::cannotWrite(const QString &path, const QString &reason)
+{
+    return withPlace(path, tr("cannot write") + QLatin1String(" (") + reason
+                               + QLatin1Char(')'));
 }
 
 bool JsonFile::parse(const QByteArray &data, const QString &place, QJsonObject &root,

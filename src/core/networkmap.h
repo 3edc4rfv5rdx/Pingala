@@ -127,8 +127,7 @@ public:
     static bool read(const QString &path, NetworkMap &map, QString &error);
     static bool fromJson(const QJsonObject &root, NetworkMap &map, QString &error);
 
-    // Keeps the former file as a backup. A map that could not be read again
-    // is not written.
+    // A map that could not be read again is not written.
     static bool write(const QString &path, const NetworkMap &map, QString &error);
     static QJsonObject toJson(const NetworkMap &map);
 };

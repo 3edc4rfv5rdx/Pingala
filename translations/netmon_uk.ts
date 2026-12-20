@@ -142,10 +142,6 @@
         <translation>вже є</translation>
     </message>
     <message>
-        <source>Save the changes?</source>
-        <translation>Зберегти зміни?</translation>
-    </message>
-    <message>
         <source>Undo</source>
         <translation>Скасувати</translation>
     </message>
@@ -160,10 +156,6 @@
     <message>
         <source>Delete</source>
         <translation>Видалити</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Зберегти</translation>
     </message>
     <message>
         <source>Larger</source>
@@ -190,10 +182,6 @@
         <translation>Нова область</translation>
     </message>
     <message>
-        <source>Edit map</source>
-        <translation>Редагувати карту</translation>
-    </message>
-    <message>
         <source>Map &amp;properties</source>
         <translation>&amp;Властивості карти</translation>
     </message>
@@ -208,6 +196,10 @@
     <message>
         <source>area</source>
         <translation>область</translation>
+    </message>
+    <message>
+        <source>Lock map</source>
+        <translation>Закріпити карту</translation>
     </message>
 </context>
 <context>

@@ -12,8 +12,8 @@ class QPainter;
 
 namespace netmon {
 
-// Edits a map with the mouse: turns presses and drags over it into steps that
-// can be undone. Positions are in map units.
+// Edits a map: turns presses and drags over it, and the actions of a menu, into
+// steps that can be undone. Positions are in map units.
 class MapEditor : public QObject
 {
     Q_OBJECT
@@ -30,7 +30,11 @@ public:
     // The map with the drag going on now, if any.
     const NetworkMap &shownMap() const { return m_shown; }
     const QUndoStack &undoStack() const { return m_undoStack; }
-    void markSaved() { m_undoStack.setClean(); }
+
+    // On a locked map nothing is moved by the mouse, so the view gives the
+    // editor no presses, and nothing stays selected. All else goes on.
+    bool isLocked() const { return m_locked; }
+    void setLocked(bool locked);
 
     const MapSelection &selection() const { return m_selection; }
 
@@ -48,6 +52,7 @@ public:
     // Draws a link from the selected node after the pointer; the next click
     // on a node puts it there.
     void startLink();
+    bool isLinking() const { return m_drag == Drag::Link; }
 
     // One step each; nothing happens when nothing would change.
     void changeNode(const MapNode &node, bool isRoot);
@@ -63,8 +68,8 @@ public:
     void paintMarks(QPainter *painter, double unitsPerPixel) const;
 
 public slots:
-    void undo() { m_undoStack.undo(); }
-    void redo() { m_undoStack.redo(); }
+    void undo();
+    void redo();
     void clearSelection() { select(MapSelection()); }
     void removeSelected();
     void copySelected();
@@ -105,6 +110,7 @@ private:
     NetworkMap m_map;
     NetworkMap m_shown;
     MapSelection m_selection;
+    bool m_locked = false;
     QUndoStack m_undoStack;
     // The kind the next new node gets: that of the last one.
     NodeKind m_lastKind = NodeKind::Switch;

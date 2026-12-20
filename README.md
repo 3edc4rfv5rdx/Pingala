@@ -2,7 +2,7 @@
 
 A network map that stays on the screen: routers, switches and the links between them. Linux first, Windows to follow; C++17 and Qt 6.
 
-The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are made in the program (Map, New or Edit): drag nodes, click with the right button for a menu, drag the map itself with it. They are plain JSON, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
+The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are made in the program (Map, New): click with the right button for a menu, drag the map itself with it, take off Lock map to drag the nodes. Every change is saved at once; the map as it was opened stays beside it in a `.bak` file. They are plain JSON, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
 
 ## Build
 

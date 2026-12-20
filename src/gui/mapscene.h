@@ -24,6 +24,8 @@ public:
 
     // Replaces what is shown; every node starts in its initial state.
     void setMap(const NetworkMap &map);
+    // The same for an edited map: the addresses shown stay shown.
+    void updateMap(const NetworkMap &map);
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
     void setNodeState(int id, netmon::NodeState state);

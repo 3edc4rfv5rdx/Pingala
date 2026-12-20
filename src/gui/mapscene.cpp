@@ -67,6 +67,18 @@ void MapScene::setMap(const NetworkMap &map)
     m_contentRect = items().isEmpty() ? QRectF() : itemsBoundingRect();
 }
 
+void MapScene::updateMap(const NetworkMap &map)
+{
+    const QSet<int> shown = m_shownAddresses;
+    setMap(map);
+    for (int id : shown) {
+        if (NodeItem *node = m_nodes.value(id)) {
+            m_shownAddresses.insert(id);
+            node->setAddressShown(true);
+        }
+    }
+}
+
 void MapScene::setNodeState(int id, NodeState state)
 {
     if (NodeItem *node = m_nodes.value(id))

@@ -104,7 +104,33 @@ MapEditor::MapEditor(QObject *parent)
 void MapEditor::open(const NetworkMap &map)
 {
     m_undoStack.clear();
-    show(map, MapSelection());
+    cancelDrag();
+    m_map = map;
+    m_shown = map;
+    clearSelection();
+}
+
+void MapEditor::setLocked(bool locked)
+{
+    cancelDrag();
+    m_locked = locked;
+    if (m_locked)
+        clearSelection();
+    emit marksChanged();
+}
+
+void MapEditor::undo()
+{
+    m_undoStack.undo();
+    if (m_locked)
+        clearSelection();
+}
+
+void MapEditor::redo()
+{
+    m_undoStack.redo();
+    if (m_locked)
+        clearSelection();
 }
 
 void MapEditor::commit(const NetworkMap &after, const MapSelection &selection)
@@ -449,6 +475,8 @@ void MapEditor::release()
     if (m_propertiesOnRelease && m_selection.count() == 1)
         emit propertiesWanted();
     m_propertiesOnRelease = false;
+    if (m_locked)
+        clearSelection();
 }
 
 void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
@@ -484,7 +512,6 @@ void MapEditor::addNodeAtMenu()
     MapSelection selection;
     selection.nodes.insert(addNode(after, node));
     commit(after, selection);
-    emit propertiesWanted();
 }
 
 void MapEditor::addAreaAtMenu()
@@ -496,7 +523,6 @@ void MapEditor::addAreaAtMenu()
     selection.areas.insert(int(after.areas.size()));
     after.areas.append(area);
     commit(after, selection);
-    emit propertiesWanted();
 }
 
 void MapEditor::startLink()

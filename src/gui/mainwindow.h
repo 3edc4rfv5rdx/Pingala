@@ -45,32 +45,35 @@ private:
     void browseForMap();
     // Opens the map now and at every start.
     void chooseMap(const QString &path);
-    void showMessage(const QString &text);
 
-    // Asks for a name, makes an empty map and starts editing it.
+    // Asks for a name and makes an empty map.
     void createMap();
-    void startEditing();
-    // Asks what to do with changes not saved; false when the user would
-    // rather go on editing.
-    bool finishEditing();
-    // False when the file cannot be written; the user has been told.
+    // A locked map cannot be moved about by the mouse.
+    void lockMap(bool locked);
+    // Writes the map of the editor into its file; a failure is shown over the
+    // map until a writing succeeds. The file as it was opened is kept as a
+    // backup.
     bool saveMap();
+    // False when the map could not be saved and the user wants to stay with
+    // it.
+    bool leaveMap();
     void takeEditedMap();
     // Draws the map of the editor with the states known now.
     void drawEditedMap();
+    void showTitle();
     void enableEditActions();
-    // Asks first; false when the user would rather keep it.
-    bool removeSelected();
+    // Asks first.
+    void removeSelected();
     // What is selected, in words.
     QString selectionText() const;
-    // Of what is selected, or of the map when nothing is. Started by it, the
-    // editing ends again when nothing has been changed.
-    void editProperties();
-    // What can be done with what is at the position. A change chosen while
-    // the map is not edited starts the editing.
+    // Of what is selected, or of the map when nothing is; false when the user
+    // has cancelled.
+    bool editProperties();
+    // What can be done with what is at the position.
     void showMenu(const QPointF &position);
 
-    // Why nothing is asked, or that there is no network.
+    // That the map is not saved, why nothing is asked, or that there is no
+    // network.
     void showCondition();
     // Brings the numbers on the map up to date.
     void showStats();
@@ -83,21 +86,21 @@ private:
     PictureShift *m_pictureShift;
     // The file last given to openMap().
     QString m_path;
-    // What that file holds; empty when it cannot be read.
-    NetworkMap m_map;
+    // That file could be read: its map is in the editor.
+    bool m_hasMap = false;
+    bool m_backedUp = false;
+    // Why the map is not saved; empty when it is.
+    QString m_saveError;
     MapEditor *m_editor;
-    bool m_editing = false;
 
     QMenu *m_editMenu = nullptr;
-    // On while the map is edited.
-    QAction *m_editAction = nullptr;
+    QAction *m_lockAction = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_duplicateAction = nullptr;
     QAction *m_deleteAction = nullptr;
     QAction *m_largerAction = nullptr;
     QAction *m_smallerAction = nullptr;
-    QAction *m_saveAction = nullptr;
     QMenu *m_mapMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
     QMenu *m_settingsMenu = nullptr;

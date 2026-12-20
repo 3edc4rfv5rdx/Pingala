@@ -322,24 +322,38 @@ private slots:
                     action->trigger();
             }
         };
-        trigger(QKeySequence(Qt::CTRL | Qt::Key_E));
+        // Locked at first: a click selects nothing.
+        QVERIFY(editor->isLocked());
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QVERIFY(editor->selection().isEmpty());
+        trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
+        QVERIFY(!editor->isLocked());
         QVERIFY(view->mapScene()->isAddressShown(1));
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QCOMPARE(editor->selection().nodes, QSet<int>{2});
         editor->removeSelected();
         QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
-        trigger(QKeySequence(QKeySequence::Save));
-        QVERIFY(editor->undoStack().isClean());
 
-        NetworkMap saved;
-        QVERIFY2(MapFile::read(path, saved, error), qPrintable(error));
-        QCOMPARE(saved.nodes.size(), 1);
+        // Saved at once, and so is the undoing.
+        const auto savedNodes = [&error](const QString &file) {
+            NetworkMap saved;
+            return MapFile::read(file, saved, error) ? int(saved.nodes.size()) : -1;
+        };
+        const QString backup = path + QStringLiteral(".bak");
+        QCOMPARE(savedNodes(path), 1);
+        editor->undo();
+        QCOMPARE(savedNodes(path), 2);
+        editor->redo();
+        QCOMPARE(savedNodes(path), 1);
+        QCOMPARE(savedNodes(backup), 2); // as it was opened
         QVERIFY(window.close()); // nothing to ask
         QVERIFY(QFile::remove(path));
+        QVERIFY(QFile::remove(backup));
     }
 
-    void menuStartsEditing()
+    void menuEditsLockedMap()
     {
         const QString path =
             QDir(AppSettings::mapsFolder()).filePath(QStringLiteral("menu.json"));
@@ -391,10 +405,13 @@ private slots:
         QVERIFY(asked);
         QCOMPARE(editor->map().nodes.at(0).id, 1);
         QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
+        QVERIFY(editor->isLocked());
         editor->undo();
         QCOMPARE(view->mapScene()->nodeIds().size(), 2);
-        QVERIFY(window.close()); // nothing left to save
+        QVERIFY(editor->selection().isEmpty());
+        QVERIFY(window.close()); // nothing to ask
         QVERIFY(QFile::remove(path));
+        QVERIFY(QFile::remove(path + QStringLiteral(".bak")));
     }
 
     void loadsTranslations()
