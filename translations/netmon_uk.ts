@@ -456,4 +456,19 @@
         <translation>Блимати фоном</translation>
     </message>
 </context>
+<context>
+    <name>netmon::StatusLine</name>
+    <message>
+        <source>Up</source>
+        <translation>Працює</translation>
+    </message>
+    <message>
+        <source>Poor</source>
+        <translation>Погано</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Впало</translation>
+    </message>
+</context>
 </TS>

@@ -13,6 +13,7 @@ add_library(netmon_gui STATIC
     pictureshift.h pictureshift.cpp
     propertiesdialog.h propertiesdialog.cpp
     settingsdialog.h settingsdialog.cpp
+    statusline.h statusline.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
 )

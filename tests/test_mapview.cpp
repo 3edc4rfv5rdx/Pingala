@@ -9,6 +9,7 @@
 #include "nodeicons.h"
 #include "pictureshift.h"
 #include "settingsdialog.h"
+#include "statusline.h"
 #include "statetext.h"
 #include "theme.h"
 
@@ -24,6 +25,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -200,6 +202,33 @@ private slots:
         QVERIFY(!alarms.frameColor().isValid());
         QTest::qWait(700);
         QCOMPARE(brightest().alpha(), 0);
+    }
+
+    void statusCountsNodes()
+    {
+        StatusLine status;
+        const QRegularExpression onlyClock(QStringLiteral("^\\d\\d:\\d\\d:\\d\\d$"));
+        QVERIFY(onlyClock.match(status.text()).hasMatch());
+        NetworkMap map = sampleMap();
+        map.nodes.append(node(3, NodeKind::Server, QPointF(800, 0)));
+        map.nodes.append(node(4, NodeKind::Server, QPointF(800, 100)));
+        map.nodes.append(node(5, NodeKind::Server, QPointF(800, 200)));
+        map.nodes[3].maintenance = true;
+        const StateCounts counts = countStates(map, {{1, NodeState::Up},
+                                                     {2, NodeState::LikelyDown},
+                                                     {3, NodeState::Unreachable},
+                                                     {4, NodeState::Down},
+                                                     {5, NodeState::Up}});
+        QCOMPARE(counts.up, 2);
+        QCOMPARE(counts.degraded, 0);
+        QCOMPARE(counts.down, 1);
+        status.setCounts(counts);
+        QVERIFY(status.text().contains(QStringLiteral("Up 2")));
+        QVERIFY(!status.text().contains(QStringLiteral("Poor")));
+        QVERIFY(status.text().contains(QStringLiteral("Down 1")));
+        // The clock goes by itself.
+        const QString before = status.text();
+        QTRY_VERIFY(status.text() != before);
     }
 
     void blinkingNodeIsDimInTurn()
@@ -487,8 +516,9 @@ private slots:
         QVERIFY(!editor->isLocked());
         // The button in the corner locks it again and goes away.
         QVERIFY(lock->isVisible());
-        QTRY_VERIFY(lock->geometry().center().x() > view->width() / 2);
-        QVERIFY(view->rect().contains(lock->geometry()));
+        const auto place = [&] { return QRect(lock->mapTo(view, QPoint()), lock->size()); };
+        QTRY_VERIFY(place().center().x() > view->width() / 2);
+        QVERIFY(view->rect().contains(place()));
         QTest::mouseClick(lock, Qt::LeftButton);
         QVERIFY(editor->isLocked());
         QVERIFY(!lock->isVisible());

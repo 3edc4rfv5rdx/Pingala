@@ -2,7 +2,9 @@
 
 #include "mapeditor.h"
 #include "networkmap.h"
+#include "nodestate.h"
 
+#include <QHash>
 #include <QMainWindow>
 #include <QString>
 
@@ -18,6 +20,7 @@ class Alarms;
 class MapView;
 class Monitor;
 class PictureShift;
+class StatusLine;
 
 class MainWindow : public QMainWindow
 {
@@ -54,6 +57,8 @@ private:
     void lockMap(bool locked);
     // Buttons over the map.
     void createOverlays();
+    // Of the nodes of the map, by number.
+    QHash<int, NodeState> nodeStates() const;
     // Looks whether the states of now are an alarm.
     void reviewAlarms();
     void showAlarms();
@@ -118,7 +123,9 @@ private:
     QAction *m_deleteAction = nullptr;
     QAction *m_largerAction = nullptr;
     QAction *m_smallerAction = nullptr;
-    // In the corner while the map is not locked.
+    // In the corner of the map.
+    StatusLine *m_status;
+    // Beside it while the map is not locked.
     QPushButton *m_lockButton;
     // While there is an alarm to acknowledge.
     QPushButton *m_acknowledgeButton;

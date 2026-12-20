@@ -11,6 +11,7 @@
 #include "pictureshift.h"
 #include "propertiesdialog.h"
 #include "settingsdialog.h"
+#include "statusline.h"
 #include "theme.h"
 
 #include <QAction>
@@ -22,6 +23,7 @@
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QKeySequence>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
@@ -48,6 +50,7 @@ const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
+const int OVERLAY_GAP = 20;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
 // Between the button and the name of the map.
@@ -105,6 +108,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_alarms(new Alarms(this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
+    , m_status(new StatusLine)
     , m_lockButton(new QPushButton)
     , m_acknowledgeButton(new QPushButton)
     , m_menuButton(new QPushButton(m_pages))
@@ -441,19 +445,32 @@ void MainWindow::createOverlays()
         button->setFocusPolicy(Qt::NoFocus); // the keys stay with the map
         button->hide();
     }
-    m_view->addOverlay(m_lockButton, Qt::AlignTop | Qt::AlignRight);
+    setTextPixels(m_status, OVERLAY_TEXT_PIXELS);
+    QWidget *corner = new QWidget;
+    QHBoxLayout *layout = new QHBoxLayout(corner);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(OVERLAY_GAP);
+    layout->addWidget(m_status);
+    layout->addWidget(m_lockButton);
+    m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
     m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
     connect(m_lockButton, &QPushButton::clicked, this, [this] { lockMap(true); });
     connect(m_acknowledgeButton, &QPushButton::clicked, m_alarms, &Alarms::acknowledge);
 }
 
+QHash<int, NodeState> MainWindow::nodeStates() const
+{
+    QHash<int, NodeState> states;
+    for (const MapNode &node : m_editor->map().nodes)
+        states.insert(node.id, m_monitor->state(node.id));
+    return states;
+}
+
 void MainWindow::reviewAlarms()
 {
-    const NetworkMap &map = m_editor->map();
-    QHash<int, NodeState> states;
-    for (const MapNode &node : map.nodes)
-        states.insert(node.id, m_monitor->state(node.id));
-    m_alarms->update(map, states, m_monitor->isOnline());
+    const QHash<int, NodeState> states = nodeStates();
+    m_alarms->update(m_editor->map(), states, m_monitor->isOnline());
+    m_status->setCounts(countStates(m_editor->map(), states));
 }
 
 void MainWindow::showAlarms()
@@ -640,6 +657,7 @@ void MainWindow::openMap(const QString &path)
     m_alarms->reset();
     m_monitor->setMap(map);
     m_view->setMap(map);
+    m_status->setCounts(countStates(map, nodeStates()));
     showTitle();
     showStats();
     showCondition();

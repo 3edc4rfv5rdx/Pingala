@@ -2,6 +2,8 @@
 
 #include "networkmap.h"
 
+#include <QHash>
+
 namespace netmon {
 
 enum class NodeState {
@@ -16,5 +18,15 @@ enum class NodeState {
 
 // The state of a node nothing has been heard of yet.
 NodeState initialState(const MapNode &node);
+
+struct StateCounts
+{
+    int up = 0;
+    int degraded = 0;
+    int down = 0;
+};
+// Counts what is an alarm as down: not the nodes behind one that is down, and
+// nothing of those under maintenance.
+StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &states);
 
 } // namespace netmon
