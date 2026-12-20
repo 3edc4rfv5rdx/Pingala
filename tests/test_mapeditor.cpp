@@ -262,6 +262,15 @@ private slots:
         editor.selectForMenu(QPointF(400, 0), 1.0);
         editor.endMenu(true);
         QCOMPARE(editor.selection().nodes, QSet<int>{2});
+
+        // Closed by a press on the map: the drag begun by it goes on.
+        editor.selectForMenu(QPointF(0, 0), 1.0);
+        editor.press(QPointF(200, 500), 1.0, Qt::NoModifier); // a side of the area
+        editor.endMenu(false);
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        editor.move(QPointF(260, 500));
+        editor.release();
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(0, 400, 260, 200));
     }
 
     void movesLabels()

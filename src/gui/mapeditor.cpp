@@ -421,6 +421,8 @@ MapSelection MapEditor::partsInBand() const
 void MapEditor::press(const QPointF &position, double unitsPerPixel,
                       Qt::KeyboardModifiers modifiers)
 {
+    // The press that closes a menu comes here before the menu is done with.
+    endMenu(false);
     if (m_drag == Drag::Link) {
         m_pointer = position; // the new link ends here when the button goes up
         return;
@@ -593,6 +595,7 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
 
 void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
 {
+    endMenu(false);
     cancelDrag();
     m_unitsPerPixel = unitsPerPixel;
     m_menuAt = position;
@@ -611,6 +614,8 @@ void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
 
 void MapEditor::endMenu(bool chosen)
 {
+    if (!m_inMenu)
+        return;
     m_inMenu = false;
     if (!chosen)
         select(m_beforeMenu);

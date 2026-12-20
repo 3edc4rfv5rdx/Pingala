@@ -47,7 +47,8 @@ public:
     // Selects what a menu opened at the position is about; it has no handles
     // until the menu is done with.
     void selectForMenu(const QPointF &position, double unitsPerPixel);
-    // With nothing chosen, what was selected before the menu is so again.
+    // With nothing chosen, what was selected before the menu is so again. A
+    // press on the map ends the menu by itself.
     void endMenu(bool chosen);
     // Add a new one where the menu was opened.
     void addNodeAtMenu();
