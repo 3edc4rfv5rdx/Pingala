@@ -64,7 +64,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
                            MS_PER_SECOND);
     m_downAfter = addNumber(tr("Misses"), node.limits.downAfter, common.downAfter);
     m_loss = addNumber(tr("Loss, %"), node.limits.lossPercent, common.lossPercent);
-    m_slow = addNumber(tr("Slow, s"), node.limits.slowMs, common.slowMs, MS_PER_SECOND);
+    m_slow = addNumber(tr("Slow, ms"), node.limits.slowMs, common.slowMs);
 }
 
 void PropertiesDialog::accept()
@@ -97,8 +97,7 @@ bool PropertiesDialog::applyNode()
                     MS_PER_SECOND)
         || !readNumber(m_downAfter, DOWN_AFTER_RANGE, COMMON_LIMIT, node.limits.downAfter)
         || !readNumber(m_loss, LOSS_PERCENT_RANGE, COMMON_LIMIT, node.limits.lossPercent)
-        || !readNumber(m_slow, SLOW_MS_RANGE, COMMON_LIMIT, node.limits.slowMs,
-                       MS_PER_SECOND))
+        || !readNumber(m_slow, SLOW_MS_RANGE, COMMON_LIMIT, node.limits.slowMs))
         return false;
     m_editor->changeNode(node, m_root->isChecked());
     return true;

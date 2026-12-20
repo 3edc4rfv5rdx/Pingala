@@ -323,7 +323,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray text = file.readAll();
         QVERIFY(text.contains("intervalSeconds=10\n"));
-        QVERIFY(text.contains("slowSeconds=0.1\n"));
+        QVERIFY(text.contains("slowMs=100\n"));
         QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
     }
 
@@ -334,7 +334,7 @@ private slots:
         QVERIFY(QDir().mkpath(AppSettings::dataFolder()));
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("[ping]\nintervalSeconds=2.5\ntimeoutSeconds=0,5\nslowSeconds=fast\n");
+        file.write("[ping]\nintervalSeconds=2.5\ntimeoutSeconds=0,5\nslowMs=fast\n");
         file.close();
         const MonitorConfig config = AppSettings::monitorConfig();
         QCOMPARE(config.intervalMs, 2500);

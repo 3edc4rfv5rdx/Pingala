@@ -23,7 +23,7 @@ const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
 const char KEY_DOWN_AFTER[] = "ping/downAfter";
 const char KEY_UP_AFTER[] = "ping/upAfter";
 const char KEY_LOSS[] = "ping/lossPercent";
-const char KEY_SLOW[] = "ping/slowSeconds";
+const char KEY_SLOW[] = "ping/slowMs";
 const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_FLASH[] = "alarm/flash";
@@ -192,7 +192,7 @@ MonitorConfig AppSettings::monitorConfig()
     config.downAfter = readNumber(KEY_DOWN_AFTER, config.downAfter, DOWN_AFTER_RANGE);
     config.upAfter = readNumber(KEY_UP_AFTER, config.upAfter, UP_AFTER_RANGE);
     config.lossPercent = readNumber(KEY_LOSS, config.lossPercent, LOSS_PERCENT_RANGE);
-    config.slowMs = readSeconds(KEY_SLOW, config.slowMs, SLOW_MS_RANGE);
+    config.slowMs = readNumber(KEY_SLOW, config.slowMs, SLOW_MS_RANGE);
     config.recoverMs = MS_PER_SECOND
                        * readNumber(KEY_RECOVER, config.recoverMs / MS_PER_SECOND, SECONDS_RANGE);
     config.graceMs = MS_PER_SECOND
@@ -207,7 +207,7 @@ void AppSettings::setMonitorConfig(const MonitorConfig &config)
     writeValue(KEY_DOWN_AFTER, config.downAfter);
     writeValue(KEY_UP_AFTER, config.upAfter);
     writeValue(KEY_LOSS, config.lossPercent);
-    writeSeconds(KEY_SLOW, config.slowMs);
+    writeValue(KEY_SLOW, config.slowMs);
     writeValue(KEY_RECOVER, config.recoverMs / MS_PER_SECOND);
     writeValue(KEY_GRACE, config.graceMs / MS_PER_SECOND);
 }

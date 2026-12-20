@@ -397,8 +397,8 @@
         <translation>Потери, %</translation>
     </message>
     <message>
-        <source>Slow, s</source>
-        <translation>Плохо, с</translation>
+        <source>Slow, ms</source>
+        <translation>Плохо, мс</translation>
     </message>
     <message>
         <source>Node</source>
@@ -456,8 +456,8 @@
         <translation>Плохо: потери, %</translation>
     </message>
     <message>
-        <source>Poor: RTT, s</source>
-        <translation>Плохо: RTT, с</translation>
+        <source>Poor: RTT, ms</source>
+        <translation>Плохо: RTT, мс</translation>
     </message>
     <message>
         <source>Good again after, s</source>

@@ -36,7 +36,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_downAfter = addNumber(tr("Down after misses"), config.downAfter, usual.downAfter);
     m_upAfter = addNumber(tr("Up after answers"), config.upAfter, usual.upAfter);
     m_loss = addNumber(tr("Poor: loss, %"), config.lossPercent, usual.lossPercent);
-    m_slow = addNumber(tr("Poor: RTT, s"), config.slowMs, usual.slowMs, MS_PER_SECOND);
+    m_slow = addNumber(tr("Poor: RTT, ms"), config.slowMs, usual.slowMs);
     m_recover = addNumber(tr("Good again after, s"), config.recoverMs / MS_PER_SECOND,
                           usual.recoverMs / MS_PER_SECOND);
     m_grace = addNumber(tr("Grace after outage, s"), config.graceMs / MS_PER_SECOND,
@@ -113,7 +113,7 @@ void SettingsDialog::accept()
         || !readNumber(m_downAfter, DOWN_AFTER_RANGE, usual.downAfter, config.downAfter)
         || !readNumber(m_upAfter, UP_AFTER_RANGE, usual.upAfter, config.upAfter)
         || !readNumber(m_loss, LOSS_PERCENT_RANGE, usual.lossPercent, config.lossPercent)
-        || !readNumber(m_slow, SLOW_MS_RANGE, usual.slowMs, config.slowMs, MS_PER_SECOND)
+        || !readNumber(m_slow, SLOW_MS_RANGE, usual.slowMs, config.slowMs)
         || !readNumber(m_recover, SECONDS_RANGE, usual.recoverMs / MS_PER_SECOND,
                        recoverSeconds)
         || !readNumber(m_grace, SECONDS_RANGE, usual.graceMs / MS_PER_SECOND, graceSeconds)
