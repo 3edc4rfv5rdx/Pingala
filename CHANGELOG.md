@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A node or a link over the frame of a selected area no longer keeps it from being resized
+- F: Links and frames of areas are easier to take with the mouse
 - N: No editing mode: every change is saved at once, and Lock map keeps the mouse from moving the nodes
 - F: The grid is drawn with lines
 - F: Units in the properties stand after a comma

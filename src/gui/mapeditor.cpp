@@ -17,7 +17,7 @@ namespace netmon {
 namespace {
 
 // How near to a line a press counts as on it, in screen pixels.
-const double LINE_REACH_PIXELS = 10.0;
+const double LINE_REACH_PIXELS = 16.0;
 const double HANDLE_PIXELS = 24.0;
 // A grid denser than this on screen is thinned out.
 const double MIN_GRID_PIXELS = 16.0;
@@ -284,10 +284,41 @@ int MapEditor::resizableArea() const
                : -1;
 }
 
+QList<QPointF> MapEditor::handles(const NetworkMap &map) const
+{
+    QList<QPointF> points;
+    const int area = resizableArea();
+    if (area >= 0) {
+        // The corners and the middles of the sides.
+        const QRectF rect = map.areas.at(area).rect;
+        for (double x : {rect.left(), rect.center().x(), rect.right()}) {
+            for (double y : {rect.top(), rect.center().y(), rect.bottom()}) {
+                if (QPointF(x, y) != rect.center())
+                    points.append(QPointF(x, y));
+            }
+        }
+    }
+    return points;
+}
+
+bool MapEditor::pressOnHandle(const QPointF &position)
+{
+    const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
+    const QRectF around(position.x() - reach, position.y() - reach, 2 * reach, 2 * reach);
+    const QList<QPointF> points = handles(m_map);
+    const auto isNear = [&around](const QPointF &point) { return around.contains(point); };
+    if (std::none_of(points.cbegin(), points.cend(), isNear))
+        return false;
+    m_grabbed = m_selection;
+    m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
+    m_drag = Drag::Resize;
+    return true;
+}
+
 Qt::Edges MapEditor::sidesAt(const QRectF &area, const QPointF &position) const
 {
     Qt::Edges sides;
-    const double reach = HANDLE_PIXELS / 2 * m_unitsPerPixel;
+    const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
     if (!area.adjusted(-reach, -reach, reach, reach).contains(position))
         return sides;
     // Of two opposite sides of a small area the nearer one is meant.
@@ -356,6 +387,9 @@ void MapEditor::press(const QPointF &position, double unitsPerPixel,
 void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers)
 {
     const bool adding = modifiers & (Qt::ControlModifier | Qt::ShiftModifier);
+    // Handles are drawn over all else, and are taken before it.
+    if (!adding && pressOnHandle(position))
+        return;
     m_grabbed = partAt(position);
 
     // The selected area: its frame resizes it, its empty inside moves it.
@@ -563,18 +597,11 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
         painter->drawLine(lineOf(m_shown, m_shown.links.at(index)));
     for (int index : m_selection.areas)
         painter->drawRect(m_shown.areas.at(index).rect);
-    const int area = resizableArea();
-    if (area >= 0) {
-        // Squares at the corners and in the middle of the sides.
-        const QRectF rect = m_shown.areas.at(area).rect;
-        const double size = HANDLE_PIXELS * unitsPerPixel;
-        for (double x : {rect.left(), rect.center().x(), rect.right()}) {
-            for (double y : {rect.top(), rect.center().y(), rect.bottom()}) {
-                if (QPointF(x, y) != rect.center())
-                    painter->fillRect(QRectF(x - size / 2, y - size / 2, size, size),
-                                      color::SELECTION);
-            }
-        }
+    const double size = HANDLE_PIXELS * unitsPerPixel;
+    const QList<QPointF> points = handles(m_shown);
+    for (const QPointF &point : points) {
+        painter->fillRect(QRectF(point.x() - size / 2, point.y() - size / 2, size, size),
+                          color::SELECTION);
     }
 
     if (m_drag == Drag::Band) {

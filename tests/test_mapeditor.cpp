@@ -256,6 +256,23 @@ private slots:
         QCOMPARE(editor.map().root, 2);
     }
 
+    void handlesComeFirst()
+    {
+        // A node covers the middle of the upper side, a link goes through the
+        // right lower corner.
+        NetworkMap map = sampleMap();
+        map.areas[0].rect = QRectF(-100, -40, 200, 40);
+        MapEditor editor;
+        editor.open(map);
+        click(editor, QPointF(-100, -20)); // the left side
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        drag(editor, QPointF(0, -40), QPointF(0, -100));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(-100, -100, 200, 100));
+        drag(editor, QPointF(100, 0), QPointF(160, 60));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(-100, -100, 260, 160));
+        QCOMPARE(editor.map().nodes.at(0).position, QPointF(0, 0));
+    }
+
     void changesIntervalOfMap()
     {
         MapEditor editor;
