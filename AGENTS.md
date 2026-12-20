@@ -4,7 +4,7 @@ Adapted from `../PocketPCB/AGENTS.md`. The specification is `tz.ru.md`.
 
 ## Language
 
-Everything written into the project is English: code, identifiers, comments, `CHANGELOG.md`, `README.md`, commit messages, this file; only the specification is Russian. The conversation with the author is in Russian. UI strings are English in the code, wrapped in `tr()`, carry no punctuation at their ends, and are translated into every declared locale (uk, ru) in the same change.
+Everything written into the project is English: code, identifiers, comments, `CHANGELOG.md`, `README.md`, commit messages, this file; only the specification is Russian. The conversation with the author is in Russian. UI strings are English in the code, wrapped in `tr()`, are as short as they can be, carry no punctuation at their ends, and are translated into every declared locale (uk, ru) in the same change.
 
 ## Scope and criticism
 

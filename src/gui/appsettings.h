@@ -16,6 +16,7 @@ public:
 
     // Code of the interface language; empty: follow the system.
     static QString language();
+    static void setLanguage(const QString &code);
 
     static QByteArray windowGeometry();
     static void setWindowGeometry(const QByteArray &geometry);

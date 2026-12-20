@@ -2,11 +2,14 @@
 
 #include "appsettings.h"
 #include "jsonio.h"
+#include "language.h"
 #include "mapview.h"
 #include "networkmap.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QCloseEvent>
+#include <QEvent>
 #include <QFileInfo>
 #include <QKeySequence>
 #include <QLabel>
@@ -53,18 +56,49 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::createMenus()
 {
-    QMenu *menu = menuBar()->addMenu(tr("&Map"));
-    m_fitAction = menu->addAction(tr("&Fit to window"), m_view, &MapView::fitMap);
+    m_mapMenu = menuBar()->addMenu(QString());
+    m_fitAction = m_mapMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
-    menu->addSeparator();
-    QAction *quit = menu->addAction(tr("&Quit"), this, &QWidget::close);
-    quit->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
+    m_mapMenu->addSeparator();
+    m_quitAction = m_mapMenu->addAction(QString(), this, &QWidget::close);
+    m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
+
+    m_languageMenu = menuBar()->addMenu(QString());
+    QActionGroup *languages = new QActionGroup(this);
+    // An empty code follows the system.
+    const auto addLanguage = [&](const QString &code, const QString &name) {
+        QAction *action = m_languageMenu->addAction(name);
+        action->setCheckable(true);
+        action->setChecked(code == AppSettings::language());
+        languages->addAction(action);
+        connect(action, &QAction::triggered, this, [code] {
+            AppSettings::setLanguage(code);
+            installLanguage();
+        });
+        return action;
+    };
+    m_systemLanguageAction = addLanguage(QString(), QString());
+    const QStringList codes = supportedLanguages();
+    for (const QString &code : codes)
+        addLanguage(code, languageName(code));
+
+    retranslate();
+}
+
+void MainWindow::retranslate()
+{
+    m_mapMenu->setTitle(tr("&Map"));
+    m_fitAction->setText(tr("&Fit"));
+    m_quitAction->setText(tr("&Quit"));
+    m_languageMenu->setTitle(tr("&Language"));
+    m_systemLanguageAction->setText(tr("System"));
 }
 
 void MainWindow::openMap(const QString &path)
 {
+    m_path = path;
     if (!QFileInfo::exists(path)) {
-        showMessage(withPlace(tr("There is no map yet, the program looks for it here"), path));
+        showMessage(withPlace(path, tr("no map")));
         return;
     }
     NetworkMap map;
@@ -74,7 +108,7 @@ void MainWindow::openMap(const QString &path)
         return;
     }
     if (map.nodes.isEmpty()) {
-        showMessage(withPlace(tr("There are no nodes on the map"), path));
+        showMessage(withPlace(path, tr("the map is empty")));
         return;
     }
     m_view->setMap(map);
@@ -87,6 +121,17 @@ void MainWindow::showMessage(const QString &text)
     m_message->setText(text);
     m_pages->setCurrentWidget(m_message);
     m_fitAction->setEnabled(false);
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    QMainWindow::changeEvent(event);
+    if (event->type() != QEvent::LanguageChange)
+        return;
+    retranslate();
+    // A message is said again in the new language; a map stays as it is.
+    if (m_pages->currentWidget() == m_message)
+        openMap(m_path);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

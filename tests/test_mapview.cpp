@@ -1,3 +1,4 @@
+#include "appsettings.h"
 #include "language.h"
 #include "mapitems.h"
 #include "mapscene.h"
@@ -7,6 +8,7 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
+#include <QTemporaryDir>
 #include <QTranslator>
 #include <QtTest>
 
@@ -65,6 +67,14 @@ class TestMapView : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase()
+    {
+        // Settings written here never reach the user's own.
+        QVERIFY(m_home.isValid());
+        qputenv("HOME", QFile::encodeName(m_home.path()));
+        qputenv("USERPROFILE", QFile::encodeName(m_home.path()));
+    }
+
     void drawsEveryKindAndState()
     {
         const int size = 100;
@@ -127,6 +137,26 @@ private slots:
             QVERIFY(!translator.translate("netmon::MainWindow", "&Quit").isEmpty());
         }
     }
+
+    void switchesLanguage()
+    {
+        const auto quit = [] { return QCoreApplication::translate("netmon::MainWindow", "&Quit"); };
+        AppSettings::setLanguage(QStringLiteral("ru"));
+        installLanguage();
+        const QString russian = quit();
+        AppSettings::setLanguage(QStringLiteral("uk"));
+        installLanguage();
+        const QString ukrainian = quit();
+        AppSettings::setLanguage(QStringLiteral("en"));
+        installLanguage();
+        QCOMPARE(quit(), QStringLiteral("&Quit"));
+        QVERIFY(russian != ukrainian);
+        QVERIFY(russian != quit());
+        QVERIFY(ukrainian != quit());
+    }
+
+private:
+    QTemporaryDir m_home;
 };
 
 QTEST_MAIN(TestMapView)

@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QLibraryInfo>
 #include <QLocale>
+#include <QPointer>
 #include <QTranslator>
 
 // Resources of a static library are not registered by themselves on every
@@ -61,6 +62,19 @@ QStringList supportedLanguages()
     return languages;
 }
 
+QString languageName(const QString &code)
+{
+    const QLocale locale(code);
+    // Qt names the English of the code by its country ("American English").
+    if (code == QLatin1String(CODE_LANGUAGE))
+        return QLocale::languageToString(locale.language());
+    const QString name = locale.nativeLanguageName();
+    if (name.isEmpty())
+        return code;
+    // "українська" -> "Українська", as a list of languages shows it.
+    return locale.toUpper(name.left(1)) + name.mid(1);
+}
+
 QString chooseLanguage(const QString &preferred, const QStringList &systemLanguages)
 {
     const QStringList supported = supportedLanguages();
@@ -90,23 +104,26 @@ QString currentLanguage()
     return chooseLanguage(AppSettings::language(), QLocale::system().uiLanguages());
 }
 
-QString installLanguage()
+void installLanguage()
 {
+    // Children of the application; a guarded pointer, since tests make more
+    // than one application in turn.
+    static QPointer<QTranslator> translator;
+    static QPointer<QTranslator> qtTranslator;
+    // Deleting a translator removes it from the application.
+    delete translator;
+    delete qtTranslator;
+
     const QString language = currentLanguage();
-    QTranslator *translator = new QTranslator(QCoreApplication::instance());
+    translator = new QTranslator(QCoreApplication::instance());
     if (loadTranslation(*translator, language))
         QCoreApplication::installTranslator(translator);
-    else
-        delete translator;
     // Qt's own words (OK, Cancel, the file dialog) come from Qt's translations
     // folder: the system's, or the one packed into the AppImage beside Qt.
-    QTranslator *qtTranslator = new QTranslator(QCoreApplication::instance());
+    qtTranslator = new QTranslator(QCoreApplication::instance());
     if (qtTranslator->load(QStringLiteral("qtbase_") + language,
                            QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
         QCoreApplication::installTranslator(qtTranslator);
-    else
-        delete qtTranslator;
-    return language;
 }
 
 } // namespace netmon

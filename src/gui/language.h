@@ -13,6 +13,9 @@ namespace netmon {
 // their codes.
 QStringList supportedLanguages();
 
+// The name of the language 'code' in that language itself ("Українська").
+QString languageName(const QString &code);
+
 // Picks the interface language. 'preferred' is the user's setting (empty:
 // follow the system); 'systemLanguages' is the system's list, most wanted
 // first, in any of the forms "ru", "ru-RU", "ru_RU".
@@ -25,7 +28,8 @@ bool loadTranslation(QTranslator &translator, const QString &language);
 // The language chosen from the settings and the system.
 QString currentLanguage();
 
-// Applies currentLanguage() to the running application and returns it.
-QString installLanguage();
+// Applies currentLanguage() to the running application, in place of the one
+// applied before. Open windows get QEvent::LanguageChange.
+void installLanguage();
 
 } // namespace netmon

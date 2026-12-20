@@ -62,7 +62,7 @@ public:
     static QString pathOf(const QString &where, int index);
 
 private:
-    // Fetches a value; records "the value is missing" when the key is absent.
+    // Fetches a value; records "missing" when the key is absent.
     bool find(const QJsonObject &object, const char *key, const QString &where, QJsonValue &value);
 
     QString m_error;

@@ -4,15 +4,15 @@
 <context>
     <name>netmon::JsonFile</name>
     <message>
-        <source>cannot open the file</source>
-        <translation>не вдається відкрити файл</translation>
+        <source>cannot open</source>
+        <translation>не відкривається</translation>
     </message>
     <message>
-        <source>cannot read the file</source>
-        <translation>не вдається прочитати файл</translation>
+        <source>cannot read</source>
+        <translation>не читається</translation>
     </message>
     <message>
-        <source>the file is damaged</source>
+        <source>file damaged</source>
         <translation>файл пошкоджено</translation>
     </message>
     <message>
@@ -20,51 +20,51 @@
         <translation>рядок %1</translation>
     </message>
     <message>
-        <source>this is not a NetMon file</source>
-        <translation>це не файл NetMon</translation>
+        <source>not a NetMon file</source>
+        <translation>не файл NetMon</translation>
     </message>
 </context>
 <context>
     <name>netmon::JsonReader</name>
     <message>
-        <source>this is not a NetMon file of the expected kind</source>
-        <translation>це не файл NetMon потрібного виду</translation>
+        <source>wrong file type</source>
+        <translation>не той тип файлу</translation>
     </message>
     <message>
-        <source>the file was made by a newer version of NetMon</source>
-        <translation>файл створено новішою версією NetMon</translation>
+        <source>made by a newer NetMon</source>
+        <translation>створено новішим NetMon</translation>
     </message>
     <message>
-        <source>the value is missing</source>
+        <source>missing</source>
         <translation>немає значення</translation>
     </message>
     <message>
-        <source>a whole number from %1 to %2 is expected</source>
-        <translation>потрібне ціле число від %1 до %2</translation>
+        <source>not a whole number from %1 to %2</source>
+        <translation>не ціле число від %1 до %2</translation>
     </message>
     <message>
-        <source>a number from %1 to %2 is expected</source>
-        <translation>потрібне число від %1 до %2</translation>
+        <source>not a number from %1 to %2</source>
+        <translation>не число від %1 до %2</translation>
     </message>
     <message>
-        <source>text is expected</source>
-        <translation>потрібен текст</translation>
+        <source>not text</source>
+        <translation>не текст</translation>
     </message>
     <message>
-        <source>the text must not be empty</source>
-        <translation>текст не може бути порожнім</translation>
+        <source>empty</source>
+        <translation>порожньо</translation>
     </message>
     <message>
-        <source>one of these is expected</source>
-        <translation>потрібне одне з цих значень</translation>
+        <source>not one of</source>
+        <translation>не одне з</translation>
     </message>
     <message>
-        <source>a list is expected</source>
-        <translation>потрібен список</translation>
+        <source>not a list</source>
+        <translation>не список</translation>
     </message>
     <message>
-        <source>an object is expected</source>
-        <translation>потрібен об'єкт</translation>
+        <source>not an object</source>
+        <translation>не об'єкт</translation>
     </message>
 </context>
 <context>
@@ -74,35 +74,43 @@
         <translation>&amp;Карта</translation>
     </message>
     <message>
-        <source>&amp;Fit to window</source>
-        <translation>&amp;Вписати у вікно</translation>
+        <source>&amp;Fit</source>
+        <translation>&amp;Вписати</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
         <translation>В&amp;ийти</translation>
     </message>
     <message>
-        <source>There is no map yet, the program looks for it here</source>
-        <translation>Карти ще немає, програма шукає її тут</translation>
+        <source>&amp;Language</source>
+        <translation>&amp;Мова</translation>
     </message>
     <message>
-        <source>There are no nodes on the map</source>
-        <translation>На карті немає вузлів</translation>
+        <source>System</source>
+        <translation>Системна</translation>
+    </message>
+    <message>
+        <source>no map</source>
+        <translation>карти немає</translation>
+    </message>
+    <message>
+        <source>the map is empty</source>
+        <translation>карта порожня</translation>
     </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
     <message>
-        <source>there is no node with this number</source>
-        <translation>немає вузла з таким номером</translation>
+        <source>no such node</source>
+        <translation>немає такого вузла</translation>
     </message>
     <message>
-        <source>the number is used twice</source>
-        <translation>номер використано двічі</translation>
+        <source>duplicate number</source>
+        <translation>номер повторюється</translation>
     </message>
     <message>
-        <source>the link closes a ring</source>
-        <translation>зв'язок замикає кільце</translation>
+        <source>closes a ring</source>
+        <translation>замикає кільце</translation>
     </message>
 </context>
 </TS>

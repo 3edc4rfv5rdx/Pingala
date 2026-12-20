@@ -121,7 +121,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
                                 const QString &where) {
         const int id = reader.integer(object, key, where, 1, INT_MAX);
         if (reader.ok() && !groups.contains(id))
-            reader.fail(JsonReader::pathOf(where, key), tr("there is no node with this number"));
+            reader.fail(JsonReader::pathOf(where, key), tr("no such node"));
         return id;
     };
 
@@ -132,7 +132,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         MapNode node;
         node.id = reader.integer(object, KEY_ID, where, 1, INT_MAX);
         if (reader.ok() && groups.contains(node.id))
-            reader.fail(JsonReader::pathOf(where, KEY_ID), tr("the number is used twice"));
+            reader.fail(JsonReader::pathOf(where, KEY_ID), tr("duplicate number"));
         node.name = reader.nonEmptyString(object, KEY_NAME, where);
         node.host = reader.optionalString(object, KEY_HOST, where).trimmed();
         node.kind = static_cast<NodeKind>(reader.choice(object, KEY_KIND, where, kindNames()));
@@ -155,7 +155,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
             const int toGroup = groupOf(groups, link.to);
             // Also a node linked to itself, and a second link of one pair.
             if (fromGroup == toGroup)
-                reader.fail(where, tr("the link closes a ring"));
+                reader.fail(where, tr("closes a ring"));
             groups.insert(fromGroup, toGroup);
         }
         result.links.append(link);

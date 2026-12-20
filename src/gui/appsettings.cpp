@@ -49,6 +49,11 @@ QString AppSettings::language()
     return readValue(KEY_LANGUAGE).toString();
 }
 
+void AppSettings::setLanguage(const QString &code)
+{
+    writeValue(KEY_LANGUAGE, code);
+}
+
 QByteArray AppSettings::windowGeometry()
 {
     return readValue(KEY_WINDOW_GEOMETRY).toByteArray();
