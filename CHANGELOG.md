@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The screensaver compiles: an include was missing
 - N: A screensaver out of work hours, with a schedule in the settings, and in the morning a summary of what went down
 - N: The counts of nodes by state and a clock in the right top corner of the map
 - N: Full screen with F11 or from the menu, remembered for the next start
