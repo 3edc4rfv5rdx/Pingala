@@ -19,3 +19,7 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt
 OUT/netmon                      # shows ~/.NetMon/map.json
 OUT/netmon examples/map.json    # shows another map
 ```
+
+## License
+
+GPL-3.0, see `LICENSE`.
