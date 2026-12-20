@@ -94,8 +94,11 @@ int readSeconds(const char *key, int usualMs, const Range &rangeMs)
     const QVariant value = readValue(key);
     if (!value.isValid())
         writeSeconds(key, usualMs);
-    // "0,5" typed into the file is read as a list of two.
-    const QString text = value.toStringList().join(QLatin1Char('.'));
+    // "0,5" typed into the file is read as a list of two; what this program has
+    // just written is still a number.
+    const QString text = value.typeId() == QMetaType::QStringList
+                             ? value.toStringList().join(QLatin1Char('.'))
+                             : value.toString();
     bool ok = false;
     const double ms = text.toDouble(&ok) * MS_PER_SECOND;
     if (!ok || std::isnan(ms))
