@@ -14,7 +14,8 @@ namespace netmon {
 // The filled circle of a node that is down: larger than the plain drawing.
 constexpr double DISC_RADIUS = 42.0;
 
-// The drawing of a node with its name, address and time of answer below it.
+// The drawing of a node with its name and time of answer below it, and between
+// them its address when that is asked for.
 class NodeItem : public QGraphicsItem
 {
 public:
@@ -24,6 +25,7 @@ public:
     void setState(NodeState state);
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
+    void setAddressShown(bool shown);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -37,9 +39,10 @@ private:
     QString m_rtt;
     QRectF m_nameRect;
     QRectF m_hostRect;
-    QRectF m_rttRect; // null for a node with no address
+    QRectF m_rttRect; // below the address; null for a node with no address
     QRectF m_bounds;
     NodeState m_state;
+    bool m_addressShown = false;
 };
 
 // A link between two nodes; it stops short of their drawings.

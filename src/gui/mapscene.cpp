@@ -29,6 +29,7 @@ void MapScene::setMap(const NetworkMap &map)
     clear();
     m_nodes.clear();
     m_links.clear();
+    m_shownAddresses.clear();
 
     for (const MapArea &area : map.areas) {
         AreaItem *item = new AreaItem(area);
@@ -65,6 +66,19 @@ void MapScene::setNodeState(int id, NodeState state)
         node->setState(state);
     if (LinkItem *link = m_links.value(id))
         link->setState(state);
+}
+
+void MapScene::toggleAddressAt(const QPointF &position)
+{
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+        if (!it.value()->sceneBoundingRect().contains(position))
+            continue;
+        const bool shown = !m_shownAddresses.remove(it.key());
+        if (shown)
+            m_shownAddresses.insert(it.key());
+        it.value()->setAddressShown(shown);
+        return;
+    }
 }
 
 void MapScene::setNodeStats(int id, const NodeStats &stats)

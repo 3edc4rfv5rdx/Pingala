@@ -110,6 +110,14 @@ void NodeItem::setState(NodeState state)
     update();
 }
 
+void NodeItem::setAddressShown(bool shown)
+{
+    if (shown == m_addressShown)
+        return;
+    m_addressShown = shown;
+    update();
+}
+
 void NodeItem::setStats(const NodeStats &stats)
 {
     const bool answers = m_state == NodeState::Up || m_state == NodeState::Degraded;
@@ -166,8 +174,13 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     painter->restore();
 
     drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
-    drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
-    drawText(painter, m_rttRect, m_rtt, mapFont(HOST_SIZE, true));
+    // With no address shown the time of answer takes its place.
+    QRectF rttRect = m_rttRect;
+    if (m_addressShown)
+        drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
+    else
+        rttRect.moveTop(m_nameRect.bottom());
+    drawText(painter, rttRect, m_rtt, mapFont(HOST_SIZE, true));
 }
 
 LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label)

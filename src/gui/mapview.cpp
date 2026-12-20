@@ -2,6 +2,7 @@
 
 #include "mapscene.h"
 
+#include <QApplication>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
@@ -74,6 +75,22 @@ void MapView::wheelEvent(QWheelEvent *event)
         return;
     m_fitted = false;
     scale(target / current, target / current);
+}
+
+void MapView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton)
+        m_pressedAt = event->pos();
+    QGraphicsView::mousePressEvent(event);
+}
+
+void MapView::mouseReleaseEvent(QMouseEvent *event)
+{
+    QGraphicsView::mouseReleaseEvent(event);
+    // A click, not the end of a drag.
+    if (event->button() == Qt::LeftButton
+        && (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance())
+        m_scene->toggleAddressAt(mapToScene(event->pos()));
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *event)

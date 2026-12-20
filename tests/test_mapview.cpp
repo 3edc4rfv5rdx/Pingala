@@ -150,6 +150,27 @@ private slots:
         scene.setNodeState(99, NodeState::Up); // not on the map
     }
 
+    void clickTogglesAddress()
+    {
+        MapView view;
+        view.resize(800, 600);
+        view.setMap(sampleMap());
+        view.show();
+        const auto click = [&view](const QPointF &position) {
+            QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view.mapFromScene(position));
+        };
+        MapScene *scene = view.mapScene();
+        QVERIFY(!scene->isAddressShown(1));
+        click(QPointF(0, 0));
+        QVERIFY(scene->isAddressShown(1));
+        QVERIFY(!scene->isAddressShown(2));
+        click(QPointF(200, 0)); // the link
+        QVERIFY(scene->isAddressShown(1));
+        click(QPointF(0, 0));
+        QVERIFY(!scene->isAddressShown(1));
+    }
+
     void fitsMapToWindow()
     {
         MapView view;

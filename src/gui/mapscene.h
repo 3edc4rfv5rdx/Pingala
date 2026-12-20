@@ -7,6 +7,7 @@
 #include <QGraphicsScene>
 #include <QHash>
 #include <QList>
+#include <QSet>
 
 namespace netmon {
 
@@ -30,6 +31,10 @@ public:
     void setNodeStats(int id, const NodeStats &stats);
     QList<int> nodeIds() const { return m_nodes.keys(); }
 
+    // Shows the address of the node drawn at 'position', or hides it again.
+    void toggleAddressAt(const QPointF &position);
+    bool isAddressShown(int id) const { return m_shownAddresses.contains(id); }
+
     // The part of the scene the map takes; empty for an empty map.
     QRectF contentRect() const { return m_contentRect; }
 
@@ -37,6 +42,7 @@ private:
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
+    QSet<int> m_shownAddresses;
     QRectF m_contentRect;
 };
 

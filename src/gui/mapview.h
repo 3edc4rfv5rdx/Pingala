@@ -9,7 +9,8 @@ namespace netmon {
 class MapScene;
 
 // Shows the map. It is kept fitted to the window until the user zooms or
-// drags it; fitMap() fits it again.
+// drags it; fitMap() fits it again. A click on a node shows its address, and
+// another one hides it.
 class MapView : public QGraphicsView
 {
     Q_OBJECT
@@ -37,12 +38,16 @@ public slots:
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 private:
     MapScene *m_scene;
     bool m_fitted = true;
+    // Where the left button went down, in the viewport.
+    QPoint m_pressedAt;
 };
 
 } // namespace netmon
