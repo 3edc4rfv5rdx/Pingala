@@ -512,15 +512,6 @@ void MapEditor::startLink()
     emit marksChanged();
 }
 
-void MapEditor::makeSelectedRoot()
-{
-    if (m_selection.count() != 1 || m_selection.nodes.isEmpty())
-        return;
-    const int index = nodeIndex(m_map, *m_selection.nodes.constBegin());
-    if (index >= 0)
-        changeNode(m_map.nodes.at(index), true);
-}
-
 void MapEditor::paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const
 {
     double step = GRID_STEP;

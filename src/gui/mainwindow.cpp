@@ -217,7 +217,6 @@ void MainWindow::showMenu(const QPointF &position)
     setTextPixels(&menu, EDIT_TEXT_PIXELS);
     QAction *edit = nullptr;
     QAction *link = nullptr;
-    QAction *root = nullptr;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
     QAction *addNode = nullptr;
@@ -227,12 +226,6 @@ void MainWindow::showMenu(const QPointF &position)
     if (single && !selection.nodes.isEmpty()) {
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
-        const bool isRoot = selection.nodes.contains(m_editor->map().root);
-        root = menu.addAction(tr("This computer"));
-        root->setCheckable(true);
-        root->setChecked(isRoot);
-        // Another node is made the root instead of this one, not none.
-        root->setEnabled(!isRoot);
     }
     // A link is copied only together with its nodes.
     if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
@@ -255,7 +248,7 @@ void MainWindow::showMenu(const QPointF &position)
     }
 
     const QAction *chosen = menu.exec(QCursor::pos());
-    const QList<const QAction *> steps = {edit, link, root, duplicate, remove, addNode, addArea};
+    const QList<const QAction *> steps = {edit, link, duplicate, remove, addNode, addArea};
     if (!chosen || !steps.contains(chosen)) {
         if (!m_editing)
             m_editor->cancel(); // nothing stays selected
@@ -270,8 +263,6 @@ void MainWindow::showMenu(const QPointF &position)
     startEditing();
     if (chosen == link) {
         m_editor->startLink();
-    } else if (chosen == root) {
-        m_editor->makeSelectedRoot();
     } else if (chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen == remove) {

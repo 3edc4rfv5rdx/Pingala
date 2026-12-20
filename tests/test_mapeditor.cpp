@@ -285,8 +285,6 @@ private slots:
         QCOMPARE(editor.selection().nodes, (QSet<int>{1, 2}));
         editor.selectForMenu(QPointF(800, 0), 1.0); // another one
         QCOMPARE(editor.selection().nodes, QSet<int>{3});
-        editor.makeSelectedRoot();
-        QCOMPARE(editor.map().root, 3);
 
         editor.selectForMenu(QPointF(-503, -500), 1.0); // nothing there
         QVERIFY(editor.selection().isEmpty());

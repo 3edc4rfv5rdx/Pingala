@@ -174,10 +174,6 @@
         <translation>Мельче</translation>
     </message>
     <message>
-        <source>This computer</source>
-        <translation>Этот компьютер</translation>
-    </message>
-    <message>
         <source>New node</source>
         <translation>Новый узел</translation>
     </message>

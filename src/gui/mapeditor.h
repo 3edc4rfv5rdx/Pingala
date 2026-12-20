@@ -48,7 +48,6 @@ public:
     // Draws a link from the selected node after the pointer; the next click
     // on a node puts it there.
     void startLink();
-    void makeSelectedRoot();
 
     // One step each; nothing happens when nothing would change.
     void changeNode(const MapNode &node, bool isRoot);

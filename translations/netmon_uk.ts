@@ -174,10 +174,6 @@
         <translation>Менше</translation>
     </message>
     <message>
-        <source>This computer</source>
-        <translation>Цей комп'ютер</translation>
-    </message>
-    <message>
         <source>New node</source>
         <translation>Новий вузол</translation>
     </message>
