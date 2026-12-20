@@ -30,6 +30,10 @@ OUT/netmon                      # shows the map chosen last, from ~/.NetMon/maps
 OUT/netmon examples/map.json    # shows another map
 ```
 
+## Files
+
+Settings and maps are in `~/.NetMon`. When there is a `settings.ini` or a `maps` folder beside the program (beside the AppImage file), that folder is used instead, for both; the program can then be carried along with its maps. Nothing is copied from one place to the other.
+
 ## License
 
 GPL-3.0, see `LICENSE`.

@@ -1,6 +1,8 @@
 #include "appsettings.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QSettings>
 #include <QVariant>
 
@@ -23,6 +25,20 @@ const char KEY_SLOW[] = "ping/slowMs";
 const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
+
+// Where the user sees the program.
+QString programFolder()
+{
+    const QString folder = QCoreApplication::applicationDirPath();
+    // An AppImage runs from a folder mounted for the time being; its file is
+    // elsewhere. The variables may also come from another AppImage that has
+    // started this program.
+    const QString mounted = qEnvironmentVariable("APPDIR");
+    const QString image = qEnvironmentVariable("APPIMAGE");
+    if (!image.isEmpty() && !mounted.isEmpty() && folder.startsWith(mounted + QLatin1Char('/')))
+        return QFileInfo(image).absolutePath();
+    return folder;
+}
 
 QString pathInDataFolder(const char *name)
 {
@@ -64,6 +80,17 @@ int readNumber(const char *key, int usual, int minimum, int maximum)
 
 QString AppSettings::dataFolder()
 {
+    // Chosen once: files that appear later must not split the data in two.
+    static const QString folder = dataFolderFor(programFolder());
+    return folder;
+}
+
+QString AppSettings::dataFolderFor(const QString &programFolder)
+{
+    const QDir beside(programFolder);
+    if (QFileInfo(beside.filePath(QLatin1String(SETTINGS_FILE))).isFile()
+        || QFileInfo(beside.filePath(QLatin1String(MAPS_FOLDER))).isDir())
+        return programFolder;
     return QDir::home().filePath(QLatin1String(DATA_FOLDER));
 }
 
@@ -74,12 +101,17 @@ QString AppSettings::mapsFolder()
 
 QString AppSettings::currentMap()
 {
-    return readValue(KEY_CURRENT_MAP).toString();
+    const QString path = readValue(KEY_CURRENT_MAP).toString();
+    return path.isEmpty() ? path : QDir(dataFolder()).filePath(path);
 }
 
 void AppSettings::setCurrentMap(const QString &path)
 {
-    writeValue(KEY_CURRENT_MAP, path);
+    // Relative inside the data folder, so that the folder can be moved.
+    const QString relative = QDir(dataFolder()).relativeFilePath(path);
+    const bool inside =
+        !path.isEmpty() && QDir::isRelativePath(relative) && !relative.startsWith(QLatin1String(".."));
+    writeValue(KEY_CURRENT_MAP, inside ? relative : path);
 }
 
 QString AppSettings::language()

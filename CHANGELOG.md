@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: With settings.ini or a maps folder beside the program, everything is kept there instead of ~/.NetMon
 - N: Once a minute the picture glides a little aside, so that it does not burn into the screen
 - N: The map is edited in the program, with undo, and saved with the former file kept as .bak
 - F: The address of a node is hidden, a click on the node shows and hides it

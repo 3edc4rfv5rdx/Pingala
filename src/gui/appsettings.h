@@ -7,13 +7,15 @@
 
 namespace netmon {
 
-// The settings of the program, in ~/.NetMon/settings.ini, and the places of
-// the user's files.
+// The settings of the program, in settings.ini, and the places of the user's
+// files.
 class AppSettings
 {
 public:
-    // The folder of everything that is the user's own.
+    // The folder of everything that is the user's own: that of the program
+    // when settings.ini or maps is there at the start, otherwise ~/.NetMon.
     static QString dataFolder();
+    static QString dataFolderFor(const QString &programFolder);
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
 

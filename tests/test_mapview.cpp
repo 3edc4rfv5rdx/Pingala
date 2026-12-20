@@ -123,6 +123,37 @@ private slots:
         }
     }
 
+    void prefersFilesBesideProgram()
+    {
+        const QString home = QDir::home().filePath(QStringLiteral(".NetMon"));
+        QTemporaryDir withMaps;
+        QCOMPARE(AppSettings::dataFolderFor(withMaps.path()), home);
+        QVERIFY(QDir(withMaps.path()).mkdir(QStringLiteral("maps")));
+        QCOMPARE(AppSettings::dataFolderFor(withMaps.path()), withMaps.path());
+
+        QTemporaryDir withSettings;
+        QFile file(withSettings.filePath(QStringLiteral("settings.ini")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(AppSettings::dataFolderFor(withSettings.path()), withSettings.path());
+    }
+
+    void remembersMapByPlace()
+    {
+        const QString inside =
+            QDir(AppSettings::mapsFolder()).filePath(QStringLiteral("x.json"));
+        AppSettings::setCurrentMap(inside);
+        QCOMPARE(AppSettings::currentMap(), inside);
+        QFile file(QDir(AppSettings::dataFolder()).filePath(QStringLiteral("settings.ini")));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().contains("current=maps/x.json"));
+
+        const QString outside = QDir::temp().filePath(QStringLiteral("y.json"));
+        AppSettings::setCurrentMap(outside);
+        QCOMPARE(AppSettings::currentMap(), outside);
+        AppSettings::setCurrentMap(QString());
+        QVERIFY(AppSettings::currentMap().isEmpty());
+    }
+
     void writesUsualSettings()
     {
         AppSettings::monitorConfig();
