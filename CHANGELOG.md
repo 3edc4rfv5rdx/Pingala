@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Out of work hours a script is run with a message when a node goes down or works again
 - N: Nodes marked as round-the-clock, with names in sea green; out of work hours only they are pinged
 - N: The button with a moon starts the screensaver at once
 - E: The screensaver compiles: an include was missing

@@ -22,6 +22,7 @@ class MapView;
 class Monitor;
 class PictureShift;
 class ScreenKeeper;
+class ScriptNotifier;
 class Screensaver;
 class StatusLine;
 
@@ -65,6 +66,8 @@ private:
     // Looks whether the states of now are an alarm.
     void reviewAlarms();
     void showAlarms();
+    // Out of work hours: sends what the last review has found.
+    void notifyOfNodes(const QHash<int, NodeState> &states);
     void showScreensaver(bool on);
     void beginWork();
     void endWork();
@@ -106,8 +109,8 @@ private:
     // Gives every node drawn the state known now.
     void showStates();
 
-    // That the map is not saved, why nothing is asked, or that there is no
-    // network.
+    // That the map is not saved, why nothing is asked, that there is no
+    // network, or why a message was not sent.
     void showCondition();
     // Brings the numbers on the map up to date.
     void showStats();
@@ -122,6 +125,7 @@ private:
     Monitor *m_monitor;
     Alarms *m_alarms;
     ScreenKeeper *m_screenKeeper;
+    ScriptNotifier *m_notifier;
     PictureShift *m_pictureShift;
     // The file last given to openMap().
     QString m_path;

@@ -70,8 +70,12 @@ private slots:
         both.insert(4, NodeState::Down);
         COMPARE_EVENT(alarms.update(map, both, true), Fall);
         QCOMPARE(alarms.unacknowledged(), QSet<int>{4});
+        QCOMPARE(alarms.newlyFallen(), QSet<int>{4});
+        QVERIFY(alarms.newlyRisen().isEmpty());
 
         COMPARE_EVENT(alarms.update(map, ALL_WELL, true), Rise);
+        QVERIFY(alarms.newlyFallen().isEmpty());
+        QCOMPARE(alarms.newlyRisen(), (QSet<int>{3, 4}));
         COMPARE_EVENT(alarms.pending(), None);
         // Acknowledged once, it is an alarm again the next time.
         COMPARE_EVENT(alarms.update(map, with(3, NodeState::Down), true), Fall);

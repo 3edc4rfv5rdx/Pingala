@@ -4,6 +4,7 @@
 
 #include <QDateTime>
 #include <QSet>
+#include <QString>
 #include <QTime>
 
 namespace netmon {
@@ -22,6 +23,9 @@ struct ScreenSchedule
     int idleMinutes = 10;
     // Out of these hours the other nodes are not asked; see restingMap().
     bool onlyRoundTheClock = true;
+    // Run out of these hours with a message as its only argument; empty: no
+    // messages.
+    QString notifyScript = QStringLiteral("/etc/SendTelega.sh");
 };
 constexpr Range IDLE_MINUTES_RANGE{1, 600};
 

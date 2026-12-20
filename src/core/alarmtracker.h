@@ -40,6 +40,10 @@ public:
     // since the last call. 'online': requests can leave this computer.
     AlarmEvent update(const NetworkMap &map, const QHash<int, NodeState> &states, bool online);
 
+    // The nodes that went down, or work again, as seen by the last update().
+    const QSet<int> &newlyFallen() const { return m_newlyFallen; }
+    const QSet<int> &newlyRisen() const { return m_newlyRisen; }
+
     // The user knows of all that is wrong now.
     void acknowledge();
     // All that is wrong now is to be acknowledged anew.
@@ -65,6 +69,8 @@ private:
     QSet<int> m_down;
     bool m_noNetwork = false;
     bool m_noNetworkAcknowledged = false;
+    QSet<int> m_newlyFallen;
+    QSet<int> m_newlyRisen;
     QSet<int> m_recordedFalls;
     bool m_networkLossRecorded = false;
 };

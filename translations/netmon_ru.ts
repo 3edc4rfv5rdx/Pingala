@@ -507,6 +507,10 @@
         <source>Ping only round-the-clock nodes after hours</source>
         <translation>В нерабочее время пинговать только круглосуточные</translation>
     </message>
+    <message>
+        <source>Notification script</source>
+        <translation>Скрипт оповещения</translation>
+    </message>
 </context>
 <context>
     <name>netmon::StatusLine</name>
@@ -521,6 +525,17 @@
     <message>
         <source>Down</source>
         <translation>Упало</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::ScriptNotifier</name>
+    <message>
+        <source>cannot be run</source>
+        <translation>не запускается</translation>
+    </message>
+    <message>
+        <source>the message was not sent</source>
+        <translation>сообщение не отправлено</translation>
     </message>
 </context>
 </TS>

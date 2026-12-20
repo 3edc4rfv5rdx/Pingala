@@ -87,6 +87,7 @@ void SettingsDialog::addSchedule()
     m_onlyRoundTheClock = new QCheckBox(tr("Ping only round-the-clock nodes after hours"));
     m_onlyRoundTheClock->setChecked(m_schedule.onlyRoundTheClock);
     addRow(QString(), m_onlyRoundTheClock);
+    m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
 }
 
 QString SettingsDialog::language() const
@@ -128,6 +129,7 @@ void SettingsDialog::accept()
     }
     schedule.screensaver = m_screensaver->isChecked();
     schedule.onlyRoundTheClock = m_onlyRoundTheClock->isChecked();
+    schedule.notifyScript = m_notifyScript->text().trimmed();
     schedule.workDays.clear();
     for (int i = 0; i < m_workDays.size(); ++i) {
         if (m_workDays.at(i)->isChecked())

@@ -333,7 +333,7 @@ private slots:
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on.
         const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 12); // two of them belong to the hours
+        QCOMPARE(fields.size(), 13); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("2"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -348,6 +348,8 @@ private slots:
         fields.at(8)->setText(QStringLiteral("90"));
         dialog.findChild<QCheckBox *>()->setChecked(false);
         fields.at(11)->setText(QStringLiteral("3"));
+        QCOMPARE(fields.at(12)->text(), QStringLiteral("/etc/SendTelega.sh"));
+        fields.at(12)->clear(); // no messages
         const QList<QTimeEdit *> hours = dialog.findChildren<QTimeEdit *>();
         QCOMPARE(hours.size(), 2);
         hours.at(0)->setTime(QTime(18, 0));
@@ -383,6 +385,7 @@ private slots:
         QCOMPARE(AppSettings::screenSchedule().workDays, (QSet<int>{6, 7}));
         QVERIFY(AppSettings::screenSchedule().screensaver);
         QVERIFY(!AppSettings::screenSchedule().onlyRoundTheClock);
+        QVERIFY(AppSettings::screenSchedule().notifyScript.isEmpty());
         AppSettings::setScreenSchedule(ScreenSchedule());
 
         // Not known: as the system.

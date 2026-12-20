@@ -56,6 +56,7 @@ private:
     QTimeEdit *m_to;
     QLineEdit *m_idle;
     QCheckBox *m_onlyRoundTheClock;
+    QLineEdit *m_notifyScript;
 };
 
 } // namespace netmon

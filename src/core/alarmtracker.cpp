@@ -32,7 +32,8 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
                                 bool online)
 {
     bool fell = false;
-    bool rose = false;
+    m_newlyFallen.clear();
+    m_newlyRisen.clear();
 
     const QSet<int> downBefore = m_down;
     const QHash<int, bool> fallenBefore = m_fallen;
@@ -50,19 +51,22 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
         case NodeState::LikelyDown:
             m_fallen.insert(node.id, acknowledged);
             m_down.insert(node.id);
-            if (!hadFallen)
+            if (!hadFallen) {
+                m_newlyFallen.insert(node.id);
                 m_recordedFalls.insert(node.id);
+            }
             fell = fell || (!acknowledged && !downBefore.contains(node.id));
             break;
         case NodeState::Up:
         case NodeState::Degraded:
-            rose = rose || hadFallen;
+            if (hadFallen)
+                m_newlyRisen.insert(node.id);
             break;
         case NodeState::NotChecked:
             // Also the state in which nothing is known yet of a node with no
             // address.
             if (hadFallen && worksBehind(parents, states, node.id))
-                rose = true;
+                m_newlyRisen.insert(node.id);
             else if (hadFallen)
                 m_fallen.insert(node.id, acknowledged);
             break;
@@ -75,6 +79,7 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
         }
     }
 
+    bool rose = !m_newlyRisen.isEmpty();
     if (!online) {
         if (!m_noNetwork) {
             m_noNetwork = true;

@@ -12,7 +12,9 @@
 #include "propertiesdialog.h"
 #include "screenkeeper.h"
 #include "screensaver.h"
+#include "scriptnotifier.h"
 #include "settingsdialog.h"
+#include "statetext.h"
 #include "statusline.h"
 #include "theme.h"
 
@@ -34,6 +36,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
+#include <QTime>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -55,6 +58,7 @@ const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
 const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
+const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
@@ -114,6 +118,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_alarms(new Alarms(this))
     , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
+    , m_notifier(new ScriptNotifier(ScriptNotifier::GATHER_MS, this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
@@ -157,6 +162,8 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::showScreensaver);
     connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::beginWork);
     connect(m_screenKeeper, &ScreenKeeper::workEnded, this, &MainWindow::endWork);
+    m_notifier->setScript(m_screenKeeper->schedule().notifyScript);
+    connect(m_notifier, &ScriptNotifier::errorChanged, this, &MainWindow::showCondition);
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
@@ -306,6 +313,7 @@ void MainWindow::editSettings()
     m_alarms->setConfig(dialog.alarms());
     AppSettings::setScreenSchedule(dialog.schedule());
     m_screenKeeper->setSchedule(dialog.schedule());
+    m_notifier->setScript(dialog.schedule().notifyScript);
     m_monitor->setConfig(dialog.config(), watchedMap());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
@@ -534,6 +542,26 @@ void MainWindow::reviewAlarms()
     // What rests gives no alarm, and nothing is to be known of it.
     m_alarms->update(watchedMap(), states, m_monitor->isOnline());
     m_status->setCounts(countStates(m_editor->map(), states));
+    if (!m_screenKeeper->isWorkTime())
+        notifyOfNodes(states);
+}
+
+void MainWindow::notifyOfNodes(const QHash<int, NodeState> &states)
+{
+    const QSet<int> changed =
+        m_alarms->tracker().newlyFallen() + m_alarms->tracker().newlyRisen();
+    const QString time = QTime::currentTime().toString(QLatin1String(MESSAGE_TIME_FORMAT));
+    for (const MapNode &node : m_editor->map().nodes) {
+        if (!changed.contains(node.id))
+            continue;
+        QStringList parts = {time, node.name, node.host};
+        parts.removeAll(QString());
+        // A node with no address that works again is only known not to be down.
+        NodeState state = states.value(node.id);
+        if (state == NodeState::NotChecked)
+            state = NodeState::Up;
+        m_notifier->add(withPlace(parts.join(QLatin1Char(' ')), StateText::name(state)));
+    }
 }
 
 void MainWindow::showAlarms()
@@ -792,6 +820,8 @@ void MainWindow::showCondition()
         lines.append(m_monitor->error());
     else if (!m_monitor->isOnline())
         lines.append(tr("No network"));
+    if (!m_notifier->error().isEmpty())
+        lines.append(m_notifier->error());
     m_banner->setText(lines.join(QLatin1Char('\n')));
     m_banner->setVisible(!lines.isEmpty());
 }
