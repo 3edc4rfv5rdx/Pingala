@@ -167,13 +167,15 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     painter->restore();
 
     drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
-    // With no address shown the time of answer takes its place.
-    QRectF rttRect = m_rttRect;
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
-    else
-        rttRect.moveTop(m_nameRect.bottom());
-    drawText(painter, rttRect, m_rtt, mapFont(HOST_SIZE, true));
+    // With no address shown the time of answer takes its place. Its patch is
+    // as wide as the text of now: m_rttRect would cut a link beside it.
+    const QFont rttFont = mapFont(HOST_SIZE, true);
+    QRectF rttRect = textSize(m_rtt, rttFont);
+    rttRect.moveCenter(m_rttRect.center());
+    rttRect.moveTop(m_addressShown ? m_rttRect.top() : m_nameRect.bottom());
+    drawText(painter, rttRect, m_rtt, rttFont);
 }
 
 LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label)

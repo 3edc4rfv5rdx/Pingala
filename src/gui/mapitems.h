@@ -39,7 +39,9 @@ private:
     QString m_rtt;
     QRectF m_nameRect;
     QRectF m_hostRect;
-    QRectF m_rttRect; // below the address; null for a node with no address
+    // The most room the time of answer takes, below the address; null for a
+    // node with no address.
+    QRectF m_rttRect;
     QRectF m_bounds;
     NodeState m_state;
     bool m_addressShown = false;
