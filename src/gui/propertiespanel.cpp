@@ -9,6 +9,7 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QScrollArea>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -24,9 +25,25 @@ int onlyOf(const QSet<int> &set, int none)
     return set.isEmpty() ? none : *set.constBegin();
 }
 
+QString limitText(int limit)
+{
+    return limit == COMMON_LIMIT ? QString() : QString::number(limit);
+}
+
+// What the field holds; 'before' when that is no number of the range.
+int limitOf(const QLineEdit *field, const Range &range, int before)
+{
+    const QString text = field->text().trimmed();
+    if (text.isEmpty())
+        return COMMON_LIMIT;
+    bool ok = false;
+    const int limit = text.toInt(&ok);
+    return ok && range.contains(limit) ? limit : before;
+}
+
 } // namespace
 
-PropertiesPanel::PropertiesPanel(MapEditor *editor, QWidget *parent)
+PropertiesPanel::PropertiesPanel(MapEditor *editor, const MonitorConfig &common, QWidget *parent)
     : QWidget(parent)
     , m_editor(editor)
     , m_pages(new QStackedWidget)
@@ -35,7 +52,13 @@ PropertiesPanel::PropertiesPanel(MapEditor *editor, QWidget *parent)
     setFixedWidth(PANEL_WIDTH);
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(m_pages);
+    // On a low screen the fields do not all fit.
+    QScrollArea *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidget(m_pages);
+    layout->addWidget(scroll);
     m_pages->addWidget(m_emptyPage);
 
     QFormLayout *nodeForm = addPage();
@@ -53,6 +76,14 @@ PropertiesPanel::PropertiesPanel(MapEditor *editor, QWidget *parent)
     m_root = new QCheckBox;
     nodeForm->addRow(m_root);
     connect(m_root, &QCheckBox::clicked, this, &PropertiesPanel::apply);
+
+    // Short numbers: each beside its label, not under it.
+    QFormLayout *limits = new QFormLayout;
+    nodeForm->addRow(limits);
+    m_interval = addLimit(limits, m_intervalLabel, common.intervalMs);
+    m_downAfter = addLimit(limits, m_downAfterLabel, common.downAfter);
+    m_loss = addLimit(limits, m_lossLabel, common.lossPercent);
+    m_slow = addLimit(limits, m_slowLabel, common.slowMs);
 
     m_linkText = addField(addPage(), m_linkLabel);
     m_areaTitle = addField(addPage(), m_areaLabel);
@@ -79,6 +110,13 @@ QLineEdit *PropertiesPanel::addField(QFormLayout *form, QLabel *&label)
     return field;
 }
 
+QLineEdit *PropertiesPanel::addLimit(QFormLayout *form, QLabel *&label, int common)
+{
+    QLineEdit *field = addField(form, label);
+    field->setPlaceholderText(QString::number(common));
+    return field;
+}
+
 void PropertiesPanel::apply()
 {
     const NetworkMap &map = m_editor->map();
@@ -94,12 +132,26 @@ void PropertiesPanel::apply()
         node.host = m_host->text().trimmed();
         node.kind = static_cast<NodeKind>(m_kind->currentData().toInt());
         node.note = m_note->text().trimmed();
+        node.limits.intervalMs = limitOf(m_interval, INTERVAL_MS_RANGE, node.limits.intervalMs);
+        node.limits.downAfter = limitOf(m_downAfter, DOWN_AFTER_RANGE, node.limits.downAfter);
+        node.limits.lossPercent = limitOf(m_loss, LOSS_PERCENT_RANGE, node.limits.lossPercent);
+        node.limits.slowMs = limitOf(m_slow, SLOW_MS_RANGE, node.limits.slowMs);
+        // A number out of its range gives way to the one before.
+        showLimits(node.limits);
         m_editor->changeNode(node, m_root->isChecked());
     } else if (m_linkIndex >= 0) {
         m_editor->changeLinkLabel(m_linkIndex, m_linkText->text().trimmed());
     } else if (m_areaIndex >= 0) {
         m_editor->changeAreaTitle(m_areaIndex, m_areaTitle->text().trimmed());
     }
+}
+
+void PropertiesPanel::showLimits(const NodeLimits &limits)
+{
+    m_interval->setText(limitText(limits.intervalMs));
+    m_downAfter->setText(limitText(limits.downAfter));
+    m_loss->setText(limitText(limits.lossPercent));
+    m_slow->setText(limitText(limits.slowMs));
 }
 
 void PropertiesPanel::startTyping()
@@ -133,6 +185,7 @@ void PropertiesPanel::showSelection()
         m_host->setText(node.host);
         m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
         m_note->setText(node.note);
+        showLimits(node.limits);
         // Another node is made the root instead of this one, not none.
         m_root->setChecked(map.root == node.id);
         m_root->setEnabled(map.root != node.id);
@@ -153,6 +206,10 @@ void PropertiesPanel::retranslate()
     m_hostLabel->setText(tr("Address"));
     m_kindLabel->setText(tr("Type"));
     m_noteLabel->setText(tr("Note"));
+    m_intervalLabel->setText(tr("Interval ms"));
+    m_downAfterLabel->setText(tr("Misses"));
+    m_lossLabel->setText(tr("Loss %"));
+    m_slowLabel->setText(tr("Slow ms"));
     m_root->setText(tr("This computer"));
     m_linkLabel->setText(tr("Link label"));
     m_areaLabel->setText(tr("Area title"));

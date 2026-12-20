@@ -100,7 +100,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
-    , m_properties(new PropertiesPanel(m_editor))
+    , m_properties(new PropertiesPanel(m_editor, m_monitor->config()))
 {
     QPalette bannerPalette = m_banner->palette();
     bannerPalette.setColor(QPalette::Window, color::BANNER);

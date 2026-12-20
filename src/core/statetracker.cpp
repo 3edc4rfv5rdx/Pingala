@@ -17,6 +17,21 @@ NodeState stateOfNothingKnown(bool hasAddress)
 
 } // namespace
 
+MonitorConfig MonitorConfig::with(const NodeLimits &limits) const
+{
+    MonitorConfig result = *this;
+    const auto take = [](int &value, int own) {
+        if (own != COMMON_LIMIT)
+            value = own;
+    };
+    take(result.intervalMs, limits.intervalMs);
+    take(result.downAfter, limits.downAfter);
+    take(result.lossPercent, limits.lossPercent);
+    take(result.slowMs, limits.slowMs);
+    result.timeoutMs = std::min(result.timeoutMs, result.intervalMs);
+    return result;
+}
+
 StateTracker::StateTracker(const MonitorConfig &config)
     : m_config(config)
 {
@@ -49,6 +64,10 @@ void StateTracker::updateMap(const NetworkMap &map, qint64 now)
             m_changed.insert(source.id);
         }
         node.parent = parents.value(source.id);
+        node.config = m_config.with(source.limits);
+        // One asked seldom must have the time to miss as many answers anew.
+        node.graceMs =
+            std::max(node.config.graceMs, node.config.intervalMs * node.config.downAfter);
         m_nodes.insert(source.id, node);
     }
     // Each node with an address is a witness of the nodes without one
@@ -59,6 +78,7 @@ void StateTracker::updateMap(const NetworkMap &map, qint64 now)
         int id = parents.value(source.id);
         while (id != NO_NODE && !m_nodes[id].hasAddress) {
             m_nodes[id].witnesses.append(source.id);
+            m_nodes[id].graceMs = std::max(m_nodes[id].graceMs, m_nodes[source.id].graceMs);
             id = m_nodes[id].parent;
         }
     }
@@ -84,7 +104,7 @@ void StateTracker::reset(qint64 now)
     for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
         forget(it.value());
         it.value().heard = false;
-        it.value().noNetwork = false;
+        it.value().noNetworkSince = -1;
         setState(it.key(), it.value(), stateOfNothingKnown(it.value().hasAddress), now);
     }
 }
@@ -96,7 +116,6 @@ StateTracker::Node *StateTracker::outcomeOf(int id, qint64 sentAt)
         return nullptr;
     it->lastSent = sentAt;
     it->heard = true;
-    it->noNetwork = false;
     return &it.value();
 }
 
@@ -105,13 +124,14 @@ void StateTracker::addReply(int id, double rttMs, qint64 sentAt, qint64 now)
     Node *node = outcomeOf(id, sentAt);
     if (!node)
         return;
+    node->noNetworkSince = -1;
     node->missesInRow = 0;
     node->silentSince = -1;
     node->lastAnswered = sentAt;
     ++node->repliesInRow;
     if (node->health == Health::Unknown) {
         node->health = Health::Alive;
-    } else if (node->health == Health::Silent && node->repliesInRow >= m_config.upAfter) {
+    } else if (node->health == Health::Silent && node->repliesInRow >= node->config.upAfter) {
         node->health = Health::Alive;
         // The losses of the failure itself say nothing of how it works now.
         node->window.clear();
@@ -137,12 +157,15 @@ void StateTracker::addLoss(int id, qint64 sentAt, qint64 now, bool noNetwork)
     Node *node = outcomeOf(id, sentAt);
     if (!node)
         return;
-    node->noNetwork = noNetwork;
+    if (!noNetwork)
+        node->noNetworkSince = -1;
+    else if (node->noNetworkSince < 0)
+        node->noNetworkSince = sentAt;
     node->repliesInRow = 0;
     if (node->silentSince < 0)
         node->silentSince = sentAt;
     ++node->missesInRow;
-    if (node->missesInRow >= m_config.downAfter)
+    if (node->missesInRow >= node->config.downAfter)
         node->health = Health::Silent;
     addToWindow(*node, -1, now);
     evaluate(now);
@@ -163,13 +186,13 @@ void StateTracker::addToWindow(Node &node, double rttMs, qint64 now)
     // The losses are compared with a whole window: one of the first two
     // requests lost is not half of them.
     const int losses = lossesIn(node);
-    bool bad = losses * 100 > m_config.lossPercent * WINDOW_SIZE;
+    bool bad = losses * 100 > node.config.lossPercent * WINDOW_SIZE;
     const int answers = int(node.window.size()) - losses;
     if (answers >= MIN_ANSWERS_FOR_AVERAGE) {
         double sum = 0;
         for (double rtt : std::as_const(node.window))
             sum += std::max(rtt, 0.0);
-        bad = bad || sum / answers > m_config.slowMs;
+        bad = bad || sum / answers > node.config.slowMs;
     }
 
     if (bad) {
@@ -178,7 +201,7 @@ void StateTracker::addToWindow(Node &node, double rttMs, qint64 now)
     } else if (node.degraded) {
         if (node.wellSince < 0)
             node.wellSince = now;
-        if (now - node.wellSince >= m_config.recoverMs)
+        if (now - node.wellSince >= node.config.recoverMs)
             node.degraded = false;
     }
 }
@@ -231,9 +254,16 @@ void StateTracker::evaluate(qint64 now)
 {
     bool heardAny = false;
     bool sentAny = false;
+    qint64 lostAt = -1;
+    for (const Node &node : std::as_const(m_nodes))
+        lostAt = std::max(lostAt, node.noNetworkSince);
     for (const Node &node : std::as_const(m_nodes)) {
         heardAny = heardAny || node.heard;
-        sentAny = sentAny || (node.heard && !node.noNetwork);
+        // One asked seldom may tell only of the time before the network was
+        // lost.
+        const bool current =
+            node.config.intervalMs <= m_config.intervalMs || node.lastSent >= lostAt;
+        sentAny = sentAny || (node.heard && node.noNetworkSince < 0 && current);
     }
     m_online = sentAny || !heardAny;
 
@@ -304,7 +334,7 @@ NodeState StateTracker::fallenState(Node &node, NodeState fallen, qint64 now) co
     if (node.state == NodeState::Unreachable) {
         if (node.pathOpenSince < 0)
             node.pathOpenSince = now;
-        if (now - node.pathOpenSince < m_config.graceMs)
+        if (now - node.pathOpenSince < node.graceMs)
             return node.state;
     }
     return fallen;

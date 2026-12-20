@@ -119,6 +119,19 @@ private slots:
         QVERIFY(pinger->asked.isEmpty());
     }
 
+    void asksAtOwnInterval()
+    {
+        auto owned = std::make_unique<FakePinger>();
+        FakePinger *pinger = owned.get();
+        Monitor monitor(quickConfig(), std::move(owned));
+        NetworkMap map = localMap();
+        map.nodes[1].limits.intervalMs = 10 * quickConfig().intervalMs;
+        monitor.setMap(map);
+        QTRY_VERIFY(pinger->asked.count(0x7f000002u) >= 2);
+        // Ten to one, with room for a busy computer.
+        QVERIFY(pinger->asked.count(0x7f000001u) >= 3 * pinger->asked.count(0x7f000002u));
+    }
+
     void tellsWhyItCannotAsk()
     {
         auto owned = std::make_unique<FakePinger>();

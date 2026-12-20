@@ -1,6 +1,7 @@
 #pragma once
 
 #include "networkmap.h"
+#include "statetracker.h"
 
 #include <QWidget>
 
@@ -22,7 +23,9 @@ class PropertiesPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit PropertiesPanel(MapEditor *editor, QWidget *parent = nullptr);
+    // 'common' are the limits shown for a node that has none of its own.
+    explicit PropertiesPanel(MapEditor *editor, const MonitorConfig &common = MonitorConfig(),
+                             QWidget *parent = nullptr);
 
     // Gives the editor what is typed but not given yet.
     void apply();
@@ -35,8 +38,11 @@ protected:
 private:
     // Adds an empty page with a form to the stack.
     QFormLayout *addPage();
+    // A limit: a field that may be left empty for the common one.
+    QLineEdit *addLimit(QFormLayout *form, QLabel *&label, int common);
     QLineEdit *addField(QFormLayout *form, QLabel *&label);
     void showSelection();
+    void showLimits(const NodeLimits &limits);
     void retranslate();
 
     MapEditor *m_editor;
@@ -57,6 +63,14 @@ private:
     QLabel *m_noteLabel = nullptr;
     QLineEdit *m_note = nullptr;
     QCheckBox *m_root = nullptr;
+    QLabel *m_intervalLabel = nullptr;
+    QLineEdit *m_interval = nullptr;
+    QLabel *m_downAfterLabel = nullptr;
+    QLineEdit *m_downAfter = nullptr;
+    QLabel *m_lossLabel = nullptr;
+    QLineEdit *m_loss = nullptr;
+    QLabel *m_slowLabel = nullptr;
+    QLineEdit *m_slow = nullptr;
     QLabel *m_linkLabel = nullptr;
     QLineEdit *m_linkText = nullptr;
     QLabel *m_areaLabel = nullptr;

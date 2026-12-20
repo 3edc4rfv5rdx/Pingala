@@ -344,5 +344,21 @@
         <source>Other</source>
         <translation>Інше</translation>
     </message>
+    <message>
+        <source>Interval ms</source>
+        <translation>Опит мс</translation>
+    </message>
+    <message>
+        <source>Misses</source>
+        <translation>Пропуски</translation>
+    </message>
+    <message>
+        <source>Loss %</source>
+        <translation>Втрати %</translation>
+    </message>
+    <message>
+        <source>Slow ms</source>
+        <translation>Погано мс</translation>
+    </message>
 </context>
 </TS>

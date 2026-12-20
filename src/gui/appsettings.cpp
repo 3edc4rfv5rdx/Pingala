@@ -58,22 +58,20 @@ void writeValue(const char *key, const QVariant &value)
 }
 
 const int MS_PER_SECOND = 1000;
-const int MIN_INTERVAL_MS = 200;
-const int MIN_TIMEOUT_MS = 50;
-const int MAX_INTERVAL_MS = 600000;
-const int MAX_COUNT = 100;
-const int MAX_SECONDS = 3600;
+const Range TIMEOUT_MS_RANGE{50, INTERVAL_MS_RANGE.most};
+const Range UP_AFTER_RANGE{1, 100};
+const Range SECONDS_RANGE{0, 3600};
 
 // A whole number kept within the limits; 'usual' when there is none, and it
 // is written down then.
-int readNumber(const char *key, int usual, int minimum, int maximum)
+int readNumber(const char *key, int usual, const Range &range)
 {
     const QVariant value = readValue(key);
     if (!value.isValid())
         writeValue(key, usual);
     bool ok = false;
     const int number = value.toInt(&ok);
-    return ok ? qBound(minimum, number, maximum) : usual;
+    return ok ? qBound(range.least, number, range.most) : usual;
 }
 
 } // namespace
@@ -128,20 +126,19 @@ MonitorConfig AppSettings::monitorConfig()
 {
     MonitorConfig config;
     config.intervalMs =
-        readNumber(KEY_INTERVAL, config.intervalMs, MIN_INTERVAL_MS, MAX_INTERVAL_MS);
+        readNumber(KEY_INTERVAL, config.intervalMs, INTERVAL_MS_RANGE);
     // An answer is not waited for longer than until the next request.
     config.timeoutMs = qMin(
-        readNumber(KEY_TIMEOUT, config.timeoutMs, MIN_TIMEOUT_MS, MAX_INTERVAL_MS),
+        readNumber(KEY_TIMEOUT, config.timeoutMs, TIMEOUT_MS_RANGE),
         config.intervalMs);
-    // One miss alone is never a failure.
-    config.downAfter = readNumber(KEY_DOWN_AFTER, config.downAfter, 2, MAX_COUNT);
-    config.upAfter = readNumber(KEY_UP_AFTER, config.upAfter, 1, MAX_COUNT);
-    config.lossPercent = readNumber(KEY_LOSS, config.lossPercent, 0, 100);
-    config.slowMs = readNumber(KEY_SLOW, config.slowMs, 1, MAX_INTERVAL_MS);
+    config.downAfter = readNumber(KEY_DOWN_AFTER, config.downAfter, DOWN_AFTER_RANGE);
+    config.upAfter = readNumber(KEY_UP_AFTER, config.upAfter, UP_AFTER_RANGE);
+    config.lossPercent = readNumber(KEY_LOSS, config.lossPercent, LOSS_PERCENT_RANGE);
+    config.slowMs = readNumber(KEY_SLOW, config.slowMs, SLOW_MS_RANGE);
     config.recoverMs = MS_PER_SECOND
-                       * readNumber(KEY_RECOVER, config.recoverMs / MS_PER_SECOND, 0, MAX_SECONDS);
+                       * readNumber(KEY_RECOVER, config.recoverMs / MS_PER_SECOND, SECONDS_RANGE);
     config.graceMs = MS_PER_SECOND
-                     * readNumber(KEY_GRACE, config.graceMs / MS_PER_SECOND, 0, MAX_SECONDS);
+                     * readNumber(KEY_GRACE, config.graceMs / MS_PER_SECOND, SECONDS_RANGE);
     return config;
 }
 

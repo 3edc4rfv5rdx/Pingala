@@ -30,6 +30,9 @@ struct MonitorConfig
     // How long nodes may stay silent after the way to them is back: they are
     // still starting, after the switch before them.
     int graceMs = 30000;
+
+    // The same with the limits a node has of its own in their place.
+    MonitorConfig with(const NodeLimits &limits) const;
 };
 
 // The last requests of a node are judged together; this many of them.
@@ -94,6 +97,9 @@ private:
     {
         int parent = NO_NODE;
         QString host;
+        MonitorConfig config;
+        // How long it may stay silent after the way to it is back.
+        int graceMs = 0;
         bool hasAddress = false;
         // Of a node with no address: the nearest nodes with one behind it.
         QList<int> witnesses;
@@ -101,8 +107,9 @@ private:
         Health health = Health::Unknown;
         // At least one request has had an outcome.
         bool heard = false;
-        // The last request could not leave this computer.
-        bool noNetwork = false;
+        // When the first of the last requests in a row that could not leave
+        // this computer was made; negative when the last one could.
+        qint64 noNetworkSince = -1;
         int missesInRow = 0;
         int repliesInRow = 0;
         // When the last request with an outcome was sent.

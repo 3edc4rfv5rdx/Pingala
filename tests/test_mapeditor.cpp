@@ -178,6 +178,22 @@ private slots:
         editor.undo();
         QCOMPARE(name->text(), QStringLiteral("N2"));
 
+        QLineEdit *interval = nullptr;
+        for (QLineEdit *field : fields) {
+            if (field->placeholderText() == QString::number(MonitorConfig().intervalMs))
+                interval = field;
+        }
+        QVERIFY(interval);
+        interval->setText(QStringLiteral("5000"));
+        panel.apply();
+        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, 5000);
+        interval->setText(QStringLiteral("5")); // too quick
+        panel.apply();
+        QCOMPARE(interval->text(), QStringLiteral("5000"));
+        interval->clear();
+        panel.apply();
+        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, COMMON_LIMIT);
+
         MapNode node = editor.map().nodes.at(1);
         editor.changeNode(node, true);
         QCOMPARE(editor.map().root, 2);

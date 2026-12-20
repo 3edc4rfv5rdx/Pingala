@@ -285,6 +285,84 @@ private slots:
         QCOMPARE(tracker.stats(1, 10).maxRtt, 4.0);
     }
 
+    void ownLimitsHold()
+    {
+        StateTracker tracker;
+        NetworkMap map;
+        map.root = 1;
+        for (int id : {1, 2}) {
+            MapNode node;
+            node.id = id;
+            node.host = QString::number(id);
+            map.nodes.append(node);
+        }
+        map.nodes[1].limits.downAfter = 5;
+        map.nodes[1].limits.slowMs = 1000;
+        tracker.setMap(map, 0);
+        for (int i = 0; i < 10; ++i) {
+            tracker.addReply(1, 500, i, i);
+            tracker.addReply(2, 500, i, i);
+        }
+        QVERIFY(tracker.state(1) == NodeState::Degraded);
+        QVERIFY(tracker.state(2) == NodeState::Up);
+        for (int i = 10; i < 14; ++i) {
+            tracker.addMiss(1, i, i);
+            tracker.addMiss(2, i, i);
+        }
+        QVERIFY(tracker.state(1) == NodeState::Down);
+        QVERIFY(tracker.state(2) != NodeState::Down);
+        tracker.addMiss(2, 14, 14);
+        QVERIFY(tracker.state(2) == NodeState::Down);
+    }
+
+    // A node asked seldom, behind a switch or with the network gone.
+    void seldomAskedNode()
+    {
+        NetworkMap map;
+        map.root = 1;
+        for (int id : {1, 2}) {
+            MapNode node;
+            node.id = id;
+            node.host = QString::number(id);
+            map.nodes.append(node);
+        }
+        map.links = {MapLink{1, 2, QString()}};
+        map.nodes[1].limits.intervalMs = 60000;
+
+        StateTracker tracker;
+        tracker.setMap(map, 0);
+        tracker.addReply(1, 1, 0, 0);
+        tracker.addReply(2, 1, 0, 0);
+        for (qint64 time = 2000; time <= 10000; time += 2000)
+            tracker.addNoNetwork(1, time, time);
+        QVERIFY(!tracker.isOnline()); // the old answer of node 2 proves nothing
+        QVERIFY(tracker.state(1) == NodeState::Unknown);
+
+        tracker.setMap(map, 0);
+        tracker.addReply(2, 1, 0, 0);
+        qint64 time = 0;
+        const auto pass = [&](int seconds, bool answers) {
+            for (const qint64 end = time + seconds * 1000; time < end;) {
+                time += 2000;
+                if (answers)
+                    tracker.addReply(1, 1, time, time);
+                else
+                    tracker.addMiss(1, time, time);
+                if (time % 60000 == 0)
+                    tracker.addMiss(2, time, time);
+            }
+        };
+        pass(240, false);
+        QVERIFY(tracker.state(1) == NodeState::Down);
+        QVERIFY(tracker.state(2) == NodeState::Unreachable);
+        // The common time to start is over before node 2 is asked at all.
+        pass(50, true);
+        QVERIFY(tracker.state(1) == NodeState::Up);
+        QVERIFY(tracker.state(2) == NodeState::Unreachable);
+        pass(200, true);
+        QVERIFY(tracker.state(2) == NodeState::Down);
+    }
+
     void noNetworkIsNobodysFailure()
     {
         Network network(TREE);

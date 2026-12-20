@@ -18,8 +18,8 @@ namespace {
 const int OPEN_RETRY_MS = 5000;
 // How often names are looked up again.
 const int RESOLVE_MS = 60000;
-// A pause between two requests this much longer than it should be means that
-// the computer slept or the program hung.
+// A request this much later than planned means that the computer slept or the
+// program hung.
 const int HOLD_UP_MS = 5000;
 
 quint32 addressFromText(const QString &text)
@@ -39,6 +39,7 @@ Monitor::Monitor(const MonitorConfig &config, std::unique_ptr<Pinger> pinger, QO
     m_clock.start();
     connect(m_pinger.get(), &Pinger::finished, this, &Monitor::takeOutcome);
     m_askTimer.setTimerType(Qt::PreciseTimer);
+    m_askTimer.setSingleShot(true);
     connect(&m_askTimer, &QTimer::timeout, this, &Monitor::askNext);
     m_openTimer.setInterval(OPEN_RETRY_MS);
     connect(&m_openTimer, &QTimer::timeout, this, &Monitor::openPinger);
@@ -51,8 +52,6 @@ void Monitor::setMap(const NetworkMap &map)
     m_askTimer.stop();
     m_requests.clear();
     m_targets.clear();
-    m_next = 0;
-    m_lastAskedAt = -1;
     m_tracker.setMap(map, m_clock.elapsed());
     takeTargets(map);
 }
@@ -71,13 +70,25 @@ void Monitor::takeTargets(const NetworkMap &map)
     m_targets.clear();
     QSet<int> kept; // nodes asked on at the same address
     bool unresolved = false;
-    for (const MapNode &node : map.nodes) {
+    const qint64 now = m_clock.elapsed();
+    const int count = int(map.nodes.size());
+    for (int i = 0; i < count; ++i) {
+        const MapNode &node = map.nodes.at(i);
         if (node.host.isEmpty())
             continue;
-        Target target{node.id, node.host, addressFromText(node.host)};
+        const MonitorConfig config = m_config.with(node.limits);
+        Target target;
+        target.id = node.id;
+        target.host = node.host;
+        target.address = addressFromText(node.host);
+        target.intervalMs = config.intervalMs;
+        target.timeoutMs = config.timeoutMs;
+        target.dueAt = now + qint64(config.intervalMs) * i / count;
         for (const Target &old : before) {
             if (old.id == node.id && old.host == node.host) {
                 target.address = old.address;
+                if (old.intervalMs == target.intervalMs)
+                    target.dueAt = old.dueAt;
                 kept.insert(node.id);
             }
         }
@@ -96,21 +107,15 @@ void Monitor::takeTargets(const NetworkMap &map)
         m_askTimer.stop();
         m_resolveTimer.stop();
         m_openTimer.stop();
-        m_next = 0;
-        m_lastAskedAt = -1;
     } else {
-        m_next %= int(m_targets.size());
-        const int interval = std::max(1, m_config.intervalMs / int(m_targets.size()));
-        if (interval != m_askTimer.interval())
-            m_askTimer.setInterval(interval);
         if (!m_resolveTimer.isActive())
             m_resolveTimer.start();
         if (unresolved)
             resolveNames();
-        if (!m_open)
+        if (m_open)
+            waitForNext();
+        else
             openPinger();
-        else if (!m_askTimer.isActive())
-            m_askTimer.start();
     }
     report();
 }
@@ -121,7 +126,9 @@ void Monitor::openPinger()
     m_open = m_pinger->open(error);
     if (m_open) {
         m_openTimer.stop();
-        m_askTimer.start();
+        // Those due while nothing could be asked must not go all at once.
+        spreadRequests();
+        waitForNext();
     } else {
         m_openTimer.start();
     }
@@ -154,27 +161,51 @@ void Monitor::resolveNames()
     }
 }
 
+void Monitor::spreadRequests()
+{
+    const qint64 now = m_clock.elapsed();
+    const int count = int(m_targets.size());
+    for (int i = 0; i < count; ++i)
+        m_targets[i].dueAt = now + qint64(m_targets.at(i).intervalMs) * i / count;
+}
+
+void Monitor::waitForNext()
+{
+    qint64 earliest = m_targets.first().dueAt;
+    for (const Target &target : std::as_const(m_targets))
+        earliest = std::min(earliest, target.dueAt);
+    const qint64 delay = std::max<qint64>(0, earliest - m_clock.elapsed());
+    m_wakeAt = QDateTime::currentMSecsSinceEpoch() + delay;
+    m_askTimer.start(int(delay));
+}
+
 void Monitor::askNext()
 {
     // The time of the day, since the other clock may stand while the computer
     // sleeps.
     const qint64 wallTime = QDateTime::currentMSecsSinceEpoch();
-    const bool heldUp =
-        m_lastAskedAt >= 0 && wallTime - m_lastAskedAt > m_askTimer.interval() + HOLD_UP_MS;
-    m_lastAskedAt = wallTime;
-    if (heldUp) {
+    if (wallTime - m_wakeAt > HOLD_UP_MS) {
         m_requests.clear();
         m_tracker.reset(m_clock.elapsed());
+        spreadRequests();
         report();
     }
 
-    const Target target = m_targets.at(m_next);
-    m_next = (m_next + 1) % int(m_targets.size());
-    if (target.address == 0)
-        return;
-    const int token = ++m_lastToken;
-    m_requests.insert(token, Request{target.id, target.address, m_clock.elapsed()});
-    m_pinger->ping(token, target.address, m_config.timeoutMs);
+    const qint64 now = m_clock.elapsed();
+    for (Target &target : m_targets) {
+        if (target.dueAt > now)
+            continue;
+        target.dueAt += target.intervalMs;
+        // After a delay the missed turns are not made up for.
+        if (target.dueAt <= now)
+            target.dueAt = now + target.intervalMs;
+        if (target.address == 0)
+            continue;
+        const int token = ++m_lastToken;
+        m_requests.insert(token, Request{target.id, target.address, now});
+        m_pinger->ping(token, target.address, target.timeoutMs);
+    }
+    waitForNext();
 }
 
 void Monitor::takeOutcome(int token, PingOutcome outcome, double rttMs)

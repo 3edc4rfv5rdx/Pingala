@@ -15,8 +15,8 @@
 
 namespace netmon {
 
-// Asks the nodes of a map in turn, evenly over the interval, and tells how
-// their states change.
+// Asks every node of a map once per its interval, the requests spread evenly,
+// and tells how the states of the nodes change.
 class Monitor : public QObject
 {
     Q_OBJECT
@@ -33,6 +33,8 @@ public:
 
     NodeState state(int id) const { return m_tracker.state(id); }
     NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
+    // The limits of the nodes that have none of their own.
+    const MonitorConfig &config() const { return m_config; }
     bool isOnline() const { return m_tracker.isOnline(); }
     // Why no requests can be sent; empty when they can.
     QString error() const { return m_error; }
@@ -50,6 +52,10 @@ private:
         QString host;
         // IPv4; 0 while the name is not resolved.
         quint32 address = 0;
+        int intervalMs = 0;
+        int timeoutMs = 0;
+        // When the next request goes out, by m_clock.
+        qint64 dueAt = 0;
     };
     // A request on its way.
     struct Request
@@ -64,6 +70,11 @@ private:
     void openPinger();
     // Looks up the addresses of all nodes given by name.
     void resolveNames();
+    // Spreads the next requests evenly: each target in its own part of its
+    // interval.
+    void spreadRequests();
+    // Wakes askNext() for the earliest request.
+    void waitForNext();
     void askNext();
     void takeOutcome(int token, netmon::PingOutcome outcome, double rttMs);
     void report();
@@ -76,7 +87,6 @@ private:
     bool m_wasOnline = true;
 
     QList<Target> m_targets;
-    int m_next = 0;
     // Grows with every map, so that names looked up for an earlier one are
     // told from those of this.
     int m_mapNumber = 0;
@@ -84,9 +94,9 @@ private:
     int m_lastToken = 0;
 
     QElapsedTimer m_clock;
-    // The time of the day of the last request, in milliseconds.
-    qint64 m_lastAskedAt = -1;
-    QTimer m_askTimer;
+    // The time of the day the next request is planned for, in milliseconds.
+    qint64 m_wakeAt = 0;
+    QTimer m_askTimer; // runs once, until the earliest request
     QTimer m_openTimer;
     QTimer m_resolveTimer;
 };

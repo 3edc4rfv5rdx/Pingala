@@ -100,6 +100,10 @@ private slots:
             << QString("nodes[0].x");
         QTest::newRow("huge items")
             << mapWith(R"("root": 1, "itemPercent": 9000)") << QString("itemPercent");
+        QTest::newRow("too quick")
+            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0, "intervalMs": 1}]})")
+            << QString("nodes[0].intervalMs");
         QTest::newRow("flat area")
             << mapWith(R"("root": 1, "areas": [{"x": 0, "y": 0, "width": 0, "height": 5}])")
             << QString("areas[0].width");
@@ -160,6 +164,8 @@ private slots:
                          map, error));
         QCOMPARE(map.itemPercent, USUAL_ITEM_PERCENT);
         map.itemPercent = 150;
+        map.nodes[1].limits.intervalMs = 10000;
+        map.nodes[1].limits.lossPercent = 0;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
         NetworkMap again;
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));

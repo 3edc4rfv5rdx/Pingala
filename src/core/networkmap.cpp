@@ -24,6 +24,10 @@ const char KEY_NAME[] = "name";
 const char KEY_HOST[] = "host";
 const char KEY_KIND[] = "kind";
 const char KEY_NOTE[] = "note";
+const char KEY_INTERVAL[] = "intervalMs";
+const char KEY_DOWN_AFTER[] = "downAfter";
+const char KEY_LOSS[] = "lossPercent";
+const char KEY_SLOW[] = "slowMs";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -49,6 +53,12 @@ void putOptional(QJsonObject &object, const char *key, const QString &text)
 {
     if (!text.isEmpty())
         object.insert(QLatin1String(key), text);
+}
+
+void putLimit(QJsonObject &object, const char *key, int limit)
+{
+    if (limit != COMMON_LIMIT)
+        object.insert(QLatin1String(key), limit);
 }
 
 void putPosition(QJsonObject &object, const QPointF &position)
@@ -142,6 +152,10 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         object.insert(QLatin1String(KEY_KIND), kindNames().at(int(node.kind)));
         putPosition(object, node.position);
         putOptional(object, KEY_NOTE, node.note);
+        putLimit(object, KEY_INTERVAL, node.limits.intervalMs);
+        putLimit(object, KEY_DOWN_AFTER, node.limits.downAfter);
+        putLimit(object, KEY_LOSS, node.limits.lossPercent);
+        putLimit(object, KEY_SLOW, node.limits.slowMs);
         nodes.append(object);
     }
     QJsonArray links;
@@ -190,6 +204,11 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         return id;
     };
 
+    const auto readLimit = [&](const QJsonObject &object, const char *key, const QString &where,
+                               const Range &range) {
+        return reader.optionalInteger(object, key, where, range.least, range.most, COMMON_LIMIT);
+    };
+
     const QList<QJsonObject> nodes = reader.objectList(root, KEY_NODES, QString());
     for (int i = 0; i < int(nodes.size()); ++i) {
         const QJsonObject &object = nodes.at(i);
@@ -203,6 +222,10 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.kind = static_cast<NodeKind>(reader.choice(object, KEY_KIND, where, kindNames()));
         node.position = readPosition(reader, object, where);
         node.note = reader.optionalString(object, KEY_NOTE, where);
+        node.limits.intervalMs = readLimit(object, KEY_INTERVAL, where, INTERVAL_MS_RANGE);
+        node.limits.downAfter = readLimit(object, KEY_DOWN_AFTER, where, DOWN_AFTER_RANGE);
+        node.limits.lossPercent = readLimit(object, KEY_LOSS, where, LOSS_PERCENT_RANGE);
+        node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
         groups.insert(node.id, node.id);
         result.nodes.append(node);
     }

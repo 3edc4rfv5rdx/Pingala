@@ -24,6 +24,31 @@ constexpr int USUAL_ITEM_PERCENT = 100;
 constexpr int MIN_ITEM_PERCENT = 50;
 constexpr int MAX_ITEM_PERCENT = 400;
 
+// What a number may be, both ends included.
+struct Range
+{
+    int least;
+    int most;
+    bool contains(int value) const { return value >= least && value <= most; }
+};
+constexpr Range INTERVAL_MS_RANGE{200, 600000};
+// One miss alone is never a failure.
+constexpr Range DOWN_AFTER_RANGE{2, 100};
+constexpr Range LOSS_PERCENT_RANGE{0, 100};
+constexpr Range SLOW_MS_RANGE{1, 600000};
+
+// In the place of a limit: the one common to all nodes holds.
+constexpr int COMMON_LIMIT = -1;
+
+// The limits a node has of its own; see MonitorConfig for what they mean.
+struct NodeLimits
+{
+    int intervalMs = COMMON_LIMIT;
+    int downAfter = COMMON_LIMIT;
+    int lossPercent = COMMON_LIMIT;
+    int slowMs = COMMON_LIMIT;
+};
+
 // Positions and sizes are in map units: one unit is one pixel of the screen
 // when the map is shown at its natural size.
 struct MapNode
@@ -36,6 +61,7 @@ struct MapNode
     // The centre of the drawing.
     QPointF position;
     QString note;
+    NodeLimits limits;
 };
 
 struct MapLink
@@ -65,10 +91,17 @@ struct NetworkMap
     double itemScale() const { return itemPercent / 100.0; }
 };
 
+inline bool operator==(const NodeLimits &a, const NodeLimits &b)
+{
+    return a.intervalMs == b.intervalMs && a.downAfter == b.downAfter
+           && a.lossPercent == b.lossPercent && a.slowMs == b.slowMs;
+}
+
 inline bool operator==(const MapNode &a, const MapNode &b)
 {
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
-           && a.position == b.position && a.note == b.note;
+           && a.position == b.position && a.note == b.note
+           && a.limits == b.limits;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)
