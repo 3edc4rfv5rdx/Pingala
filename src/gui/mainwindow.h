@@ -92,6 +92,8 @@ private:
     QAction *m_redoAction = nullptr;
     QAction *m_copyAction = nullptr;
     QAction *m_deleteAction = nullptr;
+    QAction *m_largerAction = nullptr;
+    QAction *m_smallerAction = nullptr;
     QAction *m_saveAction = nullptr;
     QAction *m_doneAction = nullptr;
     QMenu *m_mapMenu = nullptr;

@@ -51,7 +51,8 @@ private:
 class LinkItem : public QGraphicsItem
 {
 public:
-    LinkItem(const QPointF &from, const QPointF &to, const QString &label);
+    // 'scale' is that of the drawings and texts of the map.
+    LinkItem(const QPointF &from, const QPointF &to, const QString &label, double scale);
 
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.
@@ -64,6 +65,7 @@ public:
 private:
     QLineF m_line; // null when the nodes are too close to show it
     QString m_label;
+    QFont m_labelFont;
     QRectF m_labelRect;
     QRectF m_bounds;
     NodeState m_state = NodeState::Unknown;
@@ -73,7 +75,7 @@ private:
 class AreaItem : public QGraphicsItem
 {
 public:
-    explicit AreaItem(const MapArea &area);
+    AreaItem(const MapArea &area, double scale);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -82,6 +84,7 @@ public:
 private:
     QRectF m_frame;
     QString m_title;
+    QFont m_titleFont;
     QRectF m_titleRect;
     QRectF m_bounds;
 };

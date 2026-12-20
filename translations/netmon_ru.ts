@@ -185,6 +185,14 @@
         <source>Done</source>
         <translation>Готово</translation>
     </message>
+    <message>
+        <source>Larger</source>
+        <translation>Крупнее</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Мельче</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>

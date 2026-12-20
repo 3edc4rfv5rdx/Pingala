@@ -24,7 +24,7 @@ const int QUESTION_SIZE = 30;
 // The gap between the drawing and the text under it, around a text with a
 // background, and between a frame and its title.
 const double TEXT_GAP = 4.0;
-// A link ends this far from the centre of a node.
+// A link ends this far from the centre of a node of the usual size.
 const double LINK_GAP = DISC_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
 // Lines keep their width on screen at any zoom, so zoomed out they cover more
@@ -178,14 +178,16 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 
-LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label)
+LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label, double scale)
     : m_label(label)
+    , m_labelFont(mapFont(qRound(LABEL_SIZE * scale), false))
 {
+    const double gap = LINK_GAP * scale;
     const QLineF whole(from, to);
     const double length = whole.length();
-    if (length > 2 * LINK_GAP) {
-        m_line = QLineF(whole.pointAt(LINK_GAP / length), whole.pointAt(1 - LINK_GAP / length));
-        m_labelRect = textSize(m_label, mapFont(LABEL_SIZE, false));
+    if (length > 2 * gap) {
+        m_line = QLineF(whole.pointAt(gap / length), whole.pointAt(1 - gap / length));
+        m_labelRect = textSize(m_label, m_labelFont);
         m_labelRect.moveCenter(whole.center());
         m_bounds = (QRectF(m_line.p1(), m_line.p2()).normalized()
                         .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
@@ -210,14 +212,15 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     const StateStyle style = stateStyle(m_state);
     painter->setPen(linePen(style.color, style.linePixels));
     painter->drawLine(m_line);
-    drawText(painter, m_labelRect, m_label, mapFont(LABEL_SIZE, false));
+    drawText(painter, m_labelRect, m_label, m_labelFont);
 }
 
-AreaItem::AreaItem(const MapArea &area)
+AreaItem::AreaItem(const MapArea &area, double scale)
     : m_frame(area.rect)
     , m_title(area.title)
+    , m_titleFont(mapFont(qRound(TITLE_SIZE * scale), true))
 {
-    m_titleRect = textSize(m_title, mapFont(TITLE_SIZE, true));
+    m_titleRect = textSize(m_title, m_titleFont);
     // Standing on the upper edge of the frame, outside it.
     m_titleRect.moveBottomLeft(m_frame.topLeft() - QPointF(0, TEXT_GAP));
     m_bounds = (m_frame | m_titleRect)
@@ -231,7 +234,7 @@ void AreaItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     painter->setPen(linePen(color::AREA, LINE_PIXELS));
     painter->setBrush(Qt::NoBrush);
     painter->drawRoundedRect(m_frame, AREA_CORNER, AREA_CORNER);
-    drawText(painter, m_titleRect, m_title, mapFont(TITLE_SIZE, true));
+    drawText(painter, m_titleRect, m_title, m_titleFont);
 }
 
 } // namespace netmon

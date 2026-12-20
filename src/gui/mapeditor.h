@@ -49,6 +49,9 @@ public:
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);
 
+    // Drawings and texts of the whole map; 'steps' up or, when negative, down.
+    void enlargeItems(int steps);
+
     void paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const;
     // The selection and what is being dragged, over the map.
     void paintMarks(QPainter *painter, double unitsPerPixel) const;

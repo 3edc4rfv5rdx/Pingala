@@ -163,6 +163,13 @@ QList<QJsonObject> JsonReader::objectList(const QJsonObject &object, const char 
     return result;
 }
 
+int JsonReader::optionalInteger(const QJsonObject &object, const char *key, const QString &where,
+                                int minimum, int maximum, int absent)
+{
+    return object.contains(QLatin1String(key)) ? integer(object, key, where, minimum, maximum)
+                                               : absent;
+}
+
 QString JsonReader::optionalString(const QJsonObject &object, const char *key,
                                    const QString &where)
 {

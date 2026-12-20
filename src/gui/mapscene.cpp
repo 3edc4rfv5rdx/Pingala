@@ -36,14 +36,16 @@ void MapScene::setMap(const NetworkMap &map)
     m_links.clear();
     m_shownAddresses.clear();
 
+    const double scale = map.itemScale();
     for (const MapArea &area : map.areas) {
-        AreaItem *item = new AreaItem(area);
+        AreaItem *item = new AreaItem(area, scale);
         item->setZValue(AREA_LAYER);
         addItem(item);
     }
     for (const MapNode &node : map.nodes) {
         NodeItem *item = new NodeItem(node);
         item->setZValue(NODE_LAYER);
+        item->setScale(scale);
         item->setAddressShown(m_allAddressesShown);
         addItem(item);
         m_nodes.insert(node.id, item);
@@ -55,7 +57,7 @@ void MapScene::setMap(const NetworkMap &map)
         if (!from || !to)
             continue;
         const int farEnd = parents.value(link.from) == link.to ? link.from : link.to;
-        LinkItem *item = new LinkItem(from->pos(), to->pos(), link.label);
+        LinkItem *item = new LinkItem(from->pos(), to->pos(), link.label, scale);
         item->setState(m_nodes.value(farEnd)->state());
         item->setZValue(LINK_LAYER);
         addItem(item);

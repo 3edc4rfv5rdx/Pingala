@@ -19,6 +19,11 @@ constexpr int NO_NODE = 0;
 // Positions and sizes beyond this are a mistake in the file.
 constexpr int MAX_COORDINATE = 100000;
 
+// How large drawings and texts are on a map, in percent of their usual size.
+constexpr int USUAL_ITEM_PERCENT = 100;
+constexpr int MIN_ITEM_PERCENT = 50;
+constexpr int MAX_ITEM_PERCENT = 400;
+
 // Positions and sizes are in map units: one unit is one pixel of the screen
 // when the map is shown at its natural size.
 struct MapNode
@@ -52,9 +57,12 @@ struct NetworkMap
 {
     // The node this computer is connected to; NO_NODE only in an empty map.
     int root = NO_NODE;
+    int itemPercent = USUAL_ITEM_PERCENT;
     QList<MapNode> nodes;
     QList<MapLink> links;
     QList<MapArea> areas;
+
+    double itemScale() const { return itemPercent / 100.0; }
 };
 
 inline bool operator==(const MapNode &a, const MapNode &b)

@@ -15,6 +15,7 @@ const char FILE_TYPE_MAP[] = "netmon-map";
 const int MAP_FORMAT = 1;
 
 const char KEY_ROOT[] = "root";
+const char KEY_ITEM_PERCENT[] = "itemPercent";
 const char KEY_NODES[] = "nodes";
 const char KEY_LINKS[] = "links";
 const char KEY_AREAS[] = "areas";
@@ -164,6 +165,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
     QJsonObject root = JsonFile::withHeader(FILE_TYPE_MAP, MAP_FORMAT);
     if (map.root != NO_NODE)
         root.insert(QLatin1String(KEY_ROOT), map.root);
+    if (map.itemPercent != USUAL_ITEM_PERCENT)
+        root.insert(QLatin1String(KEY_ITEM_PERCENT), map.itemPercent);
     root.insert(QLatin1String(KEY_NODES), nodes);
     root.insert(QLatin1String(KEY_LINKS), links);
     root.insert(QLatin1String(KEY_AREAS), areas);
@@ -236,6 +239,9 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         result.areas.append(area);
     }
 
+    result.itemPercent = reader.optionalInteger(root, KEY_ITEM_PERCENT, QString(),
+                                                MIN_ITEM_PERCENT, MAX_ITEM_PERCENT,
+                                                USUAL_ITEM_PERCENT);
     if (!result.nodes.isEmpty())
         result.root = readNodeId(root, KEY_ROOT, QString());
 

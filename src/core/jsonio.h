@@ -51,7 +51,9 @@ public:
     QList<QJsonObject> objectList(const QJsonObject &object, const char *key,
                                   const QString &where);
 
-    // The same, empty when the key is absent.
+    // The same, but empty, or 'absent', when the key is absent.
+    int optionalInteger(const QJsonObject &object, const char *key, const QString &where,
+                        int minimum, int maximum, int absent);
     QString optionalString(const QJsonObject &object, const char *key, const QString &where);
     QList<QJsonObject> optionalObjectList(const QJsonObject &object, const char *key,
                                           const QString &where);

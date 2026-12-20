@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Drawings and texts are made larger or smaller for each map, in the editor
 - F: The panel of properties is narrower, the text of the editor larger
 - E: The time of answer no longer cuts the links beside it
 - N: With settings.ini or a maps folder beside the program, everything is kept there instead of ~/.NetMon

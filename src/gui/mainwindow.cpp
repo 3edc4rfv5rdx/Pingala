@@ -192,6 +192,12 @@ void MainWindow::createEditTools()
         addStep(QKeySequence(Qt::CTRL | Qt::Key_D), [this] { m_editor->copySelected(); });
     m_deleteAction = addStep(QKeySequence::Delete, [this] { m_editor->removeSelected(); });
     m_editBar->addSeparator();
+    m_largerAction = addStep(QKeySequence::ZoomIn, [this] { m_editor->enlargeItems(1); });
+    // The plus without Shift too.
+    m_largerAction->setShortcuts(
+        {QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
+    m_smallerAction = addStep(QKeySequence::ZoomOut, [this] { m_editor->enlargeItems(-1); });
+    m_editBar->addSeparator();
     m_saveAction = addStep(QKeySequence::Save, [this] { saveMap(); });
     m_doneAction = addStep(QKeySequence(), [this] { finishEditing(); });
 
@@ -218,6 +224,9 @@ void MainWindow::enableEditActions()
     m_redoAction->setEnabled(m_editing && m_editor->undoStack().canRedo());
     m_copyAction->setEnabled(selected);
     m_deleteAction->setEnabled(selected);
+    const int percent = m_editor->map().itemPercent;
+    m_largerAction->setEnabled(m_editing && percent < MAX_ITEM_PERCENT);
+    m_smallerAction->setEnabled(m_editing && percent > MIN_ITEM_PERCENT);
     // Always: what is being typed is not known to be a change yet.
     m_saveAction->setEnabled(m_editing);
     m_doneAction->setEnabled(m_editing);
@@ -286,6 +295,8 @@ void MainWindow::retranslate()
     m_redoAction->setText(tr("Redo"));
     m_copyAction->setText(tr("Copy"));
     m_deleteAction->setText(tr("Delete"));
+    m_largerAction->setText(tr("Larger"));
+    m_smallerAction->setText(tr("Smaller"));
     m_saveAction->setText(tr("Save"));
     m_doneAction->setText(tr("Done"));
 }

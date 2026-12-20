@@ -93,6 +93,26 @@ private slots:
         QVERIFY(editor.undoStack().isClean());
     }
 
+    void enlargesItems()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        const QPointF beside(60, 0); // outside a node of the usual size
+        click(editor, beside);
+        QVERIFY(editor.selection().nodes.isEmpty());
+        editor.enlargeItems(4);
+        QCOMPARE(editor.map().itemPercent, 200);
+        click(editor, beside);
+        QCOMPARE(editor.selection().nodes, QSet<int>{1});
+        editor.enlargeItems(100);
+        QCOMPARE(editor.map().itemPercent, MAX_ITEM_PERCENT);
+        const int steps = editor.undoStack().count();
+        editor.enlargeItems(1);
+        QCOMPARE(editor.undoStack().count(), steps);
+        editor.undo();
+        QCOMPARE(editor.map().itemPercent, 200);
+    }
+
     void links()
     {
         MapEditor editor;
