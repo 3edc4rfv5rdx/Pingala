@@ -409,26 +409,6 @@ private slots:
         QCOMPARE(editor.selection().nodes, QSet<int>{2});
     }
 
-    void changesIntervalOfMap()
-    {
-        MapEditor editor;
-        editor.open(sampleMap());
-        PropertiesDialog dialog(&editor, MonitorConfig());
-        const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 1);
-        fields.first()->setText(QStringLiteral("7"));
-        dialog.accept();
-        QCOMPARE(editor.map().intervalMs, 7000);
-        // A node shows what holds for it now.
-        click(editor, QPointF(0, 0));
-        PropertiesDialog ofNode(&editor, MonitorConfig());
-        bool shown = false;
-        const QList<QLineEdit *> nodeFields = ofNode.findChildren<QLineEdit *>();
-        for (QLineEdit *field : nodeFields)
-            shown = shown || field->placeholderText() == QStringLiteral("7");
-        QVERIFY(shown);
-    }
-
     void asksForProperties()
     {
         MapEditor editor;

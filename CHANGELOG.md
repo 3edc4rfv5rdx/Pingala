@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A map has no interval and no properties of its own any more
 - F: The names of the Always nodes are of a deeper sea green, not close to white
 - F: The Acknowledge button has room around its text
 - I: The README tells of the alarms and of what is different out of work hours

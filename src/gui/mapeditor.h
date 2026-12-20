@@ -63,7 +63,6 @@ public:
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);
-    void changeInterval(int intervalMs);
 
     // Drawings and texts of the whole map; 'steps' up or, when negative, down.
     void enlargeItems(int steps);

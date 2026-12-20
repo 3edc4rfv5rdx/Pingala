@@ -16,18 +16,14 @@ PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &commo
 {
     const NetworkMap &map = m_editor->map();
     const MapSelection &selection = m_editor->selection();
-    if (selection.isEmpty()) {
-        setWindowTitle(tr("Map"));
-        m_interval =
-            addNumber(tr("Interval, s"), map.intervalMs, common.intervalMs, MS_PER_SECOND);
-    } else if (!selection.nodes.isEmpty()) {
+    if (!selection.nodes.isEmpty()) {
         const int id = *selection.nodes.constBegin();
         const int index = nodeIndex(map, id);
         if (index < 0)
             return;
         m_nodeId = id;
         setWindowTitle(tr("Node"));
-        addNodeFields(map.nodes.at(index), map.root == id, common.forNode(map, NodeLimits()));
+        addNodeFields(map.nodes.at(index), map.root == id, common);
     } else if (!selection.links.isEmpty()) {
         m_linkIndex = *selection.links.constBegin();
         setWindowTitle(tr("Link"));
@@ -37,7 +33,7 @@ PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &commo
         setWindowTitle(tr("Area"));
         m_text = addField(tr("Label"), map.areas.at(m_areaIndex).title);
     }
-    QLineEdit *first = m_name ? m_name : m_text ? m_text : m_interval;
+    QLineEdit *first = m_name ? m_name : m_text;
     first->setFocus();
     first->selectAll();
 }
@@ -78,13 +74,8 @@ void PropertiesDialog::accept()
             return;
     } else if (m_linkIndex >= 0) {
         m_editor->changeLinkLabel(m_linkIndex, m_text->text().trimmed());
-    } else if (m_areaIndex >= 0) {
-        m_editor->changeAreaTitle(m_areaIndex, m_text->text().trimmed());
     } else {
-        int interval = COMMON_LIMIT;
-        if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, interval, MS_PER_SECOND))
-            return;
-        m_editor->changeInterval(interval);
+        m_editor->changeAreaTitle(m_areaIndex, m_text->text().trimmed());
     }
     FormDialog::accept();
 }

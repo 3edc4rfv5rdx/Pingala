@@ -37,7 +37,7 @@ public:
 
     NodeState state(int id) const { return m_tracker.state(id); }
     NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
-    // The limits of the nodes when neither they nor the map have their own.
+    // The limits of the nodes that have none of their own.
     const MonitorConfig &config() const { return m_config; }
     bool isOnline() const { return m_tracker.isOnline(); }
     // Why no requests can be sent; empty when they can.

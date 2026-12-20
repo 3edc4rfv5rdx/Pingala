@@ -93,8 +93,7 @@ private:
     void removeSelected();
     // What is selected, in words.
     QString selectionText() const;
-    // Of what is selected, or of the map when nothing is; false when the user
-    // has cancelled.
+    // Of the one part selected; false when the user has cancelled.
     bool editProperties();
     void editSettings();
     // What can be done with what is at the position.
@@ -170,7 +169,6 @@ private:
     QMenu *m_mapListMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;
-    QAction *m_propertiesAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_fullScreenAction = nullptr;
     QAction *m_quitAction = nullptr;

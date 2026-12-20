@@ -174,10 +174,6 @@
         <translation>Новая область</translation>
     </message>
     <message>
-        <source>Map &amp;properties</source>
-        <translation>&amp;Свойства карты</translation>
-    </message>
-    <message>
         <source>Delete %1?</source>
         <translation>Удалить %1?</translation>
     </message>
@@ -423,10 +419,6 @@
     <message>
         <source>empty</source>
         <translation>пусто</translation>
-    </message>
-    <message>
-        <source>Map</source>
-        <translation>Карта</translation>
     </message>
 </context>
 <context>

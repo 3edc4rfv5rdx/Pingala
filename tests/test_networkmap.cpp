@@ -170,14 +170,12 @@ private slots:
                                                "width": 3, "height": 4}])"),
                          map, error));
         QCOMPARE(map.itemPercent, USUAL_ITEM_PERCENT);
-        QCOMPARE(map.intervalMs, COMMON_LIMIT);
         QCOMPARE(map.links.at(0).labelPlace, PLACE_MIDDLE);
         QCOMPARE(map.areas.at(0).titleY, PLACE_BEFORE);
         map.links[0].labelPlace = 80;
         map.areas[0].titleX = PLACE_AFTER;
         map.areas[0].titleY = 20;
         map.itemPercent = 150;
-        map.intervalMs = 5000;
         map.nodes[1].limits.intervalMs = 10000;
         map.nodes[1].limits.lossPercent = 0;
         QVERIFY(!map.nodes.at(1).maintenance);
@@ -189,7 +187,6 @@ private slots:
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));
         QCOMPARE(again.root, 2);
         QCOMPARE(again.itemPercent, 150);
-        QCOMPARE(again.intervalMs, 5000);
         QVERIFY(again.nodes == map.nodes);
         QVERIFY(again.areas == map.areas);
         QVERIFY(again.links == map.links);

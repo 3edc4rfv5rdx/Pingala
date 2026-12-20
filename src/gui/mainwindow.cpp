@@ -236,7 +236,6 @@ void MainWindow::enableEditActions()
     m_largerAction->setEnabled(editable && percent < MAX_ITEM_PERCENT);
     m_smallerAction->setEnabled(editable && percent > MIN_ITEM_PERCENT);
     m_lockAction->setEnabled(m_hasMap);
-    m_propertiesAction->setEnabled(editable);
     m_fitAction->setEnabled(m_hasMap);
 }
 
@@ -294,7 +293,7 @@ void MainWindow::removeSelected()
 
 bool MainWindow::editProperties()
 {
-    if (!m_hasMap || m_editor->isLocked() || m_editor->selection().count() > 1)
+    if (!m_hasMap || m_editor->isLocked() || m_editor->selection().count() != 1)
         return false;
     PropertiesDialog dialog(m_editor, m_monitor->config(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
@@ -422,7 +421,7 @@ void MainWindow::showMenu(const QPointF &position)
         menu.addSeparator();
         menu.addActions({m_undoAction, m_redoAction});
         menu.addSeparator();
-        menu.addActions({m_lockAction, m_propertiesAction, m_fitAction});
+        menu.addActions({m_lockAction, m_fitAction});
     }
 
     const QAction *chosen = menu.exec(QCursor::pos());
@@ -457,10 +456,6 @@ void MainWindow::createMenus()
     m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
     m_mainMenu->addSeparator();
-    m_propertiesAction = m_mainMenu->addAction(QString(), this, [this] {
-        m_editor->clearSelection(); // of the map, not of a part of it
-        editProperties();
-    });
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
     // On the monitor the window is on; the geometry of the window keeps both
@@ -481,8 +476,8 @@ void MainWindow::createMenus()
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
     createEditMenu();
-    m_mainMenu->insertMenu(m_propertiesAction, m_editMenu);
-    m_mainMenu->insertSeparator(m_propertiesAction);
+    m_mainMenu->insertMenu(m_fitAction, m_editMenu);
+    m_mainMenu->insertSeparator(m_fitAction);
 
     for (QMenu *menu : {m_mainMenu, m_mapListMenu, m_editMenu})
         setTextPixels(menu, EDIT_TEXT_PIXELS);
@@ -658,7 +653,6 @@ void MainWindow::retranslate()
     m_screensaverButton->setToolTip(tr("Screensaver"));
     // Spaces make the button wider than its text.
     m_acknowledgeButton->setText(QStringLiteral("  %1  ").arg(m_acknowledgeAction->text()));
-    m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_fullScreenAction->setText(tr("F&ull screen"));
     m_quitAction->setText(tr("&Quit"));

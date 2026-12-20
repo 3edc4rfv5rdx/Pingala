@@ -217,7 +217,6 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
     if (map.root != NO_NODE)
         root.insert(QLatin1String(KEY_ROOT), map.root);
     putUnusual(root, KEY_ITEM_PERCENT, map.itemPercent, USUAL_ITEM_PERCENT);
-    putLimit(root, KEY_INTERVAL, map.intervalMs);
     root.insert(QLatin1String(KEY_NODES), nodes);
     root.insert(QLatin1String(KEY_LINKS), links);
     root.insert(QLatin1String(KEY_AREAS), areas);
@@ -311,7 +310,6 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
     result.itemPercent = reader.optionalInteger(root, KEY_ITEM_PERCENT, QString(),
                                                 MIN_ITEM_PERCENT, MAX_ITEM_PERCENT,
                                                 USUAL_ITEM_PERCENT);
-    result.intervalMs = readLimit(root, KEY_INTERVAL, QString(), INTERVAL_MS_RANGE);
     if (!result.nodes.isEmpty())
         result.root = readNodeId(root, KEY_ROOT, QString());
 
