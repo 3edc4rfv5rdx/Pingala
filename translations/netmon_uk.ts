@@ -234,8 +234,8 @@
         <translation>Заставка</translation>
     </message>
     <message>
-        <source>Round the clock</source>
-        <translation>Цілодобово</translation>
+        <source>Always</source>
+        <translation>Постійно</translation>
     </message>
 </context>
 <context>
@@ -323,8 +323,8 @@
         <translation>на обслуговуванні</translation>
     </message>
     <message>
-        <source>round the clock</source>
-        <translation>цілодобово</translation>
+        <source>always pinged</source>
+        <translation>пінгується постійно</translation>
     </message>
 </context>
 <context>
@@ -504,8 +504,8 @@
         <translation>кінець не пізніше за початок</translation>
     </message>
     <message>
-        <source>Ping only round-the-clock nodes after hours</source>
-        <translation>У неробочий час пінгувати лише цілодобові</translation>
+        <source>Ping only the Always nodes after hours</source>
+        <translation>У неробочий час пінгувати лише постійні</translation>
     </message>
     <message>
         <source>Notification script</source>

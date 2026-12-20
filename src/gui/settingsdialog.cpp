@@ -84,7 +84,7 @@ void SettingsDialog::addSchedule()
     m_idle = addNumber(tr("Screensaver after, min"), m_schedule.idleMinutes,
                        ScreenSchedule().idleMinutes);
 
-    m_onlyRoundTheClock = new QCheckBox(tr("Ping only round-the-clock nodes after hours"));
+    m_onlyRoundTheClock = new QCheckBox(tr("Ping only the Always nodes after hours"));
     m_onlyRoundTheClock->setChecked(m_schedule.onlyRoundTheClock);
     addRow(QString(), m_onlyRoundTheClock);
     m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);

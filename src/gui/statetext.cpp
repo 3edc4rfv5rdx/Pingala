@@ -48,7 +48,7 @@ QString StateText::maintenance()
 
 QString StateText::roundTheClock()
 {
-    return tr("round the clock");
+    return tr("always pinged");
 }
 
 QString StateText::milliseconds(double ms)

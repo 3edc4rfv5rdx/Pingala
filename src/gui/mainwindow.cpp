@@ -336,10 +336,27 @@ bool MainWindow::haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const
     });
 }
 
-QAction *MainWindow::addMaintenance(QMenu &menu, const QSet<int> &nodes)
+MainWindow::NodeMarks MainWindow::addMarks(QMenu &menu, const QSet<int> &nodes)
 {
-    return menu.addAction(haveFlag(nodes, &MapNode::maintenance) ? tr("End maintenance")
-                                                                : tr("Start maintenance"));
+    NodeMarks marks;
+    marks.maintenance = menu.addAction(haveFlag(nodes, &MapNode::maintenance)
+                                           ? tr("End maintenance")
+                                           : tr("Start maintenance"));
+    marks.roundTheClock = menu.addAction(tr("Always"));
+    marks.roundTheClock->setCheckable(true);
+    marks.roundTheClock->setChecked(haveFlag(nodes, &MapNode::roundTheClock));
+    return marks;
+}
+
+void MainWindow::applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes)
+{
+    if (!chosen)
+        return;
+    if (chosen == marks.maintenance)
+        m_editor->setFlag(nodes, &MapNode::maintenance,
+                          !haveFlag(nodes, &MapNode::maintenance));
+    else if (chosen == marks.roundTheClock)
+        m_editor->setFlag(nodes, &MapNode::roundTheClock, chosen->isChecked());
 }
 
 void MainWindow::showLockedMenu(const QPointF &position)
@@ -348,19 +365,17 @@ void MainWindow::showLockedMenu(const QPointF &position)
     setTextPixels(&menu, EDIT_TEXT_PIXELS);
     m_editor->selectForMenu(position, 1 / m_view->currentScale());
     const QSet<int> nodes = m_editor->selection().nodes;
-    const QAction *maintenance = nullptr;
+    NodeMarks marks;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
-        maintenance = addMaintenance(menu, nodes);
+        marks = addMarks(menu, nodes);
         menu.addSeparator();
     }
     menu.addActions({m_lockAction, m_fitAction});
     const QAction *chosen = menu.exec(QCursor::pos());
     m_editor->endMenu(false); // nothing stays selected
-    if (chosen && chosen == maintenance)
-        m_editor->setFlag(nodes, &MapNode::maintenance,
-                          !haveFlag(nodes, &MapNode::maintenance));
+    applyMark(marks, chosen, nodes);
 }
 
 void MainWindow::showMenu(const QPointF &position)
@@ -378,8 +393,7 @@ void MainWindow::showMenu(const QPointF &position)
 
     QAction *edit = nullptr;
     QAction *link = nullptr;
-    QAction *maintenance = nullptr;
-    QAction *roundTheClock = nullptr;
+    NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
     QAction *addNode = nullptr;
@@ -390,12 +404,8 @@ void MainWindow::showMenu(const QPointF &position)
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
     }
-    if (!selection.nodes.isEmpty()) {
-        maintenance = addMaintenance(menu, selection.nodes);
-        roundTheClock = menu.addAction(tr("Round the clock"));
-        roundTheClock->setCheckable(true);
-        roundTheClock->setChecked(haveFlag(selection.nodes, &MapNode::roundTheClock));
-    }
+    if (!selection.nodes.isEmpty())
+        marks = addMarks(menu, selection.nodes);
     // A link is copied only together with its nodes.
     if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
         duplicate = menu.addAction(tr("Duplicate"));
@@ -419,11 +429,6 @@ void MainWindow::showMenu(const QPointF &position)
         editProperties();
     } else if (chosen && chosen == link) {
         m_editor->startLink();
-    } else if (chosen && chosen == maintenance) {
-        m_editor->setFlag(selection.nodes, &MapNode::maintenance,
-                          !haveFlag(selection.nodes, &MapNode::maintenance));
-    } else if (chosen && chosen == roundTheClock) {
-        m_editor->setFlag(selection.nodes, &MapNode::roundTheClock, roundTheClock->isChecked());
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
@@ -437,6 +442,7 @@ void MainWindow::showMenu(const QPointF &position)
         if (!editProperties())
             m_editor->undo();
     }
+    applyMark(marks, chosen, selection.nodes);
     m_editor->endMenu(chosen != nullptr);
 }
 

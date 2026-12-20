@@ -57,7 +57,7 @@ private:
 
     // Asks for a name and makes an empty map.
     void createMap();
-    // Nothing of a locked map can be changed but the maintenance of nodes.
+    // Nothing of a locked map can be changed but the marks of nodes.
     void lockMap(bool locked);
     // Buttons over the map.
     void createOverlays();
@@ -100,8 +100,15 @@ private:
     void showMenu(const QPointF &position);
     // That of a locked map.
     void showLockedMenu(const QPointF &position);
-    // The item that begins or ends the maintenance of these nodes.
-    QAction *addMaintenance(QMenu &menu, const QSet<int> &nodes);
+    // The items of a menu that mark nodes, on a locked map too.
+    struct NodeMarks
+    {
+        const QAction *maintenance = nullptr;
+        QAction *roundTheClock = nullptr;
+    };
+    NodeMarks addMarks(QMenu &menu, const QSet<int> &nodes);
+    // Does nothing when another item was chosen, or none.
+    void applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes);
     // All of these nodes have it.
     bool haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const;
     // The map of the editor as the monitor is to know it now.

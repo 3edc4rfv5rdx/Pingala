@@ -31,7 +31,7 @@ public:
     const NetworkMap &shownMap() const { return m_shown; }
     const QUndoStack &undoStack() const { return m_undoStack; }
 
-    // A locked map is not to be changed, but for the maintenance of its nodes:
+    // A locked map is not to be changed, but for the marks of its nodes:
     // the view gives the editor no presses, the window offers no changes, and
     // nothing is selected outside a menu.
     bool isLocked() const { return m_locked; }

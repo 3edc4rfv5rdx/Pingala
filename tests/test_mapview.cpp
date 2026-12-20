@@ -754,6 +754,41 @@ private slots:
         QVERIFY(fullScreenAction(window)->isChecked());
     }
 
+    void lockedMenuMarksNodes()
+    {
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        NetworkMap map = sampleMap();
+        for (MapNode &node : map.nodes)
+            node.host.clear(); // nothing is pinged here
+        QString error;
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        MainWindow window;
+        window.openMap(path);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor && editor->isLocked());
+        for (bool marked : {true, false}) {
+            QTimer::singleShot(300, [] {
+                QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+                if (!menu)
+                    return;
+                const QList<QAction *> actions = menu->actions();
+                for (QAction *action : actions) {
+                    if (action->text() == QStringLiteral("Always"))
+                        menu->setActiveAction(action);
+                }
+                QTest::keyClick(menu, Qt::Key_Return);
+                menu->close(); // not chosen: the test must not stop here
+            });
+            QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                              view->mapFromScene(QPointF(400, 0)));
+            QTRY_COMPARE(editor->map().nodes.at(1).roundTheClock, marked);
+            QVERIFY(!editor->map().nodes.at(0).roundTheClock);
+        }
+    }
+
     void menuEditsMap()
     {
         const QString path =
