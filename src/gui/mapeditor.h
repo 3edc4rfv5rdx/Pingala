@@ -115,6 +115,8 @@ private:
     // Starts the drag of the handle at the position, if there is one and no
     // middle of a node or a text is nearer.
     bool pressOnHandle(const QPointF &position);
+    // A new link follows the pointer with no button down.
+    bool isDrawingNewLink() const { return m_drag == Drag::Link && m_movedLink < 0; }
     // The single area selected, or -1.
     int resizableArea() const;
     // Which sides of the area's frame the position is on: two at a corner.

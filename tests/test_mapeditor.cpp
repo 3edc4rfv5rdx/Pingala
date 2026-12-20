@@ -334,6 +334,13 @@ private slots:
         drag(editor, QPointF(752, 0), QPointF(0, 0));
         drag(editor, QPointF(752, 0), QPointF(800, 10));
         QCOMPARE(editor.undoStack().count(), 1);
+        // The release was lost: the next press starts afresh.
+        editor.press(QPointF(752, 0), 1.0, Qt::NoModifier);
+        editor.move(QPointF(500, 0));
+        click(editor, QPointF(400, 0));
+        QCOMPARE(editor.undoStack().count(), 1);
+        QCOMPARE(editor.selection().nodes, QSet<int>{2});
+        click(editor, QPointF(250, 0));
         // The other end.
         drag(editor, QPointF(48, 0), QPointF(400, 0));
         QCOMPARE(editor.map().links.at(0).from, 2);

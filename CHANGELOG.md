@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A drag of the end of a link whose release was lost is given up by the next press
 - E: A handle no longer takes a press meant for a node or a label beside it, and the label of a link stays clear of its ends
 - E: A press on the map that closes the menu no longer loses what it has taken
 - N: An end of a selected link can be dragged to another node

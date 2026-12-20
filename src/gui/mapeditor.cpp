@@ -438,7 +438,7 @@ void MapEditor::press(const QPointF &position, double unitsPerPixel,
 {
     // The press that closes a menu comes here before the menu is done with.
     endMenu(false);
-    if (m_drag == Drag::Link) {
+    if (isDrawingNewLink()) {
         m_pointer = position; // the new link ends here when the button goes up
         return;
     }
@@ -606,7 +606,8 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
                             Qt::KeyboardModifiers modifiers)
 {
     press(position, unitsPerPixel, modifiers);
-    m_propertiesOnRelease = m_drag != Drag::None && m_drag != Drag::Band;
+    m_propertiesOnRelease =
+        m_drag != Drag::None && m_drag != Drag::Band && !isDrawingNewLink();
 }
 
 void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
