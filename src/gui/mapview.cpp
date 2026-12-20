@@ -50,7 +50,6 @@ MapView::MapView(QWidget *parent)
     connect(m_lockButton, &QPushButton::clicked, this, &MapView::lockWanted);
     // What is under it can still be clicked.
     m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
-    placeTitle();
 
     setScene(m_scene);
     setRenderHint(QPainter::Antialiasing);
@@ -75,11 +74,18 @@ void MapView::setTitle(const QString &title)
 {
     m_title->setText(title);
     m_title->adjustSize();
+    placeTitle();
+}
+
+void MapView::setTitlePlace(const QPoint &place)
+{
+    m_titlePlace = place;
+    placeTitle();
 }
 
 void MapView::placeTitle()
 {
-    m_title->move(QPoint(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT) + m_shift);
+    m_title->move(m_titlePlace + m_shift - QPoint(0, m_title->height() / 2));
 }
 
 void MapView::setLockText(const QString &text)

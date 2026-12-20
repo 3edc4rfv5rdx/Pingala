@@ -23,9 +23,9 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
-#include <QMenuBar>
 #include <QMessageBox>
 #include <QPalette>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
 #include <QTimer>
@@ -44,6 +44,10 @@ const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 // Of the menu and the properties: the map is edited on a TV.
 const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
+const char MENU_SIGN[] = "\u2630"; // three lines
+const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
+// Between the button and the name of the map.
+const int MENU_BUTTON_GAP = 8;
 const int BANNER_MARGIN = 10;
 const int STATS_INTERVAL_MS = 1000;
 
@@ -96,6 +100,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
+    , m_menuButton(new QPushButton(m_pages))
 {
     QPalette bannerPalette = m_banner->palette();
     bannerPalette.setColor(QPalette::Window, color::BANNER);
@@ -113,10 +118,14 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_pages, 1);
     setCentralWidget(content);
     createMenus();
+    createMenuButton();
 
     connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
-    connect(m_pictureShift, &PictureShift::shifted, m_view, &MapView::setShift);
+    connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
+        m_view->setShift(shift);
+        m_menuButton->move(MENU_BUTTON_PLACE + shift);
+    });
     QTimer *statsTimer = new QTimer(this);
     connect(statsTimer, &QTimer::timeout, this, &MainWindow::showStats);
     statsTimer->start(STATS_INTERVAL_MS);
@@ -134,7 +143,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::createEditMenu()
 {
-    m_editMenu = menuBar()->addMenu(QString());
+    m_editMenu = new QMenu(this);
     const auto add = [&](const QKeySequence &keys, auto step) {
         QAction *action = m_editMenu->addAction(QString());
         action->setShortcut(keys);
@@ -328,34 +337,57 @@ void MainWindow::showMenu(const QPointF &position)
 
 void MainWindow::createMenus()
 {
-    m_mapMenu = menuBar()->addMenu(QString());
-    m_mapListMenu = m_mapMenu->addMenu(QString());
-    connect(m_mapMenu, &QMenu::aboutToShow, this, &MainWindow::listMaps);
-    m_openAction = m_mapMenu->addAction(QString(), this, &MainWindow::browseForMap);
+    m_mainMenu = new QMenu(this);
+    m_mapListMenu = m_mainMenu->addMenu(QString());
+    connect(m_mainMenu, &QMenu::aboutToShow, this, &MainWindow::listMaps);
+    m_openAction = m_mainMenu->addAction(QString(), this, &MainWindow::browseForMap);
     m_openAction->setShortcut(QKeySequence(QKeySequence::Open));
-    m_newAction = m_mapMenu->addAction(QString(), this, &MainWindow::createMap);
+    m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
-    m_mapMenu->addSeparator();
-    m_propertiesAction = m_mapMenu->addAction(QString(), this, [this] {
+    m_mainMenu->addSeparator();
+    m_propertiesAction = m_mainMenu->addAction(QString(), this, [this] {
         m_editor->clearSelection(); // of the map, not of a part of it
         editProperties();
     });
-    m_fitAction = m_mapMenu->addAction(QString(), m_view, &MapView::fitMap);
+    m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
-    m_mapMenu->addSeparator();
-    m_settingsAction = m_mapMenu->addAction(QString(), this, &MainWindow::editSettings);
-    m_mapMenu->addSeparator();
-    m_quitAction = m_mapMenu->addAction(QString(), this, &QWidget::close);
+    m_mainMenu->addSeparator();
+    m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
+    m_mainMenu->addSeparator();
+    m_quitAction = m_mainMenu->addAction(QString(), this, &QWidget::close);
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
     createEditMenu();
+    m_mainMenu->insertMenu(m_propertiesAction, m_editMenu);
+    m_mainMenu->insertSeparator(m_propertiesAction);
 
+    for (QMenu *menu : {m_mainMenu, m_mapListMenu, m_editMenu})
+        setTextPixels(menu, EDIT_TEXT_PIXELS);
+    // The keys of a menu work only in a window the menu belongs to.
+    addAction(m_mainMenu->menuAction());
     retranslate();
+}
+
+void MainWindow::createMenuButton()
+{
+    m_menuButton->setText(QString::fromUtf8(MENU_SIGN));
+    setTextPixels(m_menuButton, EDIT_TEXT_PIXELS);
+    m_menuButton->setFlat(true);
+    // The keys stay with the map.
+    m_menuButton->setFocusPolicy(Qt::NoFocus);
+    // The sign says enough with no arrow beside it.
+    m_menuButton->setStyleSheet(
+        QStringLiteral("QPushButton::menu-indicator { image: none; width: 0px; }"));
+    m_menuButton->setMenu(m_mainMenu);
+    const int side = m_menuButton->sizeHint().height();
+    m_menuButton->setFixedSize(side, side);
+    m_menuButton->move(MENU_BUTTON_PLACE);
+    m_menuButton->raise();
+    m_view->setTitlePlace(MENU_BUTTON_PLACE + QPoint(side + MENU_BUTTON_GAP, side / 2));
 }
 
 void MainWindow::retranslate()
 {
-    m_mapMenu->setTitle(tr("&Map"));
     m_mapListMenu->setTitle(tr("&Choose"));
     m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));

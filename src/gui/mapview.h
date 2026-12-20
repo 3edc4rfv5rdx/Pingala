@@ -38,6 +38,8 @@ public:
     void setMap(const NetworkMap &map);
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
+    // The middle of the left edge of the title.
+    void setTitlePlace(const QPoint &place);
     // Of the button that locks the map, in the right top corner.
     void setLockText(const QString &text);
     void showLockButton(bool shown);
@@ -72,13 +74,14 @@ private:
     // The cursor of what the mouse does now.
     void showCursor();
     bool isEditable() const;
-    // Puts the title to its corner, with the shift.
+    // Puts the title to its place, with the shift.
     void placeTitle();
     void placeLockButton();
     void scrollBy(const QPoint &pixels);
 
     MapScene *m_scene;
     QLabel *m_title;
+    QPoint m_titlePlace;
     QPushButton *m_lockButton;
     MapEditor *m_editor = nullptr;
     // The map is being dragged.

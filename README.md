@@ -2,7 +2,7 @@
 
 A network map that stays on the screen: routers, switches and the links between them. Linux first, Windows to follow; C++17 and Qt 6.
 
-The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are made in the program (Map, New): take off Lock map in the menu of the right button, then drag the nodes and click with the right button for what else can be done; a drag with it moves the map itself. Every change is saved at once; the map as it was opened stays beside it in a `.bak` file. They are plain JSON, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
+The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are made in the program (New in the main menu, behind the button left of the name of the map): take off Lock map in the menu of the right button, then drag the nodes and click with the right button for what else can be done; a drag with it moves the map itself. Every change is saved at once; the map as it was opened stays beside it in a `.bak` file. They are plain JSON, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
 
 ## Build
 
@@ -21,7 +21,7 @@ Once on every Linux computer NetMon runs on; the program says so itself when it 
 echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-netmon-ping.conf && sudo sysctl --system
 ```
 
-How often nodes are asked, and when they count as down, is set in the window of settings (Map, Settings).
+How often nodes are asked, and when they count as down, is set in the window of settings (Settings in the main menu).
 
 ## Run
 

@@ -9,6 +9,7 @@
 class QAction;
 class QLabel;
 class QMenu;
+class QPushButton;
 class QStackedWidget;
 
 namespace netmon {
@@ -36,6 +37,7 @@ protected:
 
 private:
     void createMenus();
+    void createMenuButton();
     void createEditMenu();
     // Sets every text of the window in the current language.
     void retranslate();
@@ -101,7 +103,9 @@ private:
     QAction *m_deleteAction = nullptr;
     QAction *m_largerAction = nullptr;
     QAction *m_smallerAction = nullptr;
-    QMenu *m_mapMenu = nullptr;
+    // Opens the main menu; left of the name of the map, over all pages.
+    QPushButton *m_menuButton;
+    QMenu *m_mainMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;

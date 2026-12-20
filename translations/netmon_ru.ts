@@ -74,10 +74,6 @@
 <context>
     <name>netmon::MainWindow</name>
     <message>
-        <source>&amp;Map</source>
-        <translation>&amp;Карта</translation>
-    </message>
-    <message>
         <source>&amp;Fit</source>
         <translation>&amp;Вписать</translation>
     </message>

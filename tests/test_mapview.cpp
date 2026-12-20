@@ -401,6 +401,37 @@ private slots:
         QVERIFY(QFile::remove(backup));
     }
 
+    void menuIsBehindOneButton()
+    {
+        MainWindow window;
+        window.openMap(QStringLiteral("/nowhere.json"));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        QPushButton *button = nullptr;
+        const QList<QPushButton *> buttons = window.findChildren<QPushButton *>();
+        for (QPushButton *each : buttons) {
+            if (each->menu())
+                button = each;
+        }
+        // Also where there is no map: one is to be chosen or made.
+        QVERIFY(button && button->isVisible());
+        QWidget *pages = button->parentWidget();
+        QCOMPARE(pages->childAt(button->geometry().center()), button);
+
+        // The keys work while the menu is closed, those of its submenus too.
+        QAction *lock = nullptr;
+        const QList<QAction *> actions = window.findChildren<QAction *>();
+        for (QAction *action : actions) {
+            if (action->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_L))
+                lock = action;
+        }
+        QVERIFY(lock);
+        QSignalSpy toggled(lock, &QAction::toggled);
+        lock->setEnabled(true);
+        QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier);
+        QCOMPARE(toggled.count(), 1);
+    }
+
     void menuEditsMap()
     {
         const QString path =
