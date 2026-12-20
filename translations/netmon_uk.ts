@@ -170,8 +170,8 @@
         <translation>Повторити</translation>
     </message>
     <message>
-        <source>Copy</source>
-        <translation>Копіювати</translation>
+        <source>Duplicate</source>
+        <translation>Дублювати</translation>
     </message>
     <message>
         <source>Delete</source>

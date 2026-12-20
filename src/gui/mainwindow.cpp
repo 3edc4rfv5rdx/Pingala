@@ -320,7 +320,7 @@ void MainWindow::retranslate()
     m_toolActions.value(MapEditor::Tool::Area)->setText(tr("Area"));
     m_undoAction->setText(tr("Undo"));
     m_redoAction->setText(tr("Redo"));
-    m_copyAction->setText(tr("Copy"));
+    m_copyAction->setText(tr("Duplicate"));
     m_deleteAction->setText(tr("Delete"));
     m_largerAction->setText(tr("Larger"));
     m_smallerAction->setText(tr("Smaller"));
