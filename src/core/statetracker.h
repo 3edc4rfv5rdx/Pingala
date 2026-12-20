@@ -31,8 +31,9 @@ struct MonitorConfig
     // still starting, after the switch before them.
     int graceMs = 30000;
 
-    // The same with the limits a node has of its own in their place.
-    MonitorConfig with(const NodeLimits &limits) const;
+    // What holds for a node of the map with these limits of its own: those
+    // come first, then the map's, then these.
+    MonitorConfig forNode(const NetworkMap &map, const NodeLimits &limits) const;
 };
 
 // The last requests of a node are judged together; this many of them.
@@ -151,6 +152,8 @@ private:
     bool isAliveSince(const Node &node, qint64 since) const;
 
     MonitorConfig m_config;
+    // Of a node of this map with no limits of its own.
+    MonitorConfig m_mapConfig;
     QHash<int, Node> m_nodes;
     QSet<int> m_changed;
     bool m_online = true;

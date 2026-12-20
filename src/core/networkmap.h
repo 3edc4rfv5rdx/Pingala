@@ -84,6 +84,9 @@ struct NetworkMap
     // The node this computer is connected to; NO_NODE only in an empty map.
     int root = NO_NODE;
     int itemPercent = USUAL_ITEM_PERCENT;
+    // The pause between two requests to one node, for the nodes that have
+    // none of their own; COMMON_LIMIT: that of the settings.
+    int intervalMs = COMMON_LIMIT;
     QList<MapNode> nodes;
     QList<MapLink> links;
     QList<MapArea> areas;

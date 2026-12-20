@@ -59,6 +59,8 @@ private:
     // Draws the map of the editor with the states known now.
     void drawEditedMap();
     void enableEditActions();
+    // Of what is selected, or of the map when nothing is. Started by it, the
+    // editing ends again when nothing has been changed.
     void editProperties();
     // What can be done with what is at the position. A change chosen while
     // the map is not edited starts the editing.
@@ -98,6 +100,7 @@ private:
     QMenu *m_languageMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;
+    QAction *m_propertiesAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_systemLanguageAction = nullptr;

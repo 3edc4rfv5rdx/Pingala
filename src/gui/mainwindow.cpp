@@ -194,11 +194,15 @@ void MainWindow::enableEditActions()
 
 void MainWindow::editProperties()
 {
-    if (!m_editing || m_editor->selection().count() != 1)
+    if (m_editor->selection().count() > 1)
         return;
+    const bool wasEditing = m_editing;
+    startEditing();
     PropertiesDialog dialog(m_editor, m_monitor->config(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     dialog.exec();
+    if (!wasEditing && m_editor->undoStack().isClean())
+        finishEditing();
 }
 
 void MainWindow::showMenu(const QPointF &position)
@@ -247,7 +251,7 @@ void MainWindow::showMenu(const QPointF &position)
             menu.addActions({m_undoAction, m_redoAction, m_saveAction});
             menu.addSeparator();
         }
-        menu.addActions({m_editAction, m_fitAction});
+        menu.addActions({m_editAction, m_propertiesAction, m_fitAction});
     }
 
     const QAction *chosen = menu.exec(QCursor::pos());
@@ -259,14 +263,12 @@ void MainWindow::showMenu(const QPointF &position)
     }
 
     // The change is a step of the editing, to be undone or saved like others.
-    const bool wasEditing = m_editing;
-    startEditing();
     if (chosen == edit) {
         editProperties();
-        // Cancelled: back to where it was.
-        if (!wasEditing && m_editor->undoStack().isClean())
-            finishEditing();
-    } else if (chosen == link) {
+        return;
+    }
+    startEditing();
+    if (chosen == link) {
         m_editor->startLink();
     } else if (chosen == root) {
         m_editor->makeSelectedRoot();
@@ -293,6 +295,10 @@ void MainWindow::createMenus()
     m_saveAction = m_mapMenu->addAction(QString(), this, [this] { saveMap(); });
     m_saveAction->setShortcut(QKeySequence(QKeySequence::Save));
     m_mapMenu->addSeparator();
+    m_propertiesAction = m_mapMenu->addAction(QString(), this, [this] {
+        m_editor->clearSelection(); // of the map, not of a part of it
+        editProperties();
+    });
     m_fitAction = m_mapMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
     m_mapMenu->addSeparator();
@@ -332,6 +338,7 @@ void MainWindow::retranslate()
     m_newAction->setText(tr("&New"));
     m_editMenu->setTitle(tr("&Edit"));
     m_editAction->setText(tr("Edit map"));
+    m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));
     m_settingsMenu->setTitle(tr("&Settings"));
@@ -508,6 +515,7 @@ void MainWindow::openMap(const QString &path)
     if (map.nodes.isEmpty()) {
         showMessage(withPlace(path, tr("the map is empty")));
         m_editAction->setEnabled(true);
+        m_propertiesAction->setEnabled(true);
         return;
     }
     m_view->setMap(map);
@@ -516,6 +524,7 @@ void MainWindow::openMap(const QString &path)
     m_pages->setCurrentWidget(m_view);
     m_fitAction->setEnabled(true);
     m_editAction->setEnabled(true);
+    m_propertiesAction->setEnabled(true);
 }
 
 void MainWindow::showCondition()
@@ -542,6 +551,7 @@ void MainWindow::showMessage(const QString &text)
     m_pages->setCurrentWidget(m_message);
     m_fitAction->setEnabled(false);
     m_editAction->setEnabled(false);
+    m_propertiesAction->setEnabled(false);
 }
 
 void MainWindow::changeEvent(QEvent *event)

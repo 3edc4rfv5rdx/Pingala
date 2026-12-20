@@ -197,6 +197,10 @@
         <source>Edit map</source>
         <translation>Редагувати карту</translation>
     </message>
+    <message>
+        <source>Map &amp;properties</source>
+        <translation>&amp;Властивості карти</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -375,6 +379,10 @@
     <message>
         <source>empty</source>
         <translation>порожньо</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Карта</translation>
     </message>
 </context>
 </TS>

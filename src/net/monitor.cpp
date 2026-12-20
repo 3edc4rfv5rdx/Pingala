@@ -76,7 +76,7 @@ void Monitor::takeTargets(const NetworkMap &map)
         const MapNode &node = map.nodes.at(i);
         if (node.host.isEmpty())
             continue;
-        const MonitorConfig config = m_config.with(node.limits);
+        const MonitorConfig config = m_config.forNode(map, node.limits);
         Target target;
         target.id = node.id;
         target.host = node.host;

@@ -285,6 +285,20 @@ private slots:
         QCOMPARE(tracker.stats(1, 10).maxRtt, 4.0);
     }
 
+    void nearestIntervalHolds()
+    {
+        const MonitorConfig config;
+        NetworkMap map;
+        NodeLimits limits;
+        QCOMPARE(config.forNode(map, limits).intervalMs, config.intervalMs);
+        map.intervalMs = 500;
+        QCOMPARE(config.forNode(map, limits).intervalMs, 500);
+        QCOMPARE(config.forNode(map, limits).timeoutMs, 500); // not beyond the next request
+        limits.intervalMs = 10000;
+        QCOMPARE(config.forNode(map, limits).intervalMs, 10000);
+        QCOMPARE(config.forNode(map, limits).timeoutMs, config.timeoutMs);
+    }
+
     void ownLimitsHold()
     {
         StateTracker tracker;

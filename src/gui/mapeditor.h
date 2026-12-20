@@ -54,6 +54,7 @@ public:
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);
+    void changeInterval(int intervalMs);
 
     // Drawings and texts of the whole map; 'steps' up or, when negative, down.
     void enlargeItems(int steps);
@@ -65,6 +66,7 @@ public:
 public slots:
     void undo() { m_undoStack.undo(); }
     void redo() { m_undoStack.redo(); }
+    void clearSelection() { select(MapSelection()); }
     void removeSelected();
     void copySelected();
     // Drops the drag; with none, the selection.

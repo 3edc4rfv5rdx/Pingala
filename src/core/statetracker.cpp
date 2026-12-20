@@ -17,13 +17,14 @@ NodeState stateOfNothingKnown(bool hasAddress)
 
 } // namespace
 
-MonitorConfig MonitorConfig::with(const NodeLimits &limits) const
+MonitorConfig MonitorConfig::forNode(const NetworkMap &map, const NodeLimits &limits) const
 {
     MonitorConfig result = *this;
     const auto take = [](int &value, int own) {
         if (own != COMMON_LIMIT)
             value = own;
     };
+    take(result.intervalMs, map.intervalMs);
     take(result.intervalMs, limits.intervalMs);
     take(result.downAfter, limits.downAfter);
     take(result.lossPercent, limits.lossPercent);
@@ -34,6 +35,7 @@ MonitorConfig MonitorConfig::with(const NodeLimits &limits) const
 
 StateTracker::StateTracker(const MonitorConfig &config)
     : m_config(config)
+    , m_mapConfig(config)
 {
 }
 
@@ -47,6 +49,7 @@ void StateTracker::setMap(const NetworkMap &map, qint64 now)
 
 void StateTracker::updateMap(const NetworkMap &map, qint64 now)
 {
+    m_mapConfig = m_config.forNode(map, NodeLimits());
     const QHash<int, Node> before = m_nodes;
     m_nodes.clear();
     const QHash<int, int> parents = nodeParents(map);
@@ -64,7 +67,7 @@ void StateTracker::updateMap(const NetworkMap &map, qint64 now)
             m_changed.insert(source.id);
         }
         node.parent = parents.value(source.id);
-        node.config = m_config.with(source.limits);
+        node.config = m_config.forNode(map, source.limits);
         // One asked seldom must have the time to miss as many answers anew.
         node.graceMs =
             std::max(node.config.graceMs, node.config.intervalMs * node.config.downAfter);
@@ -262,7 +265,7 @@ void StateTracker::evaluate(qint64 now)
         // One asked seldom may tell only of the time before the network was
         // lost.
         const bool current =
-            node.config.intervalMs <= m_config.intervalMs || node.lastSent >= lostAt;
+            node.config.intervalMs <= m_mapConfig.intervalMs || node.lastSent >= lostAt;
         sentAny = sentAny || (node.heard && node.noNetworkSince < 0 && current);
     }
     m_online = sentAny || !heardAny;

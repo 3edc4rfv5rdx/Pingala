@@ -198,6 +198,15 @@ void MapEditor::changeAreaTitle(int index, const QString &title)
     commit(after, m_selection);
 }
 
+void MapEditor::changeInterval(int intervalMs)
+{
+    if (intervalMs == m_map.intervalMs)
+        return;
+    NetworkMap after = m_map;
+    after.intervalMs = intervalMs;
+    commit(after, m_selection);
+}
+
 void MapEditor::enlargeItems(int steps)
 {
     NetworkMap after = m_map;
