@@ -656,7 +656,8 @@ void MainWindow::retranslate()
     m_acknowledgeAction->setText(tr("Acknowledge"));
     m_summaryButton->setText(tr("Close"));
     m_screensaverButton->setToolTip(tr("Screensaver"));
-    m_acknowledgeButton->setText(m_acknowledgeAction->text());
+    // Spaces make the button wider than its text.
+    m_acknowledgeButton->setText(QStringLiteral("  %1  ").arg(m_acknowledgeAction->text()));
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_fullScreenAction->setText(tr("F&ull screen"));
