@@ -46,6 +46,11 @@ QString StateText::maintenance()
     return tr("maintenance");
 }
 
+QString StateText::roundTheClock()
+{
+    return tr("round the clock");
+}
+
 QString StateText::milliseconds(double ms)
 {
     return tr("%1 ms").arg(number(ms));

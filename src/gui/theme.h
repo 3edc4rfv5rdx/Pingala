@@ -18,6 +18,9 @@ extern const QColor GRID;
 extern const QColor SELECTION;
 // The sign of a state that is not certain, unlike the orange of a poor one.
 extern const QColor QUESTION;
+// The names of the round-the-clock nodes; the drawing keeps the colour of
+// the state.
+extern const QColor ROUND_THE_CLOCK;
 // Behind a message that the monitoring itself does not work.
 extern const QColor BANNER;
 // What the background flashes with; dark, so that the map stays readable.

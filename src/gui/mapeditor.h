@@ -59,7 +59,7 @@ public:
     void startLink();
 
     // One step each; nothing happens when nothing would change.
-    void setMaintenance(const QSet<int> &nodes, bool on);
+    void setFlag(const QSet<int> &nodes, bool MapNode::*flag, bool on);
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);

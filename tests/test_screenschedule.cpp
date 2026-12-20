@@ -36,8 +36,10 @@ private slots:
         QCOMPARE(isMapTime(schedule, now), isMap);
         schedule.workDays.clear();
         QVERIFY(!isMapTime(schedule, now));
+        schedule = ScreenSchedule();
         schedule.screensaver = false;
         QVERIFY(isMapTime(schedule, now));
+        QCOMPARE(isWorkTime(schedule, now), isMap); // it is night all the same
     }
 };
 

@@ -20,7 +20,7 @@ const qint64 MS_PER_MINUTE = 60 * MS_PER_SECOND;
 ScreenKeeper::ScreenKeeper(const ScreenSchedule &schedule, QObject *parent)
     : QObject(parent)
     , m_schedule(schedule)
-    , m_wasMapTime(isMapTime(schedule, QDateTime::currentDateTime()))
+    , m_workTime(netmon::isWorkTime(schedule, QDateTime::currentDateTime()))
     , m_mouseAt(QCursor::pos())
 {
     m_idle.start();
@@ -33,26 +33,27 @@ ScreenKeeper::ScreenKeeper(const ScreenSchedule &schedule, QObject *parent)
 void ScreenKeeper::setSchedule(const ScreenSchedule &schedule)
 {
     m_schedule = schedule;
+    const QDateTime now = QDateTime::currentDateTime();
     // Work that begins because the settings say so is no morning.
-    if (isMapTime(m_schedule, QDateTime::currentDateTime())) {
-        m_wasMapTime = true;
+    if (netmon::isWorkTime(m_schedule, now))
+        m_workTime = true;
+    if (isMapTime(m_schedule, now))
         turn(false);
-    }
 }
 
 void ScreenKeeper::check(const QDateTime &now, qint64 idleMs)
 {
-    const bool mapTime = isMapTime(m_schedule, now);
-    const bool timeIsNew = mapTime != m_wasMapTime;
-    m_wasMapTime = mapTime;
+    const bool workTime = netmon::isWorkTime(m_schedule, now);
+    const bool timeIsNew = workTime != m_workTime;
+    m_workTime = workTime;
     // Once on, it stays until the user does something or work begins.
-    if (mapTime) {
-        if (timeIsNew || !m_startedByUser)
+    if (isMapTime(m_schedule, now)) {
+        if ((timeIsNew && workTime) || !m_startedByUser)
             turn(false);
     } else if (idleMs >= m_schedule.idleMinutes * MS_PER_MINUTE) {
         turn(true);
     }
-    if (timeIsNew && mapTime)
+    if (timeIsNew && workTime)
         emit workBegan();
     else if (timeIsNew)
         emit workEnded();

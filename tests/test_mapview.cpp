@@ -156,6 +156,23 @@ private slots:
         QVERIFY(pixelsOf(calm, color::TEXT) > 100);
     }
 
+    void roundTheClockNameHasItsColour()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].name = QStringLiteral("HHHH");
+        MapScene scene;
+        scene.setMap(map);
+        const QRectF all = scene.contentRect();
+        const auto inked = [&] {
+            return pixelsOf(picture(scene, QPointF(0, all.center().y()), 300),
+                            color::ROUND_THE_CLOCK);
+        };
+        QCOMPARE(inked(), 0);
+        map.nodes[0].roundTheClock = true;
+        scene.setMap(map);
+        QVERIFY(inked() > 0);
+    }
+
     void alarmFlashesUntilAcknowledged()
     {
         NetworkMap map = sampleMap();
@@ -356,6 +373,8 @@ private slots:
         QCOMPARE(AppSettings::screenSchedule().from, QTime(7, 30));
         ScreenSchedule schedule = dialog.schedule();
         QCOMPARE(schedule.workDays, ScreenSchedule().workDays);
+        QVERIFY(schedule.onlyRoundTheClock);
+        schedule.onlyRoundTheClock = false;
         schedule.workDays = {6, 7};
         AppSettings::setScreenSchedule(schedule);
         QCOMPARE(AppSettings::screenSchedule().from, QTime(18, 0));
@@ -363,6 +382,7 @@ private slots:
         QCOMPARE(AppSettings::screenSchedule().idleMinutes, 3);
         QCOMPARE(AppSettings::screenSchedule().workDays, (QSet<int>{6, 7}));
         QVERIFY(AppSettings::screenSchedule().screensaver);
+        QVERIFY(!AppSettings::screenSchedule().onlyRoundTheClock);
         AppSettings::setScreenSchedule(ScreenSchedule());
 
         // Not known: as the system.

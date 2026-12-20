@@ -87,6 +87,31 @@ private slots:
         QVERIFY(monitor.isOnline());
     }
 
+    void restingNodeIsNotAsked()
+    {
+        auto owned = std::make_unique<FakePinger>();
+        FakePinger *pinger = owned.get();
+        Monitor monitor(quickConfig(), std::move(owned));
+        NetworkMap map = localMap();
+        map.nodes[0].roundTheClock = true;
+        monitor.setMap(map);
+        QTRY_VERIFY(monitor.state(1) == NodeState::Up && monitor.state(2) == NodeState::Up);
+        monitor.updateMap(restingMap(map));
+        QVERIFY(monitor.state(1) == NodeState::Up);
+        QVERIFY(monitor.state(2) == NodeState::NotChecked);
+        pinger->asked.clear();
+        QTest::qWait(100);
+        QVERIFY(pinger->asked.contains(0x7f000001u));
+        QVERIFY(!pinger->asked.contains(0x7f000002u));
+        // Nobody is asked, and that is no loss of the network.
+        map.nodes[0].roundTheClock = false;
+        monitor.updateMap(restingMap(map));
+        QVERIFY(monitor.isOnline());
+        monitor.updateMap(map);
+        QVERIFY(monitor.state(2) == NodeState::Unknown);
+        QTRY_VERIFY(monitor.state(2) == NodeState::Up);
+    }
+
     void keepsStatesOfEditedMap()
     {
         auto owned = std::make_unique<FakePinger>();

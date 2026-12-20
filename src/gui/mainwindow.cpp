@@ -155,11 +155,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_alarms->setConfig(AppSettings::alarmConfig());
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
             &MainWindow::showScreensaver);
-    connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::sumUpNight);
-    connect(m_screenKeeper, &ScreenKeeper::workEnded, this, [this] {
-        m_summary->hide();
-        m_alarms->startRecord();
-    });
+    connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::beginWork);
+    connect(m_screenKeeper, &ScreenKeeper::workEnded, this, &MainWindow::endWork);
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
@@ -305,28 +302,36 @@ void MainWindow::editSettings()
     if (dialog.exec() != QDialog::Accepted)
         return;
     AppSettings::setMonitorConfig(dialog.config());
-    m_monitor->setConfig(dialog.config(), m_editor->map());
     AppSettings::setAlarmConfig(dialog.alarms());
     m_alarms->setConfig(dialog.alarms());
     AppSettings::setScreenSchedule(dialog.schedule());
     m_screenKeeper->setSchedule(dialog.schedule());
+    m_monitor->setConfig(dialog.config(), watchedMap());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();
     }
 }
 
-bool MainWindow::isMaintained(const QSet<int> &nodes) const
+NetworkMap MainWindow::watchedMap() const
+{
+    const bool rests =
+        !m_screenKeeper->isWorkTime() && m_screenKeeper->schedule().onlyRoundTheClock;
+    return rests ? restingMap(m_editor->map()) : m_editor->map();
+}
+
+bool MainWindow::haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const
 {
     const QList<MapNode> &all = m_editor->map().nodes;
-    return std::all_of(all.cbegin(), all.cend(), [&nodes](const MapNode &node) {
-        return node.maintenance || !nodes.contains(node.id);
+    return std::all_of(all.cbegin(), all.cend(), [&nodes, flag](const MapNode &node) {
+        return node.*flag || !nodes.contains(node.id);
     });
 }
 
 QAction *MainWindow::addMaintenance(QMenu &menu, const QSet<int> &nodes)
 {
-    return menu.addAction(isMaintained(nodes) ? tr("End maintenance") : tr("Start maintenance"));
+    return menu.addAction(haveFlag(nodes, &MapNode::maintenance) ? tr("End maintenance")
+                                                                : tr("Start maintenance"));
 }
 
 void MainWindow::showLockedMenu(const QPointF &position)
@@ -346,7 +351,8 @@ void MainWindow::showLockedMenu(const QPointF &position)
     const QAction *chosen = menu.exec(QCursor::pos());
     m_editor->endMenu(false); // nothing stays selected
     if (chosen && chosen == maintenance)
-        m_editor->setMaintenance(nodes, !isMaintained(nodes));
+        m_editor->setFlag(nodes, &MapNode::maintenance,
+                          !haveFlag(nodes, &MapNode::maintenance));
 }
 
 void MainWindow::showMenu(const QPointF &position)
@@ -365,6 +371,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *edit = nullptr;
     QAction *link = nullptr;
     QAction *maintenance = nullptr;
+    QAction *roundTheClock = nullptr;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
     QAction *addNode = nullptr;
@@ -375,8 +382,12 @@ void MainWindow::showMenu(const QPointF &position)
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
     }
-    if (!selection.nodes.isEmpty())
+    if (!selection.nodes.isEmpty()) {
         maintenance = addMaintenance(menu, selection.nodes);
+        roundTheClock = menu.addAction(tr("Round the clock"));
+        roundTheClock->setCheckable(true);
+        roundTheClock->setChecked(haveFlag(selection.nodes, &MapNode::roundTheClock));
+    }
     // A link is copied only together with its nodes.
     if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
         duplicate = menu.addAction(tr("Duplicate"));
@@ -401,7 +412,10 @@ void MainWindow::showMenu(const QPointF &position)
     } else if (chosen && chosen == link) {
         m_editor->startLink();
     } else if (chosen && chosen == maintenance) {
-        m_editor->setMaintenance(selection.nodes, !isMaintained(selection.nodes));
+        m_editor->setFlag(selection.nodes, &MapNode::maintenance,
+                          !haveFlag(selection.nodes, &MapNode::maintenance));
+    } else if (chosen && chosen == roundTheClock) {
+        m_editor->setFlag(selection.nodes, &MapNode::roundTheClock, roundTheClock->isChecked());
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
@@ -517,7 +531,8 @@ QHash<int, NodeState> MainWindow::nodeStates() const
 void MainWindow::reviewAlarms()
 {
     const QHash<int, NodeState> states = nodeStates();
-    m_alarms->update(m_editor->map(), states, m_monitor->isOnline());
+    // What rests gives no alarm, and nothing is to be known of it.
+    m_alarms->update(watchedMap(), states, m_monitor->isOnline());
     m_status->setCounts(countStates(m_editor->map(), states));
 }
 
@@ -535,6 +550,19 @@ void MainWindow::showScreensaver(bool on)
     m_screens->setCurrentIndex(on ? m_screens->indexOf(m_screensaver) : 0);
     if (!on)
         m_view->setFocus(); // lost when the map was hidden
+}
+
+void MainWindow::beginWork()
+{
+    m_monitor->updateMap(watchedMap());
+    sumUpNight();
+}
+
+void MainWindow::endWork()
+{
+    m_summary->hide();
+    m_monitor->updateMap(watchedMap());
+    m_alarms->startRecord();
 }
 
 void MainWindow::sumUpNight()
@@ -685,7 +713,7 @@ bool MainWindow::leaveMap()
 
 void MainWindow::takeEditedMap()
 {
-    m_monitor->updateMap(m_editor->map());
+    m_monitor->updateMap(watchedMap());
     reviewAlarms(); // maintenance changes no state
     drawEditedMap();
     saveMap();
@@ -693,13 +721,18 @@ void MainWindow::takeEditedMap()
 
 void MainWindow::drawEditedMap()
 {
+    m_view->mapScene()->updateMap(m_editor->shownMap());
+    showStates();
+    showTitle();
+    showStats();
+}
+
+void MainWindow::showStates()
+{
     MapScene *scene = m_view->mapScene();
-    scene->updateMap(m_editor->shownMap());
     const QList<int> ids = scene->nodeIds();
     for (int id : ids)
         scene->setNodeState(id, m_monitor->state(id));
-    showTitle();
-    showStats();
 }
 
 void MainWindow::showTitle()
@@ -738,8 +771,9 @@ void MainWindow::openMap(const QString &path)
     m_editor->open(map);
     m_alarms->reset();
     m_summary->hide();
-    m_monitor->setMap(map);
+    m_monitor->setMap(watchedMap());
     m_view->setMap(map);
+    showStates(); // what rests is not merely unknown
     m_status->setCounts(countStates(map, nodeStates()));
     showTitle();
     showStats();

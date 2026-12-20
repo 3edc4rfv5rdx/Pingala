@@ -233,6 +233,10 @@
         <source>Screensaver</source>
         <translation>Заставка</translation>
     </message>
+    <message>
+        <source>Round the clock</source>
+        <translation>Цілодобово</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -317,6 +321,10 @@
     <message>
         <source>maintenance</source>
         <translation>на обслуговуванні</translation>
+    </message>
+    <message>
+        <source>round the clock</source>
+        <translation>цілодобово</translation>
     </message>
 </context>
 <context>
@@ -494,6 +502,10 @@
     <message>
         <source>the end is not after the start</source>
         <translation>кінець не пізніше за початок</translation>
+    </message>
+    <message>
+        <source>Ping only round-the-clock nodes after hours</source>
+        <translation>У неробочий час пінгувати лише цілодобові</translation>
     </message>
 </context>
 <context>

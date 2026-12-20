@@ -59,6 +59,7 @@ private:
     NodeState m_state;
     bool m_addressShown = false;
     bool m_maintenance;
+    bool m_roundTheClock;
     bool m_dim = false;
 };
 

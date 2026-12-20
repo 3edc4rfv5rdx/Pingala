@@ -66,13 +66,14 @@ QRectF textSize(const QString &text, const QFont &font)
 
 // One line of text on a patch of the background, so that a line crossing it
 // does not spoil it.
-void drawText(QPainter *painter, const QRectF &rect, const QString &text, const QFont &font)
+void drawText(QPainter *painter, const QRectF &rect, const QString &text, const QFont &font,
+              const QColor &ink = color::TEXT)
 {
     if (text.isEmpty())
         return;
     painter->fillRect(rect, color::BACKGROUND);
     painter->setFont(font);
-    painter->setPen(color::TEXT);
+    painter->setPen(ink);
     painter->drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, text);
 }
 
@@ -229,6 +230,7 @@ NodeItem::NodeItem(const MapNode &node)
     , m_note(node.note)
     , m_state(initialState(node))
     , m_maintenance(node.maintenance)
+    , m_roundTheClock(node.roundTheClock)
 {
     setPos(node.position);
 
@@ -292,6 +294,8 @@ void NodeItem::setStats(const NodeStats &stats)
                  + StateText::duration(stats.stateAgeMs));
     if (m_maintenance)
         lines.append(StateText::maintenance());
+    if (m_roundTheClock)
+        lines.append(StateText::roundTheClock());
     if (stats.averageRtt >= 0)
         lines.append(StateText::times(stats.minRtt, stats.averageRtt, stats.maxRtt));
     if (stats.lastRtt >= 0 || stats.lossPercent > 0)
@@ -319,7 +323,8 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_maintenance)
         drawSign(painter, maintenanceSign(), color::TEXT);
 
-    drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
+    drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true),
+             m_roundTheClock ? color::ROUND_THE_CLOCK : color::TEXT);
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
     // With no address shown the time of answer takes its place. Its patch is

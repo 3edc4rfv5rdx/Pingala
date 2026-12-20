@@ -64,6 +64,8 @@ struct MapNode
     NodeLimits limits;
     // It is being worked on: asked as always, but its failure is no alarm.
     bool maintenance = false;
+    // Asked out of work hours too, when the others rest.
+    bool roundTheClock = false;
 };
 
 // Where a text stands along a line, in percent of the way it can go.
@@ -119,7 +121,8 @@ inline bool operator==(const MapNode &a, const MapNode &b)
 {
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
-           && a.limits == b.limits && a.maintenance == b.maintenance;
+           && a.limits == b.limits && a.maintenance == b.maintenance
+           && a.roundTheClock == b.roundTheClock;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)
@@ -138,6 +141,11 @@ inline bool operator==(const MapLink &a, const MapLink &b)
 // itself has NO_NODE. In a part of the map not linked to the root, the part's
 // first node takes the root's place.
 QHash<int, int> nodeParents(const NetworkMap &map);
+
+// The map to watch while only the round-the-clock nodes are asked: the rest
+// have no address in it, but for those on the way to a round-the-clock one,
+// without which it could not be told what fell.
+NetworkMap restingMap(const NetworkMap &map);
 
 // Reading and writing of a map file. On failure these return false and put a
 // message for the user into 'error'; reading leaves 'map' as it was then.

@@ -66,7 +66,9 @@ private:
     void reviewAlarms();
     void showAlarms();
     void showScreensaver(bool on);
-    // Work begins: gives the alarms again, and says what went wrong since the
+    void beginWork();
+    void endWork();
+    // Gives the alarms again, and says what went wrong since the
     // end of the day before.
     void sumUpNight();
     // The action says what it will do.
@@ -97,8 +99,12 @@ private:
     void showLockedMenu(const QPointF &position);
     // The item that begins or ends the maintenance of these nodes.
     QAction *addMaintenance(QMenu &menu, const QSet<int> &nodes);
-    // They are all under maintenance.
-    bool isMaintained(const QSet<int> &nodes) const;
+    // All of these nodes have it.
+    bool haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const;
+    // The map of the editor as the monitor is to know it now.
+    NetworkMap watchedMap() const;
+    // Gives every node drawn the state known now.
+    void showStates();
 
     // That the map is not saved, why nothing is asked, or that there is no
     // network.

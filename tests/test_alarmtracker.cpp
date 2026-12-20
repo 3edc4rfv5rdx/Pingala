@@ -150,6 +150,23 @@ private slots:
         COMPARE_EVENT(alarms.update(map, ALL_WELL, true), Rise);
     }
 
+    void restingNodeIsSilent()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].roundTheClock = true;
+        AlarmTracker alarms;
+        COMPARE_EVENT(alarms.update(map, with(3, NodeState::Down), true), Fall);
+        // Not a rise: nothing is known of it.
+        const States resting = {{1, NodeState::Up},
+                                {2, NodeState::NotChecked},
+                                {3, NodeState::NotChecked},
+                                {4, NodeState::NotChecked}};
+        COMPARE_EVENT(alarms.update(restingMap(map), resting, true), None);
+        COMPARE_EVENT(alarms.pending(), None);
+        COMPARE_EVENT(alarms.update(map, with(3, NodeState::Unknown), true), None);
+        COMPARE_EVENT(alarms.update(map, with(3, NodeState::Down), true), Fall);
+    }
+
     void recordsNight()
     {
         const NetworkMap map = sampleMap();

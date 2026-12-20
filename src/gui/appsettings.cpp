@@ -32,6 +32,7 @@ const char KEY_WORK_DAYS[] = "screen/workDays";
 const char KEY_WORK_FROM[] = "screen/workFrom";
 const char KEY_WORK_TO[] = "screen/workTo";
 const char KEY_IDLE[] = "screen/idleMinutes";
+const char KEY_ONLY_ROUND_THE_CLOCK[] = "offHours/onlyRoundTheClock";
 const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 
@@ -230,6 +231,8 @@ ScreenSchedule AppSettings::screenSchedule()
         writeTime(KEY_WORK_TO, schedule.to);
     }
     schedule.idleMinutes = readNumber(KEY_IDLE, schedule.idleMinutes, IDLE_MINUTES_RANGE);
+    schedule.onlyRoundTheClock =
+        readFlag(KEY_ONLY_ROUND_THE_CLOCK, schedule.onlyRoundTheClock);
     return schedule;
 }
 
@@ -240,6 +243,7 @@ void AppSettings::setScreenSchedule(const ScreenSchedule &schedule)
     writeTime(KEY_WORK_FROM, schedule.from);
     writeTime(KEY_WORK_TO, schedule.to);
     writeValue(KEY_IDLE, schedule.idleMinutes);
+    writeValue(KEY_ONLY_ROUND_THE_CLOCK, schedule.onlyRoundTheClock);
 }
 
 QByteArray AppSettings::windowGeometry()

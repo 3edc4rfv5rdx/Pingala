@@ -192,12 +192,12 @@ void MapEditor::changeNode(const MapNode &node, bool isRoot)
         commit(after, m_selection);
 }
 
-void MapEditor::setMaintenance(const QSet<int> &nodes, bool on)
+void MapEditor::setFlag(const QSet<int> &nodes, bool MapNode::*flag, bool on)
 {
     NetworkMap after = m_map;
     for (MapNode &node : after.nodes) {
         if (nodes.contains(node.id))
-            node.maintenance = on;
+            node.*flag = on;
     }
     if (!(after.nodes == m_map.nodes))
         commit(after, m_selection);

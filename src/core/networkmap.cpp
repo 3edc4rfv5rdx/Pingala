@@ -2,6 +2,7 @@
 
 #include "jsonio.h"
 
+#include <QSet>
 #include <QStringList>
 
 #include <climits>
@@ -29,6 +30,7 @@ const char KEY_DOWN_AFTER[] = "downAfter";
 const char KEY_LOSS[] = "lossPercent";
 const char KEY_SLOW[] = "slowMs";
 const char KEY_MAINTENANCE[] = "maintenance";
+const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -128,6 +130,24 @@ QHash<int, int> nodeParents(const NetworkMap &map)
     return parents;
 }
 
+NetworkMap restingMap(const NetworkMap &map)
+{
+    const QHash<int, int> parents = nodeParents(map);
+    QSet<int> asked;
+    for (const MapNode &node : map.nodes) {
+        if (!node.roundTheClock)
+            continue;
+        for (int id = node.id; id != NO_NODE && !asked.contains(id); id = parents.value(id))
+            asked.insert(id);
+    }
+    NetworkMap resting = map;
+    for (MapNode &node : resting.nodes) {
+        if (!asked.contains(node.id))
+            node.host.clear();
+    }
+    return resting;
+}
+
 bool MapFile::read(const QString &path, NetworkMap &map, QString &error)
 {
     QJsonObject root;
@@ -168,6 +188,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putLimit(object, KEY_SLOW, node.limits.slowMs);
         if (node.maintenance)
             object.insert(QLatin1String(KEY_MAINTENANCE), true);
+        if (node.roundTheClock)
+            object.insert(QLatin1String(KEY_ROUND_THE_CLOCK), true);
         nodes.append(object);
     }
     QJsonArray links;
@@ -242,6 +264,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.lossPercent = readLimit(object, KEY_LOSS, where, LOSS_PERCENT_RANGE);
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
+        node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
         groups.insert(node.id, node.id);
         result.nodes.append(node);
     }

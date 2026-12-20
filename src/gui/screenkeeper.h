@@ -23,6 +23,8 @@ public:
     void setSchedule(const ScreenSchedule &schedule);
 
     bool isScreensaverOn() const { return m_on; }
+    // As last told by workBegan() and workEnded().
+    bool isWorkTime() const { return m_workTime; }
     // At any hour, and with the screensaver off in the settings too; until the
     // user does something or work begins.
     void startScreensaver();
@@ -33,7 +35,8 @@ public:
 
 signals:
     void screensaverChanged(bool on);
-    // The hours of the map have begun or ended by the clock.
+    // The hours of work have begun or ended by the clock, with the screensaver
+    // off in the settings too.
     void workBegan();
     void workEnded();
 
@@ -50,7 +53,7 @@ private:
     bool m_on = false;
     // It was started by the user: the hours of the map do not end it.
     bool m_startedByUser = false;
-    bool m_wasMapTime;
+    bool m_workTime;
     bool m_waking = false;
     // Since the last action of the user; the start of the program is one.
     QElapsedTimer m_idle;

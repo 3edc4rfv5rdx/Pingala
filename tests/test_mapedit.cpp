@@ -81,6 +81,36 @@ private slots:
         QCOMPARE(map.nodes.at(0).position, QPointF(MAX_COORDINATE - 100, 40));
     }
 
+    void restingMapKeepsWayToRoundTheClock()
+    {
+        // 1 - 2 - 3, and 4 beside 3 behind 2.
+        NetworkMap map;
+        map.root = 1;
+        for (int id = 1; id <= 4; ++id) {
+            MapNode node;
+            node.id = id;
+            node.host = QString::number(id);
+            map.nodes.append(node);
+        }
+        map.links = {MapLink{1, 2, QString()}, MapLink{2, 3, QString()},
+                     MapLink{2, 4, QString()}};
+        const auto asked = [&map] {
+            QSet<int> ids;
+            for (const MapNode &node : restingMap(map).nodes) {
+                if (!node.host.isEmpty())
+                    ids.insert(node.id);
+            }
+            return ids;
+        };
+        QVERIFY(asked().isEmpty());
+        map.nodes[2].roundTheClock = true;
+        QCOMPARE(asked(), (QSet<int>{1, 2, 3}));
+        map.nodes[0].roundTheClock = true;
+        map.nodes[2].roundTheClock = false;
+        QCOMPARE(asked(), QSet<int>{1});
+        QCOMPARE(map.nodes.at(3).host, QStringLiteral("4"));
+    }
+
     void copiesWithLinksBetween()
     {
         NetworkMap map = sampleMap();

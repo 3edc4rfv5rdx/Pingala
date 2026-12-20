@@ -182,6 +182,8 @@ private slots:
         map.nodes[1].limits.lossPercent = 0;
         QVERIFY(!map.nodes.at(1).maintenance);
         map.nodes[1].maintenance = true;
+        QVERIFY(!map.nodes.at(1).roundTheClock);
+        map.nodes[1].roundTheClock = true;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
         NetworkMap again;
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));

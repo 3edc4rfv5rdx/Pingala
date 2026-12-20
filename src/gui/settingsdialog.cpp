@@ -83,6 +83,10 @@ void SettingsDialog::addSchedule()
 
     m_idle = addNumber(tr("Screensaver after, min"), m_schedule.idleMinutes,
                        ScreenSchedule().idleMinutes);
+
+    m_onlyRoundTheClock = new QCheckBox(tr("Ping only round-the-clock nodes after hours"));
+    m_onlyRoundTheClock->setChecked(m_schedule.onlyRoundTheClock);
+    addRow(QString(), m_onlyRoundTheClock);
 }
 
 QString SettingsDialog::language() const
@@ -123,6 +127,7 @@ void SettingsDialog::accept()
         return;
     }
     schedule.screensaver = m_screensaver->isChecked();
+    schedule.onlyRoundTheClock = m_onlyRoundTheClock->isChecked();
     schedule.workDays.clear();
     for (int i = 0; i < m_workDays.size(); ++i) {
         if (m_workDays.at(i)->isChecked())
