@@ -6,6 +6,8 @@
 #include <QSettings>
 #include <QVariant>
 
+#include <cmath>
+
 namespace netmon {
 
 namespace {
@@ -16,12 +18,12 @@ const char MAPS_FOLDER[] = "maps";
 
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
-const char KEY_INTERVAL[] = "ping/intervalMs";
-const char KEY_TIMEOUT[] = "ping/timeoutMs";
+const char KEY_INTERVAL[] = "ping/intervalSeconds";
+const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
 const char KEY_DOWN_AFTER[] = "ping/downAfter";
 const char KEY_UP_AFTER[] = "ping/upAfter";
 const char KEY_LOSS[] = "ping/lossPercent";
-const char KEY_SLOW[] = "ping/slowMs";
+const char KEY_SLOW[] = "ping/slowSeconds";
 const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_FLASH[] = "alarm/flash";
@@ -78,6 +80,27 @@ int readNumber(const char *key, int usual, const Range &range)
     bool ok = false;
     const int number = value.toInt(&ok);
     return ok ? qBound(range.least, number, range.most) : usual;
+}
+
+void writeSeconds(const char *key, int ms)
+{
+    writeValue(key, ms / double(MS_PER_SECOND));
+}
+
+// The same for a time that is in seconds in the file, "0.5" too; 'usualMs',
+// the range and the result are in milliseconds.
+int readSeconds(const char *key, int usualMs, const Range &rangeMs)
+{
+    const QVariant value = readValue(key);
+    if (!value.isValid())
+        writeSeconds(key, usualMs);
+    // "0,5" typed into the file is read as a list of two.
+    const QString text = value.toStringList().join(QLatin1Char('.'));
+    bool ok = false;
+    const double ms = text.toDouble(&ok) * MS_PER_SECOND;
+    if (!ok || std::isnan(ms))
+        return usualMs;
+    return qRound(qBound(double(rangeMs.least), ms, double(rangeMs.most)));
 }
 
 bool readFlag(const char *key, bool usual)
@@ -161,15 +184,15 @@ MonitorConfig AppSettings::monitorConfig()
 {
     MonitorConfig config;
     config.intervalMs =
-        readNumber(KEY_INTERVAL, config.intervalMs, INTERVAL_MS_RANGE);
+        readSeconds(KEY_INTERVAL, config.intervalMs, INTERVAL_MS_RANGE);
     // An answer is not waited for longer than until the next request.
     config.timeoutMs = qMin(
-        readNumber(KEY_TIMEOUT, config.timeoutMs, TIMEOUT_MS_RANGE),
+        readSeconds(KEY_TIMEOUT, config.timeoutMs, TIMEOUT_MS_RANGE),
         config.intervalMs);
     config.downAfter = readNumber(KEY_DOWN_AFTER, config.downAfter, DOWN_AFTER_RANGE);
     config.upAfter = readNumber(KEY_UP_AFTER, config.upAfter, UP_AFTER_RANGE);
     config.lossPercent = readNumber(KEY_LOSS, config.lossPercent, LOSS_PERCENT_RANGE);
-    config.slowMs = readNumber(KEY_SLOW, config.slowMs, SLOW_MS_RANGE);
+    config.slowMs = readSeconds(KEY_SLOW, config.slowMs, SLOW_MS_RANGE);
     config.recoverMs = MS_PER_SECOND
                        * readNumber(KEY_RECOVER, config.recoverMs / MS_PER_SECOND, SECONDS_RANGE);
     config.graceMs = MS_PER_SECOND
@@ -179,12 +202,12 @@ MonitorConfig AppSettings::monitorConfig()
 
 void AppSettings::setMonitorConfig(const MonitorConfig &config)
 {
-    writeValue(KEY_INTERVAL, config.intervalMs);
-    writeValue(KEY_TIMEOUT, config.timeoutMs);
+    writeSeconds(KEY_INTERVAL, config.intervalMs);
+    writeSeconds(KEY_TIMEOUT, config.timeoutMs);
     writeValue(KEY_DOWN_AFTER, config.downAfter);
     writeValue(KEY_UP_AFTER, config.upAfter);
     writeValue(KEY_LOSS, config.lossPercent);
-    writeValue(KEY_SLOW, config.slowMs);
+    writeSeconds(KEY_SLOW, config.slowMs);
     writeValue(KEY_RECOVER, config.recoverMs / MS_PER_SECOND);
     writeValue(KEY_GRACE, config.graceMs / MS_PER_SECOND);
 }

@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: All times in the settings and in their file are in seconds
 - F: Nodes are asked every 10 seconds unless the settings say otherwise
 - F: A map has no interval and no properties of its own any more
 - F: The names of the Always nodes are of a deeper sea green, not close to white

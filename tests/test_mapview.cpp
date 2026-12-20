@@ -321,8 +321,25 @@ private slots:
         AppSettings::monitorConfig();
         QFile file(QDir(AppSettings::dataFolder()).filePath(QStringLiteral("settings.ini")));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        QVERIFY(file.readAll().contains("intervalMs=10000"));
+        const QByteArray text = file.readAll();
+        QVERIFY(text.contains("intervalSeconds=10\n"));
+        QVERIFY(text.contains("slowSeconds=0.1\n"));
         QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
+    }
+
+    void readsSecondsFromFile()
+    {
+        const QString path =
+            QDir(AppSettings::dataFolder()).filePath(QStringLiteral("settings.ini"));
+        QVERIFY(QDir().mkpath(AppSettings::dataFolder()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[ping]\nintervalSeconds=2.5\ntimeoutSeconds=0,5\nslowSeconds=fast\n");
+        file.close();
+        const MonitorConfig config = AppSettings::monitorConfig();
+        QCOMPARE(config.intervalMs, 2500);
+        QCOMPARE(config.timeoutMs, 500);
+        QCOMPARE(config.slowMs, MonitorConfig().slowMs);
     }
 
     void changesSettings()
