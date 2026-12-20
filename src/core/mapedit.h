@@ -40,6 +40,10 @@ bool canLink(const NetworkMap &map, int from, int to);
 // root goes, the first node left takes its place.
 void removeParts(NetworkMap &map, const MapSelection &parts);
 
+// The selection with all that stands inside its areas: nodes by their middles,
+// other areas when they are inside as a whole.
+MapSelection withContents(const NetworkMap &map, const MapSelection &selection);
+
 // Moves the selected nodes and areas together, not beyond the limits of the
 // coordinates.
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);

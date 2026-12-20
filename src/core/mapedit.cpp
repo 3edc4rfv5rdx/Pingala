@@ -102,6 +102,23 @@ void removeParts(NetworkMap &map, const MapSelection &parts)
         map.root = map.nodes.isEmpty() ? NO_NODE : map.nodes.first().id;
 }
 
+MapSelection withContents(const NetworkMap &map, const MapSelection &selection)
+{
+    MapSelection all = selection;
+    for (int index : selection.areas) {
+        const QRectF rect = map.areas.at(index).rect;
+        for (const MapNode &node : map.nodes) {
+            if (rect.contains(node.position))
+                all.nodes.insert(node.id);
+        }
+        for (int i = 0; i < int(map.areas.size()); ++i) {
+            if (rect.contains(map.areas.at(i).rect))
+                all.areas.insert(i);
+        }
+    }
+    return all;
+}
+
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta)
 {
     // What the coordinates may still change by, in both directions.

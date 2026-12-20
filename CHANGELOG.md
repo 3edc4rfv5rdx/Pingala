@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: An area is dragged with the nodes inside it
 - F: The question mark stands a little up and to the right
 - F: The menu says Unlock or Lock in place of a check mark
 - F: More room between the menu button and the name of the map

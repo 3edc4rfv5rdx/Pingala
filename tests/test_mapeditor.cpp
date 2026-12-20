@@ -350,6 +350,34 @@ private slots:
         QVERIFY(editor.map().links == map.links);
     }
 
+    void areaGoesWithItsNodes()
+    {
+        NetworkMap map = sampleMap();
+        map.areas = {MapArea{QString(), QRectF(-200, -200, 400, 400)},
+                     MapArea{QString(), QRectF(-180, -180, 60, 60)}, // inside the first
+                     MapArea{QString(), QRectF(100, 100, 400, 400)}}; // crosses it
+        MapEditor editor;
+        editor.open(map);
+        click(editor, QPointF(-200, -60)); // the left side
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        drag(editor, QPointF(-100, 150), QPointF(-60, 210));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(-160, -140, 400, 400));
+        QCOMPARE(editor.map().nodes.at(0).position, QPointF(40, 60));
+        QCOMPARE(editor.map().areas.at(1).rect, QRectF(-140, -120, 60, 60));
+        // What is outside stays, the link only gets longer.
+        QCOMPARE(editor.map().areas.at(2).rect, QRectF(100, 100, 400, 400));
+        QCOMPARE(editor.map().nodes.at(1).position, QPointF(400, 0));
+        QCOMPARE(editor.map().links.size(), 1);
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        // Resized, it moves nothing; and all of the drag is one step.
+        drag(editor, QPointF(-160, 60), QPointF(-200, 60));
+        QCOMPARE(editor.map().nodes.at(0).position, QPointF(40, 60));
+        editor.undo();
+        editor.undo();
+        QVERIFY(editor.map().nodes == map.nodes);
+        QVERIFY(editor.map().areas == map.areas);
+    }
+
     void handlesComeFirst()
     {
         // A node covers the middle of the upper side, a link goes through the

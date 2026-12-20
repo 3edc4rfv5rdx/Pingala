@@ -532,7 +532,9 @@ void MapEditor::move(const QPointF &position)
     m_moved = true;
     if (m_drag == Drag::Move) {
         m_shown = m_map;
-        moveParts(m_shown, m_selection, onGrid(m_anchor + position - m_pressed) - m_anchor);
+        // An area goes with what stands in it.
+        moveParts(m_shown, withContents(m_map, m_selection),
+                  onGrid(m_anchor + position - m_pressed) - m_anchor);
         emit dragged();
     } else if (m_drag == Drag::Resize) {
         m_shown = m_map;
