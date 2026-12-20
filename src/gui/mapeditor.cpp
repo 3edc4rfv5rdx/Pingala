@@ -155,10 +155,13 @@ bool MapEditor::cancelDrag()
     return true;
 }
 
-void MapEditor::cancel()
+bool MapEditor::cancel()
 {
-    if (!cancelDrag())
-        select(MapSelection());
+    if (cancelDrag())
+        return true;
+    const bool wasSelected = !m_selection.isEmpty();
+    select(MapSelection());
+    return wasSelected;
 }
 
 void MapEditor::removeSelected()

@@ -233,10 +233,10 @@ void MapView::mouseMoveEvent(QMouseEvent *event)
 
 void MapView::keyPressEvent(QKeyEvent *event)
 {
-    if (m_editor && event->key() == Qt::Key_Escape)
-        m_editor->cancel();
-    else
+    if (event->key() != Qt::Key_Escape)
         QGraphicsView::keyPressEvent(event);
+    else if (!m_editor || !m_editor->cancel())
+        event->ignore(); // the window may have a use for it
 }
 
 void MapView::drawBackground(QPainter *painter, const QRectF &rect)

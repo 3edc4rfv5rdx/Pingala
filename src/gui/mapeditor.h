@@ -78,8 +78,8 @@ public slots:
     void clearSelection() { select(MapSelection()); }
     void removeSelected();
     void copySelected();
-    // Drops the drag; with none, the selection.
-    void cancel();
+    // Drops the drag; with none, the selection. False when there was neither.
+    bool cancel();
 
 signals:
     // A step was made, undone or redone: map() has changed.

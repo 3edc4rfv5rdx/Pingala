@@ -27,6 +27,7 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QInputDialog>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -853,6 +854,15 @@ void MainWindow::changeEvent(QEvent *event)
     // A message is said again in the new language; a map stays as it is.
     if (m_pages->currentWidget() == m_message)
         openMap(m_path);
+}
+
+void MainWindow::keyPressEvent(QKeyEvent *event)
+{
+    // Comes here when the map had nothing to cancel.
+    if (event->key() == Qt::Key_Escape && isFullScreen())
+        setWindowState(windowState() & ~Qt::WindowFullScreen);
+    else
+        QMainWindow::keyPressEvent(event);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

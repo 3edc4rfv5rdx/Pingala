@@ -754,6 +754,38 @@ private slots:
         QVERIFY(fullScreenAction(window)->isChecked());
     }
 
+    void escapeLeavesFullScreen()
+    {
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        NetworkMap map = sampleMap();
+        for (MapNode &node : map.nodes)
+            node.host.clear(); // nothing is pinged here
+        QString error;
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        MainWindow window;
+        window.openMap(path);
+        window.showFullScreen();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+        // First it lets go what is selected.
+        QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier);
+        QVERIFY(!editor->isLocked());
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QVERIFY(!editor->selection().isEmpty());
+        QTest::keyClick(view, Qt::Key_Escape);
+        QVERIFY(editor->selection().isEmpty());
+        QVERIFY(window.isFullScreen());
+        QTest::keyClick(view, Qt::Key_Escape);
+        QVERIFY(!window.isFullScreen());
+        // No harm out of it.
+        QTest::keyClick(view, Qt::Key_Escape);
+        QVERIFY(window.isVisible() && !window.isFullScreen());
+    }
+
     void lockedMenuMarksNodes()
     {
         QTemporaryDir folder;
