@@ -44,6 +44,8 @@ private:
     // Brings the numbers on the map up to date.
     void showStats();
 
+    // The name of the map, over it.
+    QLabel *m_title;
     QStackedWidget *m_pages;
     MapView *m_view;
     QLabel *m_message;

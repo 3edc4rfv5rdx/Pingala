@@ -34,6 +34,8 @@ const int MESSAGE_MARGIN = 40;
 const char MAP_FILE_FILTER[] = "*.json";
 const int MESSAGE_TEXT_PIXELS = 20;
 const int BANNER_MARGIN = 10;
+const int TITLE_TEXT_PIXELS = 24;
+const int TITLE_MARGIN = 6;
 const int STATS_INTERVAL_MS = 1000;
 
 // The maps in the maps folder, by name.
@@ -53,6 +55,14 @@ QString mapName(const QString &path)
     return QFileInfo(path).completeBaseName();
 }
 
+void setTextPixels(QWidget *widget, int pixels, bool bold = false)
+{
+    QFont font = widget->font();
+    font.setPixelSize(pixels);
+    font.setBold(bold);
+    widget->setFont(font);
+}
+
 // A label for large messages; their text may hold paths and words out of the
 // user's files, and commands to copy.
 QLabel *messageLabel(int margin)
@@ -63,9 +73,7 @@ QLabel *messageLabel(int margin)
     label->setWordWrap(true);
     label->setTextFormat(Qt::PlainText);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    QFont font = label->font();
-    font.setPixelSize(MESSAGE_TEXT_PIXELS);
-    label->setFont(font);
+    setTextPixels(label, MESSAGE_TEXT_PIXELS);
     return label;
 }
 
@@ -73,6 +81,7 @@ QLabel *messageLabel(int margin)
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
+    , m_title(new QLabel)
     , m_pages(new QStackedWidget(this))
     , m_view(new MapView)
     , m_message(messageLabel(MESSAGE_MARGIN))
@@ -85,12 +94,17 @@ MainWindow::MainWindow(QWidget *parent)
     m_banner->setAutoFillBackground(true);
     m_banner->hide();
 
+    m_title->setTextFormat(Qt::PlainText);
+    m_title->setMargin(TITLE_MARGIN);
+    setTextPixels(m_title, TITLE_TEXT_PIXELS, true);
+
     m_pages->addWidget(m_view);
     m_pages->addWidget(m_message);
     QWidget *content = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(content);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    layout->addWidget(m_title);
     layout->addWidget(m_banner);
     layout->addWidget(m_pages, 1);
     setCentralWidget(content);
@@ -199,6 +213,8 @@ void MainWindow::openMap(const QString &path)
 {
     m_path = path;
     const bool isFile = QFileInfo(path).isFile();
+    m_title->setText(isFile ? mapName(path) : QString());
+    m_title->setVisible(isFile);
     setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - NetMon") : QStringLiteral("NetMon"));
     if (!isFile) {
         showMessage(withPlace(path, tr("no map")));
