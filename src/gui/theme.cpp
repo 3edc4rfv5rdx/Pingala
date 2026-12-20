@@ -8,6 +8,7 @@ const QColor TEXT(255, 255, 255);
 const QColor AREA(70, 110, 230);
 const QColor GRID(60, 74, 102);
 const QColor SELECTION(255, 90, 230);
+const QColor QUESTION(255, 235, 0);
 const QColor BANNER(120, 40, 170);
 } // namespace color
 

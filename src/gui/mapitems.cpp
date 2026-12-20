@@ -6,7 +6,9 @@
 
 #include <QFontMetricsF>
 #include <QPainter>
+#include <QPen>
 #include <QStringList>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +24,6 @@ const int HOST_SIZE = 15;
 const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
 const int TITLE_SIZE = 20;
-const int QUESTION_SIZE = 30;
 
 // The gap between the drawing and the text under it, around a text with a
 // background, and between a frame and its title.
@@ -34,13 +35,10 @@ const double AREA_CORNER = 10.0;
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
 
-// On the circle of a node that is likely down the drawing gives way to the
-// question mark above it.
-const double SMALL_ICON_SCALE = 0.75;
-const double SMALL_ICON_SHIFT = 12.0;
-const QRectF DISC_QUESTION_RECT(-20, -DISC_RADIUS, 40, 30);
-// Beside the drawing of a node not known yet.
-const QRectF SIDE_QUESTION_RECT(ICON_RADIUS, -ICON_RADIUS - 6, 24, 36);
+// The question mark over a drawing, and its black edge, which keeps it apart
+// from the lines under it.
+const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
+const double QUESTION_EDGE = 3.0;
 
 QFont mapFont(int size, bool bold)
 {
@@ -70,6 +68,18 @@ void drawText(QPainter *painter, const QRectF &rect, const QString &text, const 
     painter->setFont(font);
     painter->setPen(color::TEXT);
     painter->drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, text);
+}
+
+// Of the same height in any font, its middle at (0, 0).
+QPainterPath questionSign()
+{
+    QPainterPath text;
+    text.addText(QPointF(0, 0), mapFont(qRound(QUESTION_HEIGHT), true), QStringLiteral("?"));
+    const QRectF bounds = text.boundingRect();
+    if (bounds.isEmpty())
+        return text;
+    const double scale = QUESTION_HEIGHT / bounds.height();
+    return QTransform::fromScale(scale, scale).map(text.translated(-bounds.center()));
 }
 
 QFont labelFont(double scale)
@@ -201,7 +211,7 @@ NodeItem::NodeItem(const MapNode &node)
     }
 
     const QRectF disc(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
-    m_bounds = (disc | SIDE_QUESTION_RECT | m_nameRect | m_hostRect | m_rttRect)
+    m_bounds = (disc | m_nameRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
 }
 
@@ -259,22 +269,16 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setBrush(style.color);
         painter->drawEllipse(QPointF(0, 0), DISC_RADIUS, DISC_RADIUS);
     }
-    if (style.questionMark) {
-        painter->setFont(mapFont(QUESTION_SIZE, true));
-        painter->setPen(drawing);
-        painter->drawText(style.disc ? DISC_QUESTION_RECT : SIDE_QUESTION_RECT, Qt::AlignCenter,
-                          QStringLiteral("?"));
-    }
-
-    painter->save();
-    if (style.disc && style.questionMark) {
-        painter->translate(0, SMALL_ICON_SHIFT);
-        painter->scale(SMALL_ICON_SCALE, SMALL_ICON_SCALE);
-    }
     painter->setPen(linePen(drawing, style.linePixels));
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(m_icon);
-    painter->restore();
+    if (style.questionMark) {
+        const QPainterPath sign = questionSign();
+        // Half of the line falls under the sign itself.
+        painter->strokePath(sign, QPen(Qt::black, 2 * QUESTION_EDGE, Qt::SolidLine, Qt::RoundCap,
+                                       Qt::RoundJoin));
+        painter->fillPath(sign, color::QUESTION);
+    }
 
     drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
     if (m_addressShown)

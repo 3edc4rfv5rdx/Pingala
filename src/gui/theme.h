@@ -16,6 +16,8 @@ extern const QColor AREA;
 // Of the editor: the lines of the grid, and what is selected.
 extern const QColor GRID;
 extern const QColor SELECTION;
+// The sign of a state that is not certain, unlike the orange of a poor one.
+extern const QColor QUESTION;
 // Behind a message that the monitoring itself does not work.
 extern const QColor BANNER;
 } // namespace color
@@ -36,6 +38,7 @@ struct StateStyle
     double linePixels = LINE_PIXELS;
     // The drawing is black on a filled circle of 'color'.
     bool disc = false;
+    // A large one over the drawing.
     bool questionMark = false;
 };
 StateStyle stateStyle(NodeState state);

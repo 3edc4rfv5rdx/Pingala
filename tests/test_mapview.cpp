@@ -113,8 +113,12 @@ private slots:
                 const QImage image = picture(scene, QPointF(0, 0), size);
                 const StateStyle style = stateStyle(state);
                 QVERIFY(pixelsOf(image, style.color) > 0);
-                // Black is not the background: it is only on a circle.
-                QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0, style.disc);
+                // Black is not the background: it is only on a circle and
+                // around a question mark.
+                QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0,
+                         style.disc || style.questionMark);
+                // A large one, not a few dots.
+                QCOMPARE(pixelsOf(image, color::QUESTION) > 200, style.questionMark);
             }
         }
     }
