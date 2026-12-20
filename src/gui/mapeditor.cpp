@@ -326,6 +326,11 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
                     points.append(QPointF(x, y));
             }
         }
+    } else if (m_selection.count() == 1 && !m_selection.links.isEmpty()) {
+        const QLineF line = lineOf(map, map.links.at(*m_selection.links.constBegin()));
+        const QLineF visible = visibleLink(line.p1(), line.p2(), map.itemScale());
+        if (!visible.isNull())
+            points = {visible.p1(), visible.p2()};
     }
     return points;
 }
@@ -339,6 +344,15 @@ bool MapEditor::pressOnHandle(const QPointF &position)
     if (std::none_of(points.cbegin(), points.cend(), isNear))
         return false;
     m_grabbed = m_selection;
+    if (!m_grabbed.links.isEmpty()) {
+        m_movedLink = *m_grabbed.links.constBegin();
+        const MapLink &link = m_map.links.at(m_movedLink);
+        const bool atFrom = QLineF(position, points.first()).length()
+                            < QLineF(position, points.last()).length();
+        m_linkFrom = atFrom ? link.to : link.from;
+        m_drag = Drag::Link;
+        return true;
+    }
     m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
     m_drag = Drag::Resize;
     return true;
@@ -360,6 +374,14 @@ Qt::Edges MapEditor::sidesAt(const QRectF &area, const QPointF &position) const
     if (std::min(top, bottom) <= reach)
         sides |= top < bottom ? Qt::TopEdge : Qt::BottomEdge;
     return sides;
+}
+
+bool MapEditor::mayLinkTo(int node) const
+{
+    NetworkMap map = m_map;
+    if (m_movedLink >= 0)
+        map.links.removeAt(m_movedLink);
+    return canLink(map, m_linkFrom, node);
 }
 
 void MapEditor::resizeArea(QRectF &area, const QPointF &shift) const
@@ -400,7 +422,7 @@ void MapEditor::press(const QPointF &position, double unitsPerPixel,
                       Qt::KeyboardModifiers modifiers)
 {
     if (m_drag == Drag::Link) {
-        m_pointer = position; // the link ends here when the button goes up
+        m_pointer = position; // the new link ends here when the button goes up
         return;
     }
     cancelDrag();
@@ -537,7 +559,16 @@ void MapEditor::release()
         break;
     case Drag::Link: {
         const int to = nodeAt(m_pointer);
-        if (canLink(m_map, m_linkFrom, to)) {
+        if (m_movedLink >= 0) {
+            NetworkMap after = m_map;
+            MapLink &link = after.links[m_movedLink];
+            (link.from == m_linkFrom ? link.to : link.from) = to;
+            if (m_moved) {
+                m_propertiesOnRelease = false; // dragged, not double-clicked
+                if (mayLinkTo(to) && !(link == m_map.links.at(m_movedLink)))
+                    commit(after, m_selection);
+            }
+        } else if (mayLinkTo(to)) {
             NetworkMap after = m_map;
             MapSelection selection;
             selection.links.insert(int(after.links.size()));
@@ -557,8 +588,7 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
                             Qt::KeyboardModifiers modifiers)
 {
     press(position, unitsPerPixel, modifiers);
-    m_propertiesOnRelease =
-        m_drag == Drag::Move || m_drag == Drag::Resize || m_drag == Drag::Label;
+    m_propertiesOnRelease = m_drag != Drag::None && m_drag != Drag::Band;
 }
 
 void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
@@ -619,6 +649,7 @@ void MapEditor::startLink()
     m_pressed = m_map.nodes.at(nodeIndex(m_map, m_linkFrom)).position;
     m_pointer = m_pressed;
     m_moved = false;
+    m_movedLink = -1;
     m_drag = Drag::Link;
     emit marksChanged();
 }
@@ -663,7 +694,7 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
         const int to = nodeAt(m_pointer);
         if (to != NO_NODE && to != m_linkFrom) {
             const NodeState sign =
-                canLink(m_map, m_linkFrom, to) ? NodeState::Up : NodeState::Down;
+                mayLinkTo(to) ? NodeState::Up : NodeState::Down;
             painter->setPen(linePen(stateStyle(sign).color, THICK_LINE_PIXELS));
         }
         painter->drawLine(m_map.nodes.at(nodeIndex(m_map, m_linkFrom)).position, m_pointer);

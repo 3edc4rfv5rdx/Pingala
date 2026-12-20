@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: An end of a selected link can be dragged to another node
 - N: The label of a link can be dragged along it, that of an area inside and around its frame
 - F: No handles for dragging while the menu is open, and what it was opened on does not stay selected when nothing is chosen
 - F: A locked map cannot be changed at all; a new map starts unlocked

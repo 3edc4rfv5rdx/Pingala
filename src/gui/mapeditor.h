@@ -117,6 +117,9 @@ private:
     int resizableArea() const;
     // Which sides of the area's frame the position is on: two at a corner.
     Qt::Edges sidesAt(const QRectF &area, const QPointF &position) const;
+    // Whether the link being drawn may end at the node. One that is moved to
+    // another node does not stand in its own way.
+    bool mayLinkTo(int node) const;
     void resizeArea(QRectF &area, const QPointF &shift) const;
 
     NetworkMap m_map;
@@ -141,7 +144,10 @@ private:
     // A click without a drag leaves only the part pressed on selected, or
     // nothing when there is none.
     bool m_narrow = false;
+    // The end of the link being drawn that stays.
     int m_linkFrom = NO_NODE;
+    // The link whose other end is being moved; -1 for a new link.
+    int m_movedLink = -1;
     // The properties are asked for when the button goes up: a dialog opened
     // before would take the release away.
     bool m_propertiesOnRelease = false;
