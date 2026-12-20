@@ -39,6 +39,8 @@ const double LINE_MARGIN = 16.0;
 // from the lines under it.
 const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
 const double QUESTION_EDGE = 3.0;
+// Up and to the right, to leave more of the drawing seen.
+const QPointF QUESTION_PLACE(8, -8);
 
 QFont mapFont(int size, bool bold)
 {
@@ -70,7 +72,7 @@ void drawText(QPainter *painter, const QRectF &rect, const QString &text, const 
     painter->drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, text);
 }
 
-// Of the same height in any font, its middle at (0, 0).
+// Of the same height in any font.
 QPainterPath questionSign()
 {
     QPainterPath text;
@@ -79,7 +81,9 @@ QPainterPath questionSign()
     if (bounds.isEmpty())
         return text;
     const double scale = QUESTION_HEIGHT / bounds.height();
-    return QTransform::fromScale(scale, scale).map(text.translated(-bounds.center()));
+    return QTransform::fromScale(scale, scale)
+        .map(text.translated(-bounds.center()))
+        .translated(QUESTION_PLACE);
 }
 
 QFont labelFont(double scale)
