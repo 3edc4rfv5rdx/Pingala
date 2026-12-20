@@ -91,7 +91,7 @@ signals:
 
 private:
     class Step;
-    enum class Drag { None, Move, Resize, Band, Link };
+    enum class Drag { None, Move, Resize, Band, Link, Label };
 
     void pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers);
     void commit(const NetworkMap &after, const MapSelection &selection);
@@ -102,6 +102,12 @@ private:
     // What is drawn at the position: one part or none.
     MapSelection partAt(const QPointF &position) const;
     int nodeAt(const QPointF &position) const;
+    // The link or the area whose text is at the position.
+    MapSelection labelAt(const QPointF &position) const;
+    // Where the text of this link or area is drawn.
+    QRectF labelRect(const MapSelection &part) const;
+    // Puts the text of the part pressed on with its corner there.
+    void moveLabel(NetworkMap &map, const QPointF &corner) const;
     MapSelection partsInBand() const;
     // Where the one part selected can be taken to change its shape.
     QList<QPointF> handles(const NetworkMap &map) const;

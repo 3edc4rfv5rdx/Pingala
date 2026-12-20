@@ -69,7 +69,98 @@ void drawText(QPainter *painter, const QRectF &rect, const QString &text, const 
     painter->drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, text);
 }
 
+QFont labelFont(double scale)
+{
+    return mapFont(qRound(LABEL_SIZE * scale), false);
+}
+
+QFont titleFont(double scale)
+{
+    return mapFont(qRound(TITLE_SIZE * scale), true);
+}
+
+// The title of an area along one axis: where it begins when it takes 'size'
+// between 'start' and 'end' of the frame, and the other way round.
+double titleStart(int place, double start, double end, double size)
+{
+    if (place == PLACE_BEFORE)
+        return start - TEXT_GAP - size;
+    if (place == PLACE_AFTER)
+        return end + TEXT_GAP;
+    const double room = end - start - size - 2 * TEXT_GAP;
+    return start + TEXT_GAP + room * place / PLACE_RANGE.most;
+}
+
+// 'share' is a part of the whole way, from 0 to 1.
+int placeOf(double share)
+{
+    return qBound(PLACE_RANGE.least, qRound(share * PLACE_RANGE.most), PLACE_RANGE.most);
+}
+
+int titlePlace(double wanted, double start, double end, double size)
+{
+    // Outside once its middle is.
+    const double middle = wanted + size / 2;
+    if (middle < start)
+        return PLACE_BEFORE;
+    if (middle > end)
+        return PLACE_AFTER;
+    const double room = end - start - size - 2 * TEXT_GAP;
+    // With no room inside it only stands at the beginning.
+    return room > 0 ? placeOf((wanted - start - TEXT_GAP) / room) : PLACE_RANGE.least;
+}
+
 } // namespace
+
+QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
+{
+    const double gap = LINK_GAP * scale;
+    const QLineF whole(from, to);
+    const double length = whole.length();
+    if (length <= 2 * gap)
+        return QLineF();
+    return QLineF(whole.pointAt(gap / length), whole.pointAt(1 - gap / length));
+}
+
+QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale)
+{
+    if (visible.isNull() || link.label.isEmpty())
+        return QRectF();
+    QRectF rect = textSize(link.label, labelFont(scale));
+    rect.moveCenter(visible.pointAt(double(link.labelPlace) / PLACE_RANGE.most));
+    return rect;
+}
+
+void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner)
+{
+    if (visible.isNull())
+        return;
+    QRectF rect = linkLabelRect(link, visible, scale);
+    rect.moveTopLeft(corner);
+    const QPointF along = visible.p2() - visible.p1();
+    link.labelPlace = placeOf(QPointF::dotProduct(rect.center() - visible.p1(), along)
+                              / QPointF::dotProduct(along, along));
+}
+
+QRectF areaTitleRect(const MapArea &area, double scale)
+{
+    if (area.title.isEmpty())
+        return QRectF();
+    QRectF rect = textSize(area.title, titleFont(scale));
+    rect.moveTo(titleStart(area.titleX, area.rect.left(), area.rect.right(), rect.width()),
+                titleStart(area.titleY, area.rect.top(), area.rect.bottom(), rect.height()));
+    return rect;
+}
+
+void placeAreaTitle(MapArea &area, double scale, const QPointF &corner)
+{
+    const QSizeF size = areaTitleRect(area, scale).size();
+    area.titleX = titlePlace(corner.x(), area.rect.left(), area.rect.right(), size.width());
+    area.titleY = titlePlace(corner.y(), area.rect.top(), area.rect.bottom(), size.height());
+    // Above or below the frame it does not go round the corner.
+    if (area.titleY == PLACE_BEFORE || area.titleY == PLACE_AFTER)
+        area.titleX = qBound(PLACE_RANGE.least, area.titleX, PLACE_RANGE.most);
+}
 
 NodeItem::NodeItem(const MapNode &node)
     : m_icon(nodeIcon(node.kind))
@@ -178,17 +269,13 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 
-LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label, double scale)
-    : m_label(label)
-    , m_labelFont(mapFont(qRound(LABEL_SIZE * scale), false))
+LinkItem::LinkItem(const QPointF &from, const QPointF &to, const MapLink &link, double scale)
+    : m_line(visibleLink(from, to, scale))
+    , m_label(link.label)
+    , m_labelFont(labelFont(scale))
 {
-    const double gap = LINK_GAP * scale;
-    const QLineF whole(from, to);
-    const double length = whole.length();
-    if (length > 2 * gap) {
-        m_line = QLineF(whole.pointAt(gap / length), whole.pointAt(1 - gap / length));
-        m_labelRect = textSize(m_label, m_labelFont);
-        m_labelRect.moveCenter(whole.center());
+    if (!m_line.isNull()) {
+        m_labelRect = linkLabelRect(link, m_line, scale);
         m_bounds = (QRectF(m_line.p1(), m_line.p2()).normalized()
                         .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
                    | m_labelRect;
@@ -218,11 +305,9 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 AreaItem::AreaItem(const MapArea &area, double scale)
     : m_frame(area.rect)
     , m_title(area.title)
-    , m_titleFont(mapFont(qRound(TITLE_SIZE * scale), true))
+    , m_titleFont(titleFont(scale))
+    , m_titleRect(areaTitleRect(area, scale))
 {
-    m_titleRect = textSize(m_title, m_titleFont);
-    // Standing on the upper edge of the frame, outside it.
-    m_titleRect.moveBottomLeft(m_frame.topLeft() - QPointF(0, TEXT_GAP));
     m_bounds = (m_frame | m_titleRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
 }

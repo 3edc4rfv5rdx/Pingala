@@ -36,6 +36,9 @@ const char KEY_FROM[] = "from";
 const char KEY_TO[] = "to";
 const char KEY_LABEL[] = "label";
 const char KEY_TITLE[] = "title";
+const char KEY_LABEL_PLACE[] = "labelPlace";
+const char KEY_TITLE_X[] = "titleX";
+const char KEY_TITLE_Y[] = "titleY";
 
 // Names of the kinds in the file, in the order of NodeKind.
 const QStringList &kindNames()
@@ -55,10 +58,16 @@ void putOptional(QJsonObject &object, const char *key, const QString &text)
         object.insert(QLatin1String(key), text);
 }
 
+// A number is not written when it is the usual one.
+void putUnusual(QJsonObject &object, const char *key, int value, int usual)
+{
+    if (value != usual)
+        object.insert(QLatin1String(key), value);
+}
+
 void putLimit(QJsonObject &object, const char *key, int limit)
 {
-    if (limit != COMMON_LIMIT)
-        object.insert(QLatin1String(key), limit);
+    putUnusual(object, key, limit, COMMON_LIMIT);
 }
 
 void putPosition(QJsonObject &object, const QPointF &position)
@@ -164,6 +173,7 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         object.insert(QLatin1String(KEY_FROM), link.from);
         object.insert(QLatin1String(KEY_TO), link.to);
         putOptional(object, KEY_LABEL, link.label);
+        putUnusual(object, KEY_LABEL_PLACE, link.labelPlace, MapLink().labelPlace);
         links.append(object);
     }
     QJsonArray areas;
@@ -173,14 +183,15 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putPosition(object, area.rect.topLeft());
         object.insert(QLatin1String(KEY_WIDTH), area.rect.width());
         object.insert(QLatin1String(KEY_HEIGHT), area.rect.height());
+        putUnusual(object, KEY_TITLE_X, area.titleX, MapArea().titleX);
+        putUnusual(object, KEY_TITLE_Y, area.titleY, MapArea().titleY);
         areas.append(object);
     }
 
     QJsonObject root = JsonFile::withHeader(FILE_TYPE_MAP, MAP_FORMAT);
     if (map.root != NO_NODE)
         root.insert(QLatin1String(KEY_ROOT), map.root);
-    if (map.itemPercent != USUAL_ITEM_PERCENT)
-        root.insert(QLatin1String(KEY_ITEM_PERCENT), map.itemPercent);
+    putUnusual(root, KEY_ITEM_PERCENT, map.itemPercent, USUAL_ITEM_PERCENT);
     putLimit(root, KEY_INTERVAL, map.intervalMs);
     root.insert(QLatin1String(KEY_NODES), nodes);
     root.insert(QLatin1String(KEY_LINKS), links);
@@ -239,6 +250,9 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         link.from = readNodeId(object, KEY_FROM, where);
         link.to = readNodeId(object, KEY_TO, where);
         link.label = reader.optionalString(object, KEY_LABEL, where);
+        link.labelPlace =
+            reader.optionalInteger(object, KEY_LABEL_PLACE, where, PLACE_RANGE.least,
+                                   PLACE_RANGE.most, link.labelPlace);
         if (reader.ok()) {
             const int fromGroup = groupOf(groups, link.from);
             const int toGroup = groupOf(groups, link.to);
@@ -260,6 +274,10 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         const double width = reader.number(object, KEY_WIDTH, where, 1, MAX_COORDINATE);
         const double height = reader.number(object, KEY_HEIGHT, where, 1, MAX_COORDINATE);
         area.rect = QRectF(corner, QSizeF(width, height));
+        area.titleX = reader.optionalInteger(object, KEY_TITLE_X, where, PLACE_BEFORE,
+                                             PLACE_AFTER, area.titleX);
+        area.titleY = reader.optionalInteger(object, KEY_TITLE_Y, where, PLACE_BEFORE,
+                                             PLACE_AFTER, area.titleY);
         result.areas.append(area);
     }
 

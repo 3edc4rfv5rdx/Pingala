@@ -57,7 +57,7 @@ void MapScene::setMap(const NetworkMap &map)
         if (!from || !to)
             continue;
         const int farEnd = parents.value(link.from) == link.to ? link.from : link.to;
-        LinkItem *item = new LinkItem(from->pos(), to->pos(), link.label, scale);
+        LinkItem *item = new LinkItem(from->pos(), to->pos(), link, scale);
         item->setState(m_nodes.value(farEnd)->state());
         item->setZValue(LINK_LAYER);
         addItem(item);

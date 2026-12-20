@@ -152,7 +152,10 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         if (!numbers.contains(link.from) || !numbers.contains(link.to))
             continue;
         copies.links.insert(int(map.links.size()));
-        map.links.append(MapLink{numbers.value(link.from), numbers.value(link.to), link.label});
+        MapLink copy = link;
+        copy.from = numbers.value(link.from);
+        copy.to = numbers.value(link.to);
+        map.links.append(copy);
     }
     const QList<MapArea> areas = map.areas;
     for (int i = 0; i < int(areas.size()); ++i) {

@@ -246,6 +246,9 @@ MapSelection MapEditor::partAt(const QPointF &position) const
         part.nodes.insert(node);
         return part;
     }
+    part = labelAt(position);
+    if (!part.isEmpty())
+        return part;
     const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
     for (int i = int(m_map.links.size()) - 1; i >= 0; --i) {
         if (distanceToLine(position, lineOf(m_map, m_map.links.at(i))) <= reach) {
@@ -261,6 +264,46 @@ MapSelection MapEditor::partAt(const QPointF &position) const
         }
     }
     return part;
+}
+
+MapSelection MapEditor::labelAt(const QPointF &position) const
+{
+    for (int i = int(m_map.links.size()) - 1; i >= 0; --i) {
+        MapSelection part;
+        part.links.insert(i);
+        if (labelRect(part).contains(position))
+            return part;
+    }
+    for (int i = int(m_map.areas.size()) - 1; i >= 0; --i) {
+        MapSelection part;
+        part.areas.insert(i);
+        if (labelRect(part).contains(position))
+            return part;
+    }
+    return MapSelection();
+}
+
+QRectF MapEditor::labelRect(const MapSelection &part) const
+{
+    const double scale = m_map.itemScale();
+    if (!part.links.isEmpty()) {
+        const MapLink &link = m_map.links.at(*part.links.constBegin());
+        const QLineF line = lineOf(m_map, link);
+        return linkLabelRect(link, visibleLink(line.p1(), line.p2(), scale), scale);
+    }
+    return areaTitleRect(m_map.areas.at(*part.areas.constBegin()), scale);
+}
+
+void MapEditor::moveLabel(NetworkMap &map, const QPointF &corner) const
+{
+    const double scale = map.itemScale();
+    if (!m_grabbed.links.isEmpty()) {
+        MapLink &link = map.links[*m_grabbed.links.constBegin()];
+        const QLineF line = lineOf(map, link);
+        placeLinkLabel(link, visibleLink(line.p1(), line.p2(), scale), scale, corner);
+    } else {
+        placeAreaTitle(map.areas[*m_grabbed.areas.constBegin()], scale, corner);
+    }
 }
 
 int MapEditor::resizableArea() const
@@ -378,9 +421,11 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
         return;
     m_grabbed = partAt(position);
 
+    const bool onLabel =
+        m_grabbed.nodes.isEmpty() && !m_grabbed.isEmpty() && labelAt(position) == m_grabbed;
     // The selected area: its frame resizes it, its empty inside moves it.
     const int area = resizableArea();
-    if (!adding && area >= 0 && m_grabbed.nodes.isEmpty() && m_grabbed.links.isEmpty()) {
+    if (!adding && !onLabel && area >= 0 && m_grabbed.nodes.isEmpty() && m_grabbed.links.isEmpty()) {
         const QRectF rect = m_map.areas.at(area).rect;
         m_sides = sidesAt(rect, position);
         if (m_sides) {
@@ -416,6 +461,11 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
         select(m_grabbed);
     }
 
+    if (!adding && onLabel) {
+        m_anchor = labelRect(m_grabbed).topLeft();
+        m_drag = Drag::Label;
+        return;
+    }
     if (!adding && !m_grabbed.areas.isEmpty() && resizableArea() >= 0) {
         m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
         m_drag = Drag::Resize;
@@ -448,6 +498,10 @@ void MapEditor::move(const QPointF &position)
         m_shown = m_map;
         resizeArea(m_shown.areas[resizableArea()].rect, position - m_pressed);
         emit dragged();
+    } else if (m_drag == Drag::Label) {
+        m_shown = m_map;
+        moveLabel(m_shown, m_anchor + position - m_pressed);
+        emit dragged();
     }
     emit marksChanged();
 }
@@ -461,14 +515,16 @@ void MapEditor::release()
         break;
     case Drag::Move:
     case Drag::Resize:
+    case Drag::Label:
         if (m_moved) {
             m_propertiesOnRelease = false; // dragged, not double-clicked
             // Back where it was: not a step.
-            if (m_shown.nodes == m_map.nodes && m_shown.areas == m_map.areas)
+            if (m_shown.nodes == m_map.nodes && m_shown.links == m_map.links
+                && m_shown.areas == m_map.areas)
                 break;
             const NetworkMap after = m_shown;
             commit(after, m_selection);
-        } else if (drag == Drag::Move && m_narrow) {
+        } else if (drag != Drag::Resize && m_narrow) {
             select(m_grabbed);
         }
         break;
@@ -501,7 +557,8 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
                             Qt::KeyboardModifiers modifiers)
 {
     press(position, unitsPerPixel, modifiers);
-    m_propertiesOnRelease = m_drag == Drag::Move || m_drag == Drag::Resize;
+    m_propertiesOnRelease =
+        m_drag == Drag::Move || m_drag == Drag::Resize || m_drag == Drag::Label;
 }
 
 void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)

@@ -1,4 +1,5 @@
 #include "mapeditor.h"
+#include "mapitems.h"
 #include "propertiesdialog.h"
 
 #include <QLineEdit>
@@ -261,6 +262,39 @@ private slots:
         editor.selectForMenu(QPointF(400, 0), 1.0);
         editor.endMenu(true);
         QCOMPARE(editor.selection().nodes, QSet<int>{2});
+    }
+
+    void movesLabels()
+    {
+        NetworkMap map = sampleMap();
+        map.links[0].label = QStringLiteral("1G");
+        map.areas[0] = MapArea{QStringLiteral("A"), QRectF(0, 400, 400, 200)};
+        MapEditor editor;
+        editor.open(map);
+        // Along the link only, whatever the hand does, and not past its end.
+        drag(editor, QPointF(200, 0), QPointF(277, 60));
+        QCOMPARE(editor.map().links.at(0).labelPlace, 75);
+        drag(editor, QPointF(277, 0), QPointF(900, 0));
+        QCOMPARE(editor.map().links.at(0).labelPlace, 100);
+        QCOMPARE(editor.selection().links, QSet<int>{0});
+
+        // From above the area to the inside, below and beside it.
+        const auto title = [&editor] {
+            return areaTitleRect(editor.map().areas.at(0), 1.0).center();
+        };
+        QVERIFY(title().y() < 400);
+        drag(editor, title(), QPointF(200, 500));
+        QCOMPARE(editor.map().areas.at(0).titleX, 50);
+        QCOMPARE(editor.map().areas.at(0).titleY, 50);
+        drag(editor, title(), QPointF(900, 900));
+        QCOMPARE(editor.map().areas.at(0).titleX, 100);
+        QCOMPARE(editor.map().areas.at(0).titleY, PLACE_AFTER);
+        drag(editor, title(), QPointF(-100, 500));
+        QCOMPARE(editor.map().areas.at(0).titleX, PLACE_BEFORE);
+        QVERIFY(title().x() < 0);
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(0, 400, 400, 200));
+        editor.undo();
+        QCOMPARE(editor.map().areas.at(0).titleY, PLACE_AFTER);
     }
 
     void handlesComeFirst()

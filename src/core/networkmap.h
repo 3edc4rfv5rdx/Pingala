@@ -64,11 +64,20 @@ struct MapNode
     NodeLimits limits;
 };
 
+// Where a text stands along a line, in percent of the way it can go.
+constexpr Range PLACE_RANGE{0, 100};
+constexpr int PLACE_MIDDLE = 50;
+// In the same place for the title of an area: outside its frame.
+constexpr int PLACE_BEFORE = -1;
+constexpr int PLACE_AFTER = 101;
+
 struct MapLink
 {
     int from = NO_NODE;
     int to = NO_NODE;
     QString label;
+    // Of the label, on the way from 'from' to 'to'.
+    int labelPlace = PLACE_MIDDLE;
 };
 
 // A titled frame around a group of nodes.
@@ -76,6 +85,10 @@ struct MapArea
 {
     QString title;
     QRectF rect;
+    // Of the title, from left to right and from top to bottom; at first above
+    // the left corner.
+    int titleX = 0;
+    int titleY = PLACE_BEFORE;
 };
 
 // The map: a forest of nodes. Links never close a ring.
@@ -109,7 +122,14 @@ inline bool operator==(const MapNode &a, const MapNode &b)
 
 inline bool operator==(const MapArea &a, const MapArea &b)
 {
-    return a.title == b.title && a.rect == b.rect;
+    return a.title == b.title && a.rect == b.rect && a.titleX == b.titleX
+           && a.titleY == b.titleY;
+}
+
+inline bool operator==(const MapLink &a, const MapLink &b)
+{
+    return a.from == b.from && a.to == b.to && a.label == b.label
+           && a.labelPlace == b.labelPlace;
 }
 
 // For every node, the next node on the way from it to the root. The root

@@ -14,6 +14,17 @@ namespace netmon {
 // The filled circle of a node that is down: larger than the plain drawing.
 constexpr double DISC_RADIUS = 42.0;
 
+// Where things of a map are drawn; 'scale' is that of its drawings and texts.
+// The part of the line between two nodes that is seen; null when they are too
+// close.
+QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
+// Null when there is no text.
+QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
+QRectF areaTitleRect(const MapArea &area, double scale);
+// Put the text as near as it can stand to where its left top corner is wanted.
+void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner);
+void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
+
 // The drawing of a node with its name and time of answer below it, and between
 // them its address when that is asked for.
 class NodeItem : public QGraphicsItem
@@ -51,8 +62,7 @@ private:
 class LinkItem : public QGraphicsItem
 {
 public:
-    // 'scale' is that of the drawings and texts of the map.
-    LinkItem(const QPointF &from, const QPointF &to, const QString &label, double scale);
+    LinkItem(const QPointF &from, const QPointF &to, const MapLink &link, double scale);
 
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.
