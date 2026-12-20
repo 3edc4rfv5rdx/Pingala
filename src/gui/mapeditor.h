@@ -44,8 +44,11 @@ public:
     void doubleClick(const QPointF &position, double unitsPerPixel,
                      Qt::KeyboardModifiers modifiers);
 
-    // Selects what is at the position and asks for its properties.
-    void openProperties(const QPointF &position, double unitsPerPixel);
+    // Selects what is at the position and asks for the menu of actions on it.
+    void openMenu(const QPointF &position, double unitsPerPixel);
+    // Adds a node where the menu was opened.
+    void addNodeAtMenu();
+    void makeSelectedRoot();
 
     // One step each; nothing happens when nothing would change.
     void changeNode(const MapNode &node, bool isRoot);
@@ -78,6 +81,7 @@ signals:
     void marksChanged();
     // The properties of the one part selected are to be typed in.
     void propertiesWanted();
+    void menuWanted();
 
 private:
     class Step;
@@ -128,6 +132,7 @@ private:
     // The properties are asked for when the button goes up: a dialog opened
     // before would take the release away.
     bool m_propertiesOnRelease = false;
+    QPointF m_menuAt;
 };
 
 } // namespace netmon

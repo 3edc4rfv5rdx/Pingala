@@ -193,6 +193,18 @@
         <source>Smaller</source>
         <translation>Менше</translation>
     </message>
+    <message>
+        <source>Change</source>
+        <translation>Змінити</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Цей комп'ютер</translation>
+    </message>
+    <message>
+        <source>New node</source>
+        <translation>Новий вузол</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>

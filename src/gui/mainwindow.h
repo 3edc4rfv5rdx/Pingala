@@ -62,6 +62,8 @@ private:
     void drawEditedMap();
     void enableEditActions();
     void editProperties();
+    // What can be done with the selection and at the place of the click.
+    void showEditMenu();
 
     // Why nothing is asked, or that there is no network.
     void showCondition();

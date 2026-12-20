@@ -509,20 +509,37 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
     m_propertiesOnRelease = m_propertiesOnRelease || onPart;
 }
 
-void MapEditor::openProperties(const QPointF &position, double unitsPerPixel)
+void MapEditor::openMenu(const QPointF &position, double unitsPerPixel)
 {
     cancelDrag();
     m_unitsPerPixel = unitsPerPixel;
+    m_menuAt = position;
     MapSelection part = partAt(position);
     // Here the inside of an area counts too, when nothing else is there.
     for (int i = int(m_map.areas.size()) - 1; i >= 0 && part.isEmpty(); --i) {
         if (m_map.areas.at(i).rect.contains(position))
             part.areas.insert(i);
     }
-    if (part.isEmpty())
-        return;
-    select(part);
+    // A press on one of several selected is about them all.
+    if (part.isEmpty() || !m_selection.contains(part))
+        select(part);
+    emit menuWanted();
+}
+
+void MapEditor::addNodeAtMenu()
+{
+    addNodeAt(m_menuAt);
+    m_propertiesOnRelease = false; // no button is down
     emit propertiesWanted();
+}
+
+void MapEditor::makeSelectedRoot()
+{
+    if (m_selection.count() != 1 || m_selection.nodes.isEmpty())
+        return;
+    const int index = nodeIndex(m_map, *m_selection.nodes.constBegin());
+    if (index >= 0)
+        changeNode(m_map.nodes.at(index), true);
 }
 
 void MapEditor::paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const

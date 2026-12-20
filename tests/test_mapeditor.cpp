@@ -228,23 +228,38 @@ private slots:
         MapEditor editor;
         editor.open(sampleMap());
         QSignalSpy wanted(&editor, &MapEditor::propertiesWanted);
-        editor.openProperties(QPointF(0, 0), 1.0);
-        QCOMPARE(editor.selection().nodes, QSet<int>{1});
-        editor.openProperties(QPointF(200, 0), 1.0);
-        QCOMPARE(editor.selection().links, QSet<int>{0});
-        editor.openProperties(QPointF(100, 500), 1.0); // inside the area
-        QCOMPARE(editor.selection().areas, QSet<int>{0});
-        QCOMPARE(wanted.count(), 3);
-        editor.openProperties(QPointF(-500, -500), 1.0); // nothing there
-        QCOMPARE(wanted.count(), 3);
-
         click(editor, QPointF(0, 0));
         editor.doubleClick(QPointF(0, 0), 1.0, Qt::NoModifier);
-        QCOMPARE(wanted.count(), 3);
+        QCOMPARE(wanted.count(), 0);
         editor.release();
-        QCOMPARE(wanted.count(), 4);
+        QCOMPARE(wanted.count(), 1);
         click(editor, QPointF(0, 0));
-        QCOMPARE(wanted.count(), 4);
+        QCOMPARE(wanted.count(), 1);
+    }
+
+    void opensMenu()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        QSignalSpy wanted(&editor, &MapEditor::menuWanted);
+        editor.openMenu(QPointF(200, 0), 1.0);
+        QCOMPARE(editor.selection().links, QSet<int>{0});
+        editor.openMenu(QPointF(100, 500), 1.0); // inside the area
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        drag(editor, QPointF(-100, -100), QPointF(500, 100));
+        editor.openMenu(QPointF(0, 0), 1.0); // one of the two selected
+        QCOMPARE(editor.selection().nodes, (QSet<int>{1, 2}));
+        editor.openMenu(QPointF(800, 0), 1.0); // another one
+        QCOMPARE(editor.selection().nodes, QSet<int>{3});
+        editor.makeSelectedRoot();
+        QCOMPARE(editor.map().root, 3);
+
+        editor.openMenu(QPointF(-503, -500), 1.0); // nothing there
+        QVERIFY(editor.selection().isEmpty());
+        QCOMPARE(wanted.count(), 5);
+        editor.addNodeAtMenu();
+        QCOMPARE(editor.map().nodes.last().position, QPointF(-500, -500));
+        QCOMPARE(editor.selection().nodes, QSet<int>{editor.map().nodes.last().id});
     }
 };
 

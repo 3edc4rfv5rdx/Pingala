@@ -14,6 +14,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QCloseEvent>
+#include <QCursor>
 #include <QDir>
 #include <QEvent>
 #include <QFileDialog>
@@ -184,8 +185,10 @@ void MainWindow::createEditTools()
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
-    // Later: the view must be done with the mouse before the dialog opens.
+    // Later: the view must be done with the mouse before a dialog or a menu opens.
     connect(m_editor, &MapEditor::propertiesWanted, this, &MainWindow::editProperties,
+            Qt::QueuedConnection);
+    connect(m_editor, &MapEditor::menuWanted, this, &MainWindow::showEditMenu,
             Qt::QueuedConnection);
     connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
     connect(m_editor, &MapEditor::toolChanged, this, &MainWindow::enableEditActions);
@@ -222,6 +225,38 @@ void MainWindow::editProperties()
     PropertiesDialog dialog(m_editor, m_monitor->config(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     dialog.exec();
+}
+
+void MainWindow::showEditMenu()
+{
+    if (!m_editing)
+        return;
+    const MapSelection &selection = m_editor->selection();
+    const bool single = selection.count() == 1;
+    QMenu menu(this);
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    if (!selection.isEmpty()) {
+        QAction *change = menu.addAction(tr("Change"), this, &MainWindow::editProperties);
+        change->setEnabled(single);
+        if (single && !selection.nodes.isEmpty()) {
+            QAction *root = menu.addAction(tr("This computer"), m_editor,
+                                           &MapEditor::makeSelectedRoot);
+            const bool isRoot = selection.nodes.contains(m_editor->map().root);
+            root->setCheckable(true);
+            root->setChecked(isRoot);
+            // Another node is made the root instead of this one, not none.
+            root->setEnabled(!isRoot);
+        }
+        menu.addSeparator();
+        menu.addAction(m_copyAction);
+        menu.addAction(m_deleteAction);
+        menu.addSeparator();
+    }
+    if (selection.nodes.isEmpty())
+        menu.addAction(tr("New node"), m_editor, &MapEditor::addNodeAtMenu);
+    menu.addAction(m_undoAction);
+    menu.addAction(m_redoAction);
+    menu.exec(QCursor::pos());
 }
 
 void MainWindow::createMenus()

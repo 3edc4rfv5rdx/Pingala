@@ -40,7 +40,7 @@ public:
 
     // While there is an editor the left button is the editor's, and the map
     // is dragged with the others; a click of the right one opens the
-    // properties. Null ends the editing.
+    // menu. Null ends the editing.
     void setEditor(MapEditor *editor);
 
 public slots:

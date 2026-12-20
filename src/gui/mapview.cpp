@@ -183,7 +183,7 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
         }
         m_panning = false;
         if (event->button() == Qt::RightButton && isClick)
-            m_editor->openProperties(mapToScene(event->pos()), 1 / currentScale());
+            m_editor->openMenu(mapToScene(event->pos()), 1 / currentScale());
         return;
     }
     QGraphicsView::mouseReleaseEvent(event);
