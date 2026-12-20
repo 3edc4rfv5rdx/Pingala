@@ -1,5 +1,6 @@
 # GUI library: a thin layer over netmon_core. Tests link it too.
 add_library(netmon_gui STATIC
+    alarms.h alarms.cpp
     appsettings.h appsettings.cpp
     formdialog.h formdialog.cpp
     language.h language.cpp

@@ -38,6 +38,8 @@ const double LINE_MARGIN = 16.0;
 // A sign over a drawing has a black edge, which keeps it apart from the lines
 // under it.
 const double SIGN_EDGE = 3.0;
+// How much darker the circle of an alarm is while it is dim.
+const int DIM_PERCENT = 250;
 const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
 // Up and to the right, to leave more of the drawing seen.
 const QPointF QUESTION_PLACE(8, -8);
@@ -261,6 +263,14 @@ void NodeItem::setAddressShown(bool shown)
     update();
 }
 
+void NodeItem::setDim(bool dim)
+{
+    if (dim == m_dim)
+        return;
+    m_dim = dim;
+    update();
+}
+
 void NodeItem::setStats(const NodeStats &stats)
 {
     const bool answers = m_state == NodeState::Up || m_state == NodeState::Degraded;
@@ -298,7 +308,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 
     if (style.disc) {
         painter->setPen(Qt::NoPen);
-        painter->setBrush(style.color);
+        painter->setBrush(m_dim ? style.color.darker(DIM_PERCENT) : style.color);
         painter->drawEllipse(QPointF(0, 0), DISC_RADIUS, DISC_RADIUS);
     }
     painter->setPen(linePen(drawing, style.linePixels));

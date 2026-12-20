@@ -5,11 +5,11 @@
 #include "pictureshift.h"
 
 #include <QApplication>
+#include <QGridLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QWheelEvent>
@@ -29,6 +29,7 @@ const double WHEEL_NOTCH = 120.0;
 const double FIT_MARGIN = 4.0 + PictureShift::MAX_SHIFT;
 
 const int TITLE_TEXT_PIXELS = 24;
+const double FRAME_PIXELS = 10.0;
 
 } // namespace
 
@@ -36,20 +37,18 @@ MapView::MapView(QWidget *parent)
     : QGraphicsView(parent)
     , m_scene(new MapScene(this))
     , m_title(new QLabel(this))
-    , m_lockButton(new QPushButton(this))
+    , m_overlays(new QGridLayout(viewport()))
 {
     m_title->setTextFormat(Qt::PlainText);
     QFont font = m_title->font();
     font.setPixelSize(TITLE_TEXT_PIXELS);
     font.setBold(true);
     m_title->setFont(font);
-    m_lockButton->setFont(font);
-    // The keys stay with the map.
-    m_lockButton->setFocusPolicy(Qt::NoFocus);
-    m_lockButton->hide();
-    connect(m_lockButton, &QPushButton::clicked, this, &MapView::lockWanted);
     // What is under it can still be clicked.
     m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+    m_overlays->setRowStretch(1, 1);
+    placeOverlays();
 
     setScene(m_scene);
     setRenderHint(QPainter::Antialiasing);
@@ -88,23 +87,29 @@ void MapView::placeTitle()
     m_title->move(m_titlePlace + m_shift - QPoint(0, m_title->height() / 2));
 }
 
-void MapView::setLockText(const QString &text)
+void MapView::addOverlay(QWidget *widget, Qt::Alignment place)
 {
-    m_lockButton->setText(text);
-    m_lockButton->adjustSize();
-    placeLockButton();
+    const int row = place & Qt::AlignBottom ? 2 : 0;
+    m_overlays->addWidget(widget, row, 0, place);
 }
 
-void MapView::showLockButton(bool shown)
+void MapView::placeOverlays()
 {
-    m_lockButton->setVisible(shown);
+    const int margin = PictureShift::MAX_SHIFT;
+    m_overlays->setContentsMargins(margin + m_shift.x(), margin + m_shift.y(),
+                                   margin - m_shift.x(), margin - m_shift.y());
 }
 
-void MapView::placeLockButton()
+void MapView::setFlash(const QColor &color)
 {
-    // With no shift: the picture stands still while the map is not locked.
-    m_lockButton->move(width() - m_lockButton->width() - PictureShift::MAX_SHIFT,
-                       PictureShift::MAX_SHIFT);
+    m_flash = color;
+    viewport()->update();
+}
+
+void MapView::setFrameColor(const QColor &color)
+{
+    m_frameColor = color;
+    viewport()->update();
 }
 
 void MapView::setEditor(MapEditor *editor)
@@ -151,6 +156,7 @@ void MapView::setShift(const QPoint &shift)
     m_shift = shift;
     scrollBy(-change);
     placeTitle();
+    placeOverlays();
 }
 
 void MapView::scrollBy(const QPoint &pixels)
@@ -236,6 +242,8 @@ void MapView::keyPressEvent(QKeyEvent *event)
 void MapView::drawBackground(QPainter *painter, const QRectF &rect)
 {
     QGraphicsView::drawBackground(painter, rect);
+    if (m_flash.alpha() > 0)
+        painter->fillRect(rect, m_flash);
     if (isEditable())
         m_editor->paintGrid(painter, rect, 1 / currentScale());
 }
@@ -245,12 +253,22 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
     QGraphicsView::drawForeground(painter, rect);
     if (m_editor)
         m_editor->paintMarks(painter, 1 / currentScale());
+    if (m_frameColor.isValid()) {
+        painter->save();
+        painter->resetTransform();
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(m_frameColor, FRAME_PIXELS, Qt::SolidLine, Qt::SquareCap,
+                             Qt::MiterJoin));
+        const double inside = FRAME_PIXELS / 2;
+        painter->drawRect(
+            QRectF(viewport()->rect()).adjusted(inside, inside, -inside, -inside));
+        painter->restore();
+    }
 }
 
 void MapView::resizeEvent(QResizeEvent *event)
 {
     QGraphicsView::resizeEvent(event);
-    placeLockButton();
     if (m_fitted)
         fitMap();
 }

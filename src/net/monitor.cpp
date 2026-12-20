@@ -238,10 +238,12 @@ void Monitor::report()
     const QList<int> changed = m_tracker.takeChanged();
     for (int id : changed)
         emit stateChanged(id, m_tracker.state(id));
-    if (m_tracker.isOnline() != m_wasOnline) {
-        m_wasOnline = m_tracker.isOnline();
+    const bool conditionIsNew = m_tracker.isOnline() != m_wasOnline;
+    m_wasOnline = m_tracker.isOnline();
+    if (conditionIsNew)
         emit conditionChanged();
-    }
+    if (conditionIsNew || !changed.isEmpty())
+        emit reported();
 }
 
 } // namespace netmon

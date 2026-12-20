@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: An alarm: the background flashes, the circle of the node blinks and a frame stays until it is acknowledged with the button or the space key
 - I: The test of new areas ends the menu as the window does
 - F: An area is dragged by its frame too, and resized by its handles only
 - N: A node can be put under maintenance from its menu, on a locked map too: it is asked as always, but its failure is no alarm

@@ -33,6 +33,11 @@ public:
     void setNodeStats(int id, const NodeStats &stats);
     QList<int> nodeIds() const { return m_nodes.keys(); }
 
+    // The nodes that blink, in this map and the next ones, and whether they
+    // are dim now.
+    void setBlinking(const QSet<int> &ids);
+    void setDim(bool dim);
+
     // Shows the address of the node drawn at 'position', or hides it again.
     void toggleAddressAt(const QPointF &position);
     // All addresses, in this map and the next ones, while this is on; clicks
@@ -47,11 +52,15 @@ public:
     QRectF contentRect() const { return m_contentRect; }
 
 private:
+    void showBlinking();
+
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
     QSet<int> m_shownAddresses;
     bool m_allAddressesShown = false;
+    QSet<int> m_blinking;
+    bool m_dim = false;
     QRectF m_contentRect;
 };
 

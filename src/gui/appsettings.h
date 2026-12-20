@@ -1,5 +1,6 @@
 #pragma once
 
+#include "alarmtracker.h"
 #include "statetracker.h"
 
 #include <QByteArray>
@@ -31,6 +32,8 @@ public:
     // be seen and edited.
     static MonitorConfig monitorConfig();
     static void setMonitorConfig(const MonitorConfig &config);
+    static AlarmConfig alarmConfig();
+    static void setAlarmConfig(const AlarmConfig &config);
 
     static QByteArray windowGeometry();
     static void setWindowGeometry(const QByteArray &geometry);

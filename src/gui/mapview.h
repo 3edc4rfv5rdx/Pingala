@@ -2,10 +2,11 @@
 
 #include "networkmap.h"
 
+#include <QColor>
 #include <QGraphicsView>
 
 class QLabel;
-class QPushButton;
+class QGridLayout;
 
 namespace netmon {
 
@@ -40,9 +41,14 @@ public:
     void setTitle(const QString &title);
     // The middle of the left edge of the title.
     void setTitlePlace(const QPoint &place);
-    // Of the button that locks the map, in the right top corner.
-    void setLockText(const QString &text);
-    void showLockButton(bool shown);
+    // Puts the widget over the map, at this edge or corner of it; it moves
+    // with the shift. The view takes it.
+    void addOverlay(QWidget *widget, Qt::Alignment place);
+
+    // Laid over the background of the map; may be transparent.
+    void setFlash(const QColor &color);
+    // Along the edges; an invalid colour for none.
+    void setFrameColor(const QColor &color);
 
     // The left button is the editor's while the map is not locked.
     void setEditor(MapEditor *editor);
@@ -56,8 +62,6 @@ public slots:
 signals:
     // A click of the right button, at this place of the map.
     void menuWanted(const QPointF &position);
-    // The button that locks the map was pressed.
-    void lockWanted();
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -76,13 +80,15 @@ private:
     bool isEditable() const;
     // Puts the title to its place, with the shift.
     void placeTitle();
-    void placeLockButton();
+    void placeOverlays();
     void scrollBy(const QPoint &pixels);
 
     MapScene *m_scene;
     QLabel *m_title;
     QPoint m_titlePlace;
-    QPushButton *m_lockButton;
+    QGridLayout *m_overlays;
+    QColor m_flash = Qt::transparent;
+    QColor m_frameColor;
     MapEditor *m_editor = nullptr;
     // The map is being dragged.
     bool m_panning = false;

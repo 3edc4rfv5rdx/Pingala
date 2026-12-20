@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 
+#include "alarms.h"
 #include "appsettings.h"
 #include "jsonio.h"
 #include "language.h"
@@ -46,6 +47,7 @@ const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 // Of the menu and the properties: the map is edited on a TV.
 const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
+const int OVERLAY_TEXT_PIXELS = 24;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
 // Between the button and the name of the map.
@@ -100,8 +102,11 @@ MainWindow::MainWindow(QWidget *parent)
     , m_message(messageLabel(MESSAGE_MARGIN))
     , m_banner(messageLabel(BANNER_MARGIN))
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
+    , m_alarms(new Alarms(this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
+    , m_lockButton(new QPushButton)
+    , m_acknowledgeButton(new QPushButton)
     , m_menuButton(new QPushButton(m_pages))
 {
     QPalette bannerPalette = m_banner->palette();
@@ -119,11 +124,17 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_banner);
     layout->addWidget(m_pages, 1);
     setCentralWidget(content);
+    createOverlays();
     createMenus();
     createMenuButton();
 
     connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
+    connect(m_monitor, &Monitor::reported, this, &MainWindow::reviewAlarms);
+    connect(m_alarms, &Alarms::pendingChanged, this, &MainWindow::showAlarms);
+    connect(m_alarms, &Alarms::backgroundChanged, m_view, &MapView::setFlash);
+    connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
+    m_alarms->setConfig(AppSettings::alarmConfig());
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
@@ -168,7 +179,6 @@ void MainWindow::createEditMenu()
     m_lockAction = m_editMenu->addAction(QString(), this,
                                          [this] { lockMap(!m_editor->isLocked()); });
     m_lockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
-    connect(m_view, &MapView::lockWanted, this, [this] { lockMap(true); });
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
@@ -209,7 +219,7 @@ void MainWindow::lockMap(bool locked)
 {
     m_editor->setLocked(locked);
     m_view->mapScene()->setAllAddressesShown(!locked);
-    m_view->showLockButton(!locked);
+    m_lockButton->setVisible(!locked);
     nameLockAction();
     if (locked) {
         m_pictureShift->start();
@@ -264,12 +274,14 @@ bool MainWindow::editProperties()
 void MainWindow::editSettings()
 {
     const QString language = AppSettings::language();
-    SettingsDialog dialog(m_monitor->config(), language, this);
+    SettingsDialog dialog(m_monitor->config(), m_alarms->config(), language, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (dialog.exec() != QDialog::Accepted)
         return;
     AppSettings::setMonitorConfig(dialog.config());
     m_monitor->setConfig(dialog.config(), m_editor->map());
+    AppSettings::setAlarmConfig(dialog.alarms());
+    m_alarms->setConfig(dialog.alarms());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();
@@ -395,6 +407,10 @@ void MainWindow::createMenus()
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
     m_mainMenu->addSeparator();
+    m_acknowledgeAction = m_mainMenu->addAction(QString(), m_alarms, &Alarms::acknowledge);
+    m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
+    m_acknowledgeAction->setEnabled(false);
+    m_mainMenu->addSeparator();
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
     m_quitAction = m_mainMenu->addAction(QString(), this, &QWidget::close);
@@ -409,6 +425,37 @@ void MainWindow::createMenus()
     // The keys of a menu work only in a window the menu belongs to.
     addAction(m_mainMenu->menuAction());
     retranslate();
+}
+
+void MainWindow::createOverlays()
+{
+    for (QPushButton *button : {m_lockButton, m_acknowledgeButton}) {
+        setTextPixels(button, OVERLAY_TEXT_PIXELS);
+        button->setFocusPolicy(Qt::NoFocus); // the keys stay with the map
+        button->hide();
+    }
+    m_view->addOverlay(m_lockButton, Qt::AlignTop | Qt::AlignRight);
+    m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
+    connect(m_lockButton, &QPushButton::clicked, this, [this] { lockMap(true); });
+    connect(m_acknowledgeButton, &QPushButton::clicked, m_alarms, &Alarms::acknowledge);
+}
+
+void MainWindow::reviewAlarms()
+{
+    const NetworkMap &map = m_editor->map();
+    QHash<int, NodeState> states;
+    for (const MapNode &node : map.nodes)
+        states.insert(node.id, m_monitor->state(node.id));
+    m_alarms->update(map, states, m_monitor->isOnline());
+}
+
+void MainWindow::showAlarms()
+{
+    const bool pending = m_alarms->isPending();
+    m_acknowledgeAction->setEnabled(pending);
+    m_acknowledgeButton->setVisible(pending);
+    m_view->setFrameColor(m_alarms->frameColor());
+    m_view->mapScene()->setBlinking(m_alarms->unacknowledged());
 }
 
 void MainWindow::createMenuButton()
@@ -438,7 +485,9 @@ void MainWindow::retranslate()
     m_newAction->setText(tr("&New"));
     m_editMenu->setTitle(tr("&Edit"));
     nameLockAction();
-    m_view->setLockText(tr("Lock"));
+    m_lockButton->setText(tr("Lock"));
+    m_acknowledgeAction->setText(tr("Acknowledge"));
+    m_acknowledgeButton->setText(m_acknowledgeAction->text());
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));
@@ -530,6 +579,7 @@ bool MainWindow::leaveMap()
 void MainWindow::takeEditedMap()
 {
     m_monitor->updateMap(m_editor->map());
+    reviewAlarms(); // maintenance changes no state
     drawEditedMap();
     saveMap();
 }
@@ -579,6 +629,7 @@ void MainWindow::openMap(const QString &path)
     setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - NetMon") : QStringLiteral("NetMon"));
 
     m_editor->open(map);
+    m_alarms->reset();
     m_monitor->setMap(map);
     m_view->setMap(map);
     showTitle();

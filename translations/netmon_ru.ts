@@ -205,6 +205,10 @@
         <source>End maintenance</source>
         <translation>Снять с обслуживания</translation>
     </message>
+    <message>
+        <source>Acknowledge</source>
+        <translation>Принял</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -438,6 +442,14 @@
     <message>
         <source>Grace after outage, s</source>
         <translation>Отсрочка после аварии, с</translation>
+    </message>
+    <message>
+        <source>Repeat alarm, s</source>
+        <translation>Повтор тревоги, с</translation>
+    </message>
+    <message>
+        <source>Flash background</source>
+        <translation>Мигать фоном</translation>
     </message>
 </context>
 </TS>

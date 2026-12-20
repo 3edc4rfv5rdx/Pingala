@@ -64,6 +64,7 @@ void MapScene::setMap(const NetworkMap &map)
         m_links.insert(farEnd, item);
     }
 
+    showBlinking();
     m_contentRect = items().isEmpty() ? QRectF() : itemsBoundingRect();
 }
 
@@ -77,6 +78,24 @@ void MapScene::updateMap(const NetworkMap &map)
             node->setAddressShown(true);
         }
     }
+}
+
+void MapScene::setBlinking(const QSet<int> &ids)
+{
+    m_blinking = ids;
+    showBlinking();
+}
+
+void MapScene::setDim(bool dim)
+{
+    m_dim = dim;
+    showBlinking();
+}
+
+void MapScene::showBlinking()
+{
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
+        it.value()->setDim(m_dim && m_blinking.contains(it.key()));
 }
 
 void MapScene::setNodeState(int id, NodeState state)

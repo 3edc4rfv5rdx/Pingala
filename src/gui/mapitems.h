@@ -37,6 +37,8 @@ public:
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
     void setAddressShown(bool shown);
+    // The circle of a node that is down is darker, in turn with the bright one.
+    void setDim(bool dim);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -57,6 +59,7 @@ private:
     NodeState m_state;
     bool m_addressShown = false;
     bool m_maintenance;
+    bool m_dim = false;
 };
 
 // A link between two nodes; it stops short of their drawings.

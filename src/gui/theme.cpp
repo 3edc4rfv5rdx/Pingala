@@ -10,13 +10,17 @@ const QColor GRID(60, 74, 102);
 const QColor SELECTION(255, 90, 230);
 const QColor QUESTION(255, 235, 0);
 const QColor BANNER(120, 40, 170);
+const QColor FALL_FLASH(110, 0, 0);
+const QColor RISE_FLASH(0, 90, 40);
+const QColor NO_NETWORK_FLASH(75, 0, 115);
+const QColor FALL_FRAME(255, 45, 35);
 } // namespace color
 
 namespace {
 
 const QColor UP_COLOR(48, 209, 88);
 const QColor DEGRADED_COLOR(255, 149, 0);
-const QColor DOWN_COLOR(255, 45, 35);
+const QColor DOWN_COLOR = color::FALL_FRAME;
 const QColor UNREACHABLE_COLOR(90, 200, 250);
 const QColor UNCHECKED_COLOR(255, 255, 255);
 

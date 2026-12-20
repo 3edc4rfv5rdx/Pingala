@@ -1,0 +1,61 @@
+#pragma once
+
+#include "networkmap.h"
+#include "nodestate.h"
+
+#include <QHash>
+#include <QSet>
+
+namespace netmon {
+
+// How alarms are given.
+struct AlarmConfig
+{
+    // The background flashes, and a frame stays until the alarm is
+    // acknowledged.
+    bool flash = true;
+    // An alarm is given again this often until then.
+    int repeatSeconds = 60;
+};
+constexpr Range REPEAT_SECONDS_RANGE{10, 3600};
+
+// What is to be told to the user.
+enum class AlarmEvent {
+    None,
+    Rise,      // a node, or the network, works again
+    Fall,      // a node went down
+    NoNetwork, // nothing can leave this computer
+};
+
+// Tells from the states of the nodes what deserves an alarm, and remembers
+// what the user has acknowledged. Nodes behind one that is down, and nodes
+// under maintenance, give none.
+class AlarmTracker
+{
+public:
+    // Another map: forgets everything.
+    void reset() { *this = AlarmTracker(); }
+
+    // Takes the states of now and returns the gravest of what has happened
+    // since the last call. 'online': requests can leave this computer.
+    AlarmEvent update(const NetworkMap &map, const QHash<int, NodeState> &states, bool online);
+
+    // The user knows of all that is wrong now.
+    void acknowledge();
+    // What is wrong and not acknowledged: NoNetwork, Fall or None.
+    AlarmEvent pending() const;
+    // The nodes of such a Fall.
+    QSet<int> unacknowledged() const;
+
+private:
+    // The nodes that went down and are not known to work again, and whether
+    // the user knows. They stay here while the network is away and nothing is
+    // known of them.
+    QHash<int, bool> m_fallen;
+    // Those of them seen down at the last call.
+    QSet<int> m_down;
+    bool m_noNetwork = false;
+    bool m_noNetworkAcknowledged = false;
+};
+
+} // namespace netmon

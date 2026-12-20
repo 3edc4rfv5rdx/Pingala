@@ -20,6 +20,12 @@ extern const QColor SELECTION;
 extern const QColor QUESTION;
 // Behind a message that the monitoring itself does not work.
 extern const QColor BANNER;
+// What the background flashes with; dark, so that the map stays readable.
+extern const QColor FALL_FLASH;
+extern const QColor RISE_FLASH;
+extern const QColor NO_NETWORK_FLASH;
+// Around the map while a node that is down is not acknowledged.
+extern const QColor FALL_FRAME;
 } // namespace color
 
 // Widths of the lines on the map, in screen pixels at any zoom; chosen for a

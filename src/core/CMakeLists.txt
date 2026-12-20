@@ -1,5 +1,6 @@
 # Logic library: the map and all logic. Never QtWidgets.
 add_library(netmon_core STATIC
+    alarmtracker.h alarmtracker.cpp
     jsonio.h jsonio.cpp
     mapedit.h mapedit.cpp
     networkmap.h networkmap.cpp

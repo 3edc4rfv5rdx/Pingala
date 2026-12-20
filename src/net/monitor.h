@@ -47,6 +47,8 @@ signals:
     void stateChanged(int id, netmon::NodeState state);
     // isOnline() or error() has changed.
     void conditionChanged();
+    // All that has changed at once has been told of.
+    void reported();
 
 private:
     // A node requests are sent to.

@@ -24,6 +24,8 @@ const char KEY_LOSS[] = "ping/lossPercent";
 const char KEY_SLOW[] = "ping/slowMs";
 const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
+const char KEY_FLASH[] = "alarm/flash";
+const char KEY_REPEAT[] = "alarm/repeatSeconds";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 
 // Where the user sees the program.
@@ -147,6 +149,25 @@ void AppSettings::setMonitorConfig(const MonitorConfig &config)
     writeValue(KEY_SLOW, config.slowMs);
     writeValue(KEY_RECOVER, config.recoverMs / MS_PER_SECOND);
     writeValue(KEY_GRACE, config.graceMs / MS_PER_SECOND);
+}
+
+AlarmConfig AppSettings::alarmConfig()
+{
+    AlarmConfig config;
+    const QVariant flash = readValue(KEY_FLASH);
+    if (flash.isValid())
+        config.flash = flash.toBool();
+    else
+        writeValue(KEY_FLASH, config.flash);
+    config.repeatSeconds =
+        readNumber(KEY_REPEAT, config.repeatSeconds, REPEAT_SECONDS_RANGE);
+    return config;
+}
+
+void AppSettings::setAlarmConfig(const AlarmConfig &config)
+{
+    writeValue(KEY_FLASH, config.flash);
+    writeValue(KEY_REPEAT, config.repeatSeconds);
 }
 
 QByteArray AppSettings::windowGeometry()

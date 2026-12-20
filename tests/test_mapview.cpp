@@ -1,3 +1,4 @@
+#include "alarms.h"
 #include "appsettings.h"
 #include "language.h"
 #include "mainwindow.h"
@@ -12,6 +13,7 @@
 #include "theme.h"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QDir>
 #include <QFile>
 #include <QGraphicsScene>
@@ -28,6 +30,9 @@
 #include <QTimer>
 #include <QTranslator>
 #include <QtTest>
+
+#include <algorithm>
+#include <utility>
 
 using namespace netmon;
 
@@ -146,6 +151,79 @@ private slots:
         QVERIFY(pixelsOf(calm, color::TEXT) > 100);
     }
 
+    void alarmFlashesUntilAcknowledged()
+    {
+        NetworkMap map = sampleMap();
+        QHash<int, NodeState> states = {{1, NodeState::Up}, {2, NodeState::Up}};
+        Alarms alarms;
+        QSignalSpy background(&alarms, &Alarms::backgroundChanged);
+        QSignalSpy blinks(&alarms, &Alarms::blinked);
+        const auto brightest = [&background] {
+            QColor best = Qt::transparent;
+            for (const QList<QVariant> &call : std::as_const(background)) {
+                const QColor color = call.first().value<QColor>();
+                if (color.alpha() > best.alpha())
+                    best = color;
+            }
+            return best;
+        };
+        alarms.update(map, states, true);
+        QVERIFY(!alarms.isPending());
+        QVERIFY(!alarms.frameColor().isValid());
+
+        states.insert(2, NodeState::Down);
+        alarms.update(map, states, true);
+        QVERIFY(alarms.isPending());
+        QCOMPARE(alarms.frameColor(), color::FALL_FRAME);
+        QTRY_VERIFY(brightest().alpha() > 150);
+        QCOMPARE(brightest().red(), color::FALL_FLASH.red());
+        QTRY_VERIFY(std::any_of(blinks.cbegin(), blinks.cend(), [](const QList<QVariant> &call) {
+            return call.first().toBool();
+        }));
+
+        alarms.acknowledge();
+        QVERIFY(!alarms.isPending());
+        QVERIFY(!alarms.frameColor().isValid());
+        QCOMPARE(background.last().first().value<QColor>().alpha(), 0);
+        QVERIFY(!blinks.last().first().toBool());
+        background.clear();
+        QTest::qWait(700);
+        QCOMPARE(brightest().alpha(), 0);
+
+        // With no flashes the alarm is still there to be acknowledged.
+        AlarmConfig config;
+        config.flash = false;
+        alarms.setConfig(config);
+        states.insert(1, NodeState::Down);
+        alarms.update(map, states, true);
+        QVERIFY(alarms.isPending());
+        QVERIFY(!alarms.frameColor().isValid());
+        QTest::qWait(700);
+        QCOMPARE(brightest().alpha(), 0);
+    }
+
+    void blinkingNodeIsDimInTurn()
+    {
+        MapScene scene;
+        scene.setMap(sampleMap());
+        scene.setNodeState(1, NodeState::Down);
+        scene.setNodeState(2, NodeState::Down);
+        scene.setBlinking({1});
+        const QColor red = stateStyle(NodeState::Down).color;
+        const auto isBright = [&](double x) {
+            return pixelsOf(picture(scene, QPointF(x, 0), 80), red) > 500;
+        };
+        QVERIFY(isBright(0) && isBright(400));
+        scene.setDim(true);
+        QVERIFY(!isBright(0));
+        QVERIFY(isBright(400));
+        scene.updateMap(sampleMap()); // drawn anew in the midst of it
+        scene.setNodeState(1, NodeState::Down);
+        QVERIFY(!isBright(0));
+        scene.setDim(false);
+        QVERIFY(isBright(0));
+    }
+
     void iconsFitTheirCircle()
     {
         for (NodeKind kind : ALL_KINDS) {
@@ -202,11 +280,11 @@ private slots:
     {
         MonitorConfig before;
         before.graceMs = 45000;
-        SettingsDialog dialog(before, QStringLiteral("uk"));
+        SettingsDialog dialog(before, AlarmConfig(), QStringLiteral("uk"));
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on.
         const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 8);
+        QCOMPARE(fields.size(), 9);
         QCOMPARE(fields.at(0)->text(), QStringLiteral("2"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -218,6 +296,8 @@ private slots:
         dialog.accept(); // one miss alone is never a failure
         QVERIFY(dialog.result() != QDialog::Accepted);
         fields.at(2)->clear(); // the usual one
+        fields.at(8)->setText(QStringLiteral("90"));
+        dialog.findChild<QCheckBox *>()->setChecked(false);
         dialog.accept();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
 
@@ -228,9 +308,14 @@ private slots:
         QCOMPARE(saved.downAfter, MonitorConfig().downAfter);
         QCOMPARE(saved.graceMs, 45000);
         AppSettings::setMonitorConfig(MonitorConfig());
+        QVERIFY(AppSettings::alarmConfig().flash); // the usual one, written down
+        AppSettings::setAlarmConfig(dialog.alarms());
+        QCOMPARE(AppSettings::alarmConfig().repeatSeconds, 90);
+        QVERIFY(!AppSettings::alarmConfig().flash);
+        AppSettings::setAlarmConfig(AlarmConfig());
 
         // Not known: as the system.
-        QVERIFY(SettingsDialog(before, QStringLiteral("xx")).language().isEmpty());
+        QVERIFY(SettingsDialog(before, AlarmConfig(), QStringLiteral("xx")).language().isEmpty());
     }
 
     void saysDurations()
@@ -391,14 +476,19 @@ private slots:
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QVERIFY(editor->selection().isEmpty());
-        QPushButton *lock = view->findChild<QPushButton *>();
+        QPushButton *lock = nullptr;
+        const QList<QPushButton *> buttons = view->findChildren<QPushButton *>();
+        for (QPushButton *button : buttons) {
+            if (button->text() == QStringLiteral("Lock"))
+                lock = button;
+        }
         QVERIFY(lock && !lock->isVisible());
         trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
         QVERIFY(!editor->isLocked());
         // The button in the corner locks it again and goes away.
         QVERIFY(lock->isVisible());
+        QTRY_VERIFY(lock->geometry().center().x() > view->width() / 2);
         QVERIFY(view->rect().contains(lock->geometry()));
-        QVERIFY(lock->geometry().center().x() > view->width() / 2);
         QTest::mouseClick(lock, Qt::LeftButton);
         QVERIFY(editor->isLocked());
         QVERIFY(!lock->isVisible());

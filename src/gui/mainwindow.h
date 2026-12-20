@@ -14,6 +14,7 @@ class QStackedWidget;
 
 namespace netmon {
 
+class Alarms;
 class MapView;
 class Monitor;
 class PictureShift;
@@ -51,6 +52,11 @@ private:
     void createMap();
     // Nothing of a locked map can be changed but the maintenance of nodes.
     void lockMap(bool locked);
+    // Buttons over the map.
+    void createOverlays();
+    // Looks whether the states of now are an alarm.
+    void reviewAlarms();
+    void showAlarms();
     // The action says what it will do.
     void nameLockAction();
     // Writes the map of the editor into its file; a failure is shown over the
@@ -93,6 +99,7 @@ private:
     QLabel *m_message;
     QLabel *m_banner;
     Monitor *m_monitor;
+    Alarms *m_alarms;
     PictureShift *m_pictureShift;
     // The file last given to openMap().
     QString m_path;
@@ -111,6 +118,10 @@ private:
     QAction *m_deleteAction = nullptr;
     QAction *m_largerAction = nullptr;
     QAction *m_smallerAction = nullptr;
+    // In the corner while the map is not locked.
+    QPushButton *m_lockButton;
+    // While there is an alarm to acknowledge.
+    QPushButton *m_acknowledgeButton;
     // Opens the main menu; left of the name of the map, over all pages.
     QPushButton *m_menuButton;
     QMenu *m_mainMenu = nullptr;
@@ -121,6 +132,7 @@ private:
     QAction *m_fitAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
+    QAction *m_acknowledgeAction = nullptr;
 };
 
 } // namespace netmon

@@ -2,15 +2,17 @@
 
 #include "language.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
 
 namespace netmon {
 
-SettingsDialog::SettingsDialog(const MonitorConfig &config, const QString &language,
-                               QWidget *parent)
+SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
+                               const QString &language, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
+    , m_alarms(alarms)
     , m_language(new QComboBox)
 {
     setWindowTitle(tr("Settings"));
@@ -34,6 +36,11 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const QString &langu
                           usual.recoverMs / MS_PER_SECOND);
     m_grace = addNumber(tr("Grace after outage, s"), config.graceMs / MS_PER_SECOND,
                         usual.graceMs / MS_PER_SECOND);
+    m_repeat = addNumber(tr("Repeat alarm, s"), alarms.repeatSeconds,
+                         AlarmConfig().repeatSeconds);
+    m_flash = new QCheckBox(tr("Flash background"));
+    m_flash->setChecked(alarms.flash);
+    addRow(QString(), m_flash);
     m_interval->setFocus();
     m_interval->selectAll();
 }
@@ -49,6 +56,7 @@ void SettingsDialog::accept()
     MonitorConfig config;
     int recoverSeconds = 0;
     int graceSeconds = 0;
+    AlarmConfig alarms;
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, usual.intervalMs, config.intervalMs,
                     MS_PER_SECOND))
         return;
@@ -62,11 +70,15 @@ void SettingsDialog::accept()
         || !readNumber(m_slow, SLOW_MS_RANGE, usual.slowMs, config.slowMs)
         || !readNumber(m_recover, SECONDS_RANGE, usual.recoverMs / MS_PER_SECOND,
                        recoverSeconds)
-        || !readNumber(m_grace, SECONDS_RANGE, usual.graceMs / MS_PER_SECOND, graceSeconds))
+        || !readNumber(m_grace, SECONDS_RANGE, usual.graceMs / MS_PER_SECOND, graceSeconds)
+        || !readNumber(m_repeat, REPEAT_SECONDS_RANGE, alarms.repeatSeconds,
+                       alarms.repeatSeconds))
         return;
     config.recoverMs = recoverSeconds * MS_PER_SECOND;
     config.graceMs = graceSeconds * MS_PER_SECOND;
     m_config = config;
+    alarms.flash = m_flash->isChecked();
+    m_alarms = alarms;
     FormDialog::accept();
 }
 

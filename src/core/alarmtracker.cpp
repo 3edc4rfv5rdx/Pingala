@@ -1,0 +1,119 @@
+#include "alarmtracker.h"
+
+#include <algorithm>
+
+namespace netmon {
+
+namespace {
+
+bool works(NodeState state)
+{
+    return state == NodeState::Up || state == NodeState::Degraded;
+}
+
+// Whether some node behind this one answers.
+bool worksBehind(const QHash<int, int> &parents, const QHash<int, NodeState> &states, int id)
+{
+    for (auto it = states.cbegin(); it != states.cend(); ++it) {
+        if (!works(it.value()))
+            continue;
+        for (int before = parents.value(it.key()); before != NO_NODE;
+             before = parents.value(before)) {
+            if (before == id)
+                return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeState> &states,
+                                bool online)
+{
+    bool fell = false;
+    bool rose = false;
+
+    const QSet<int> downBefore = m_down;
+    const QHash<int, bool> fallenBefore = m_fallen;
+    m_down.clear();
+    m_fallen.clear();
+    const QHash<int, int> parents = nodeParents(map);
+    for (const MapNode &node : map.nodes) {
+        if (node.maintenance)
+            continue;
+        const NodeState state = states.value(node.id);
+        const bool hadFallen = fallenBefore.contains(node.id);
+        const bool acknowledged = fallenBefore.value(node.id);
+        switch (state) {
+        case NodeState::Down:
+        case NodeState::LikelyDown:
+            m_fallen.insert(node.id, acknowledged);
+            m_down.insert(node.id);
+            fell = fell || (!acknowledged && !downBefore.contains(node.id));
+            break;
+        case NodeState::Up:
+        case NodeState::Degraded:
+            rose = rose || hadFallen;
+            break;
+        case NodeState::NotChecked:
+            // Also the state in which nothing is known yet of a node with no
+            // address.
+            if (hadFallen && worksBehind(parents, states, node.id))
+                rose = true;
+            else if (hadFallen)
+                m_fallen.insert(node.id, acknowledged);
+            break;
+        case NodeState::Unknown:
+            if (hadFallen)
+                m_fallen.insert(node.id, acknowledged);
+            break;
+        case NodeState::Unreachable:
+            break; // now a part of a larger failure
+        }
+    }
+
+    if (!online) {
+        if (!m_noNetwork) {
+            m_noNetwork = true;
+            m_noNetworkAcknowledged = false;
+            return AlarmEvent::NoNetwork;
+        }
+    } else if (m_noNetwork) {
+        // After a sleep nothing is known for a while, the network included.
+        const bool known = std::any_of(states.cbegin(), states.cend(), [](NodeState state) {
+            return state != NodeState::Unknown && state != NodeState::NotChecked;
+        });
+        const bool anyAsked = std::any_of(map.nodes.cbegin(), map.nodes.cend(),
+                                          [](const MapNode &node) { return !node.host.isEmpty(); });
+        rose = rose || known;
+        m_noNetwork = !known && anyAsked;
+    }
+    return fell ? AlarmEvent::Fall : rose ? AlarmEvent::Rise : AlarmEvent::None;
+}
+
+void AlarmTracker::acknowledge()
+{
+    m_noNetworkAcknowledged = true;
+    for (int id : m_down)
+        m_fallen.insert(id, true);
+}
+
+AlarmEvent AlarmTracker::pending() const
+{
+    if (m_noNetwork && !m_noNetworkAcknowledged)
+        return AlarmEvent::NoNetwork;
+    return unacknowledged().isEmpty() ? AlarmEvent::None : AlarmEvent::Fall;
+}
+
+QSet<int> AlarmTracker::unacknowledged() const
+{
+    QSet<int> ids;
+    for (int id : m_down) {
+        if (!m_fallen.value(id))
+            ids.insert(id);
+    }
+    return ids;
+}
+
+} // namespace netmon
