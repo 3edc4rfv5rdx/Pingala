@@ -48,7 +48,7 @@ private:
 
     // Asks for a name and makes an empty map.
     void createMap();
-    // A locked map cannot be moved about by the mouse.
+    // Nothing of a locked map can be changed.
     void lockMap(bool locked);
     // Writes the map of the editor into its file; a failure is shown over the
     // map until a writing succeeds. The file as it was opened is kept as a

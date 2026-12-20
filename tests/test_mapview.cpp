@@ -353,7 +353,7 @@ private slots:
         QVERIFY(QFile::remove(backup));
     }
 
-    void menuEditsLockedMap()
+    void menuEditsMap()
     {
         const QString path =
             QDir(AppSettings::mapsFolder()).filePath(QStringLiteral("menu.json"));
@@ -391,6 +391,13 @@ private slots:
                     question->close();
             });
         };
+        // That of a locked map offers no changes, only to unlock it.
+        QVERIFY(editor->isLocked());
+        choose(QStringLiteral("Lock map"));
+        QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QTRY_VERIFY(!editor->isLocked());
+        QVERIFY(editor->selection().isEmpty());
         choose(QStringLiteral("Delete"));
         bool asked = false;
         QTimer::singleShot(1000, [&asked] {
@@ -405,10 +412,8 @@ private slots:
         QVERIFY(asked);
         QCOMPARE(editor->map().nodes.at(0).id, 1);
         QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
-        QVERIFY(editor->isLocked());
         editor->undo();
         QCOMPARE(view->mapScene()->nodeIds().size(), 2);
-        QVERIFY(editor->selection().isEmpty());
         QVERIFY(window.close()); // nothing to ask
         QVERIFY(QFile::remove(path));
         QVERIFY(QFile::remove(path + QStringLiteral(".bak")));

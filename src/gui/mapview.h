@@ -38,8 +38,7 @@ public:
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
 
-    // The left button is the editor's while the map is not locked, or while
-    // a link is being drawn.
+    // The left button is the editor's while the map is not locked.
     void setEditor(MapEditor *editor);
 
 public slots:
@@ -66,7 +65,7 @@ protected:
 private:
     // The cursor of what the mouse does now.
     void showCursor();
-    bool isLeftButtonOfEditor() const;
+    bool isEditable() const;
     // Puts the title to its corner, with the shift.
     void placeTitle();
     void scrollBy(const QPoint &pixels);

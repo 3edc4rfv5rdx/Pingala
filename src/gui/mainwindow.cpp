@@ -154,10 +154,11 @@ void MainWindow::createEditMenu()
         {QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
     m_smallerAction = add(QKeySequence::ZoomOut, [this] { m_editor->enlargeItems(-1); });
     m_editMenu->addSeparator();
-    m_lockAction = m_editMenu->addAction(QString(), this, &MainWindow::lockMap);
+    m_lockAction = m_editMenu->addAction(QString());
     m_lockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
     m_lockAction->setCheckable(true);
     m_lockAction->setChecked(true);
+    connect(m_lockAction, &QAction::toggled, this, &MainWindow::lockMap);
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
@@ -171,21 +172,21 @@ void MainWindow::createEditMenu()
     connect(steps, &QUndoStack::canRedoChanged, this, &MainWindow::enableEditActions);
     m_view->setEditor(m_editor);
     lockMap(true);
-    enableEditActions();
 }
 
 void MainWindow::enableEditActions()
 {
-    const bool selected = m_hasMap && !m_editor->selection().isEmpty();
-    m_undoAction->setEnabled(m_hasMap && m_editor->undoStack().canUndo());
-    m_redoAction->setEnabled(m_hasMap && m_editor->undoStack().canRedo());
+    const bool editable = m_hasMap && !m_editor->isLocked();
+    const bool selected = editable && !m_editor->selection().isEmpty();
+    m_undoAction->setEnabled(editable && m_editor->undoStack().canUndo());
+    m_redoAction->setEnabled(editable && m_editor->undoStack().canRedo());
     m_duplicateAction->setEnabled(selected);
     m_deleteAction->setEnabled(selected);
     const int percent = m_editor->map().itemPercent;
-    m_largerAction->setEnabled(m_hasMap && percent < MAX_ITEM_PERCENT);
-    m_smallerAction->setEnabled(m_hasMap && percent > MIN_ITEM_PERCENT);
+    m_largerAction->setEnabled(editable && percent < MAX_ITEM_PERCENT);
+    m_smallerAction->setEnabled(editable && percent > MIN_ITEM_PERCENT);
     m_lockAction->setEnabled(m_hasMap);
-    m_propertiesAction->setEnabled(m_hasMap);
+    m_propertiesAction->setEnabled(editable);
     m_fitAction->setEnabled(m_hasMap);
 }
 
@@ -200,6 +201,7 @@ void MainWindow::lockMap(bool locked)
     } else {
         m_pictureShift->stop(); // the map stands still under the mouse
     }
+    enableEditActions();
 }
 
 QString MainWindow::selectionText() const
@@ -235,7 +237,7 @@ void MainWindow::removeSelected()
 
 bool MainWindow::editProperties()
 {
-    if (!m_hasMap || m_editor->selection().count() > 1)
+    if (!m_hasMap || m_editor->isLocked() || m_editor->selection().count() > 1)
         return false;
     PropertiesDialog dialog(m_editor, m_monitor->config(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
@@ -244,12 +246,18 @@ bool MainWindow::editProperties()
 
 void MainWindow::showMenu(const QPointF &position)
 {
+    QMenu menu(this);
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    if (m_editor->isLocked()) {
+        menu.addActions({m_lockAction, m_fitAction});
+        menu.exec(QCursor::pos());
+        return;
+    }
+
     m_editor->selectForMenu(position, 1 / m_view->currentScale());
     const MapSelection &selection = m_editor->selection();
     const bool single = selection.count() == 1;
 
-    QMenu menu(this);
-    setTextPixels(&menu, EDIT_TEXT_PIXELS);
     QAction *edit = nullptr;
     QAction *link = nullptr;
     QAction *duplicate = nullptr;
@@ -298,8 +306,6 @@ void MainWindow::showMenu(const QPointF &position)
         if (!editProperties())
             m_editor->undo();
     }
-    if (m_editor->isLocked())
-        m_editor->clearSelection();
 }
 
 void MainWindow::createMenus()
@@ -418,6 +424,8 @@ void MainWindow::createMap()
         error = withPlace(name, tr("already exists"));
     else if (MapFile::write(path, NetworkMap(), error)) {
         chooseMap(path);
+        if (m_path == path)
+            m_lockAction->setChecked(false); // there is all to be drawn yet
         return;
     }
     QMessageBox::warning(this, tr("New map"), error);
@@ -447,8 +455,6 @@ void MainWindow::takeEditedMap()
 {
     m_monitor->updateMap(m_editor->map());
     drawEditedMap();
-    if (m_editor->isLocked() && m_view->isFitted())
-        m_view->fitMap();
     saveMap();
 }
 

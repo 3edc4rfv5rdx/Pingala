@@ -31,8 +31,8 @@ public:
     const NetworkMap &shownMap() const { return m_shown; }
     const QUndoStack &undoStack() const { return m_undoStack; }
 
-    // On a locked map nothing is moved by the mouse, so the view gives the
-    // editor no presses, and nothing stays selected. All else goes on.
+    // A locked map is not to be changed: the view gives the editor no presses,
+    // the window offers no changes, and nothing is selected.
     bool isLocked() const { return m_locked; }
     void setLocked(bool locked);
 
@@ -52,7 +52,6 @@ public:
     // Draws a link from the selected node after the pointer; the next click
     // on a node puts it there.
     void startLink();
-    bool isLinking() const { return m_drag == Drag::Link; }
 
     // One step each; nothing happens when nothing would change.
     void changeNode(const MapNode &node, bool isRoot);
@@ -68,8 +67,8 @@ public:
     void paintMarks(QPainter *painter, double unitsPerPixel) const;
 
 public slots:
-    void undo();
-    void redo();
+    void undo() { m_undoStack.undo(); }
+    void redo() { m_undoStack.redo(); }
     void clearSelection() { select(MapSelection()); }
     void removeSelected();
     void copySelected();

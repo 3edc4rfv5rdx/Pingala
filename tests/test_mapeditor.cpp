@@ -139,25 +139,18 @@ private slots:
         QCOMPARE(editor.map().links.size(), 1);
     }
 
-    void lockedKeepsNothingSelected()
+    void lockingLetsGo()
     {
         MapEditor editor;
         editor.open(sampleMap());
         click(editor, QPointF(400, 0));
+        editor.startLink();
         editor.setLocked(true);
         QVERIFY(editor.selection().isEmpty());
-        // All but the mouse goes on.
-        editor.selectForMenu(QPointF(400, 0), 1.0);
-        editor.startLink();
-        QVERIFY(editor.isLinking());
-        editor.move(QPointF(800, 0));
-        click(editor, QPointF(800, 0));
-        QVERIFY(!editor.isLinking());
-        QCOMPARE(editor.map().links.size(), 2);
-        QVERIFY(editor.selection().isEmpty());
-        editor.undo();
+        editor.setLocked(false);
+        click(editor, QPointF(800, 0)); // selects, the link was given up
         QCOMPARE(editor.map().links.size(), 1);
-        QVERIFY(editor.selection().isEmpty());
+        QCOMPARE(editor.selection().nodes, QSet<int>{3});
     }
 
     void addsNodesAndAreas()

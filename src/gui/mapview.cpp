@@ -81,9 +81,9 @@ void MapView::setEditor(MapEditor *editor)
     connect(editor, &MapEditor::marksChanged, this, [this] { viewport()->update(); });
 }
 
-bool MapView::isLeftButtonOfEditor() const
+bool MapView::isEditable() const
 {
-    return m_editor && (!m_editor->isLocked() || m_editor->isLinking());
+    return m_editor && !m_editor->isLocked();
 }
 
 void MapView::showCursor()
@@ -149,14 +149,14 @@ void MapView::mousePressEvent(QMouseEvent *event)
         m_panning = true;
         m_pannedAt = event->pos();
         showCursor();
-    } else if (isLeftButtonOfEditor()) {
+    } else if (isEditable()) {
         m_editor->press(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
     }
 }
 
 void MapView::mouseDoubleClickEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton && isLeftButtonOfEditor())
+    if (event->button() == Qt::LeftButton && isEditable())
         m_editor->doubleClick(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
     else
         mousePressEvent(event);
@@ -168,7 +168,7 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
     const bool isClick =
         (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance();
     if (event->button() == Qt::LeftButton) {
-        if (isLeftButtonOfEditor())
+        if (isEditable())
             m_editor->release();
         else if (isClick)
             m_scene->toggleAddressAt(mapToScene(event->pos()));
@@ -204,7 +204,7 @@ void MapView::keyPressEvent(QKeyEvent *event)
 void MapView::drawBackground(QPainter *painter, const QRectF &rect)
 {
     QGraphicsView::drawBackground(painter, rect);
-    if (m_editor && !m_editor->isLocked())
+    if (isEditable())
         m_editor->paintGrid(painter, rect, 1 / currentScale());
 }
 
