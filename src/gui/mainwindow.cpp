@@ -406,6 +406,13 @@ void MainWindow::createMenus()
     });
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+    // On the monitor the window is on; the geometry of the window keeps both
+    // for the next start.
+    m_fullScreenAction = m_mainMenu->addAction(QString(), this, [this] {
+        setWindowState(windowState() ^ Qt::WindowFullScreen);
+    });
+    m_fullScreenAction->setCheckable(true);
+    m_fullScreenAction->setShortcut(QKeySequence(Qt::Key_F11));
     m_mainMenu->addSeparator();
     m_acknowledgeAction = m_mainMenu->addAction(QString(), m_alarms, &Alarms::acknowledge);
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
@@ -490,6 +497,7 @@ void MainWindow::retranslate()
     m_acknowledgeButton->setText(m_acknowledgeAction->text());
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
+    m_fullScreenAction->setText(tr("F&ull screen"));
     m_quitAction->setText(tr("&Quit"));
     m_settingsAction->setText(tr("&Settings"));
 
@@ -664,6 +672,9 @@ void MainWindow::showStats()
 void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
+    // The system may change it too.
+    if (event->type() == QEvent::WindowStateChange)
+        m_fullScreenAction->setChecked(isFullScreen());
     if (event->type() != QEvent::LanguageChange)
         return;
     retranslate();

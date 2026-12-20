@@ -209,6 +209,10 @@
         <source>Acknowledge</source>
         <translation>Принял</translation>
     </message>
+    <message>
+        <source>F&amp;ull screen</source>
+        <translation>Полный &amp;экран</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>

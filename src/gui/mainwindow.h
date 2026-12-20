@@ -130,6 +130,7 @@ private:
     QAction *m_openAction = nullptr;
     QAction *m_propertiesAction = nullptr;
     QAction *m_fitAction = nullptr;
+    QAction *m_fullScreenAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
     QAction *m_acknowledgeAction = nullptr;

@@ -555,6 +555,36 @@ private slots:
         QCOMPARE(lock->text(), QStringLiteral("Lock"));
     }
 
+    void remembersFullScreen()
+    {
+        const auto fullScreenAction = [](const MainWindow &window) {
+            const QList<QAction *> actions = window.findChildren<QAction *>();
+            for (QAction *action : actions) {
+                if (action->shortcut() == QKeySequence(Qt::Key_F11))
+                    return action;
+            }
+            return static_cast<QAction *>(nullptr);
+        };
+        {
+            MainWindow window;
+            window.show();
+            QAction *action = fullScreenAction(window);
+            QVERIFY(action);
+            QVERIFY(!window.isFullScreen() && !action->isChecked());
+            action->trigger();
+            QVERIFY(window.isFullScreen() && action->isChecked());
+            action->trigger();
+            QVERIFY(!window.isFullScreen() && !action->isChecked());
+            window.showFullScreen(); // not by the action
+            QVERIFY(action->isChecked());
+            QVERIFY(window.close());
+        }
+        MainWindow window;
+        window.show();
+        QVERIFY(window.isFullScreen());
+        QVERIFY(fullScreenAction(window)->isChecked());
+    }
+
     void menuEditsMap()
     {
         const QString path =

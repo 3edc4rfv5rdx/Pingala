@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Full screen with F11 or from the menu, remembered for the next start
 - I: The specification asks for a choice of the sound output
 - N: An alarm: the background flashes, the circle of the node blinks and a frame stays until it is acknowledged with the button or the space key
 - I: The test of new areas ends the menu as the window does
