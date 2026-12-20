@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: More room between the menu button and the name of the map
 - F: The question mark of a state not certain is large and yellow, over the drawing
 - E: The button of the menu is no longer hidden under the page shown
 - N: One button left of the name of the map in place of the menu bar

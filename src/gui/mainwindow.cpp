@@ -47,7 +47,7 @@ const int MESSAGE_TEXT_PIXELS = 20;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
 // Between the button and the name of the map.
-const int MENU_BUTTON_GAP = 8;
+const int MENU_BUTTON_GAP = 20;
 const int BANNER_MARGIN = 10;
 const int STATS_INTERVAL_MS = 1000;
 
