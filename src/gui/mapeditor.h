@@ -93,7 +93,9 @@ private:
     MapSelection partsInBand() const;
     // The single area selected, or -1.
     int resizableArea() const;
-    QRectF resizeHandle(const QRectF &area, double unitsPerPixel) const;
+    // Which sides of the area's frame the position is on: two at a corner.
+    Qt::Edges sidesAt(const QRectF &area, const QPointF &position) const;
+    void resizeArea(QRectF &area, const QPointF &shift) const;
     // Between the press and the pointer, with its corners on the grid.
     QRectF drawnArea() const;
 
@@ -114,7 +116,10 @@ private:
     // The part pressed on, and the point of it that is kept on the grid.
     MapSelection m_grabbed;
     QPointF m_anchor;
-    // A click without a drag leaves only the part pressed on selected.
+    // The sides of the area being resized that follow the pointer.
+    Qt::Edges m_sides;
+    // A click without a drag leaves only the part pressed on selected, or
+    // nothing when there is none.
     bool m_narrow = false;
     int m_linkFrom = NO_NODE;
 };

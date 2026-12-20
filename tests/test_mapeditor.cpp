@@ -147,6 +147,21 @@ private slots:
         drag(editor, QPointF(500, 500), QPointF(560, 540));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 260, 140));
 
+        // By its sides, not past each other.
+        drag(editor, QPointF(300, 450), QPointF(260, 470));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(260, 400, 300, 140));
+        drag(editor, QPointF(450, 400), QPointF(450, 900));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(260, 520, 300, 20));
+        editor.undo();
+        // The inside moves it while it is selected; a click there lets it go.
+        drag(editor, QPointF(400, 480), QPointF(440, 460));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 380, 300, 140));
+        click(editor, QPointF(440, 460));
+        QVERIFY(editor.selection().isEmpty());
+        // The frame resizes it at once, selected or not.
+        drag(editor, QPointF(600, 450), QPointF(640, 450));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 380, 340, 140));
+
         editor.removeSelected();
         QVERIFY(editor.map().areas.isEmpty());
         editor.undo();

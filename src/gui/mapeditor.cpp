@@ -246,9 +246,7 @@ MapSelection MapEditor::partAt(const QPointF &position) const
     }
     // Only the frame of an area: its inside is for what stands in it.
     for (int i = int(m_map.areas.size()) - 1; i >= 0; --i) {
-        const QRectF rect = m_map.areas.at(i).rect;
-        if (rect.adjusted(-reach, -reach, reach, reach).contains(position)
-            && !rect.adjusted(reach, reach, -reach, -reach).contains(position)) {
+        if (sidesAt(m_map.areas.at(i).rect, position)) {
             part.areas.insert(i);
             return part;
         }
@@ -263,10 +261,41 @@ int MapEditor::resizableArea() const
                : -1;
 }
 
-QRectF MapEditor::resizeHandle(const QRectF &area, double unitsPerPixel) const
+Qt::Edges MapEditor::sidesAt(const QRectF &area, const QPointF &position) const
 {
-    const double size = HANDLE_PIXELS * unitsPerPixel;
-    return QRectF(area.right() - size / 2, area.bottom() - size / 2, size, size);
+    Qt::Edges sides;
+    const double reach = HANDLE_PIXELS / 2 * m_unitsPerPixel;
+    if (!area.adjusted(-reach, -reach, reach, reach).contains(position))
+        return sides;
+    // Of two opposite sides of a small area the nearer one is meant.
+    const double left = std::abs(position.x() - area.left());
+    const double right = std::abs(position.x() - area.right());
+    if (std::min(left, right) <= reach)
+        sides |= left < right ? Qt::LeftEdge : Qt::RightEdge;
+    const double top = std::abs(position.y() - area.top());
+    const double bottom = std::abs(position.y() - area.bottom());
+    if (std::min(top, bottom) <= reach)
+        sides |= top < bottom ? Qt::TopEdge : Qt::BottomEdge;
+    return sides;
+}
+
+void MapEditor::resizeArea(QRectF &area, const QPointF &shift) const
+{
+    // Neither turned inside out nor larger than a file may hold.
+    const auto before = [](double side, double opposite) {
+        return std::clamp<double>(onGrid(side), opposite - MAX_COORDINATE, opposite - GRID_STEP);
+    };
+    const auto after = [](double side, double opposite) {
+        return std::clamp<double>(onGrid(side), opposite + GRID_STEP, opposite + MAX_COORDINATE);
+    };
+    if (m_sides & Qt::LeftEdge)
+        area.setLeft(before(area.left() + shift.x(), area.right()));
+    if (m_sides & Qt::RightEdge)
+        area.setRight(after(area.right() + shift.x(), area.left()));
+    if (m_sides & Qt::TopEdge)
+        area.setTop(before(area.top() + shift.y(), area.bottom()));
+    if (m_sides & Qt::BottomEdge)
+        area.setBottom(after(area.bottom() + shift.y(), area.top()));
 }
 
 QRectF MapEditor::drawnArea() const
@@ -321,15 +350,26 @@ void MapEditor::press(const QPointF &position, double unitsPerPixel,
 
 void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers)
 {
-    const int area = resizableArea();
-    if (area >= 0
-        && resizeHandle(m_map.areas.at(area).rect, m_unitsPerPixel).contains(position)) {
-        m_drag = Drag::Resize;
-        return;
-    }
-
     const bool adding = modifiers & (Qt::ControlModifier | Qt::ShiftModifier);
     m_grabbed = partAt(position);
+
+    // The selected area: its frame resizes it, its empty inside moves it.
+    const int area = resizableArea();
+    if (!adding && area >= 0 && m_grabbed.nodes.isEmpty() && m_grabbed.links.isEmpty()) {
+        const QRectF rect = m_map.areas.at(area).rect;
+        m_sides = sidesAt(rect, position);
+        if (m_sides) {
+            m_drag = Drag::Resize;
+            return;
+        }
+        if (m_grabbed.isEmpty() && rect.contains(position)) {
+            m_anchor = rect.topLeft();
+            m_narrow = true;
+            m_drag = Drag::Move;
+            return;
+        }
+    }
+
     if (m_grabbed.isEmpty()) {
         if (!adding)
             select(MapSelection());
@@ -349,6 +389,12 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
             return;
     } else if (!wasSelected) {
         select(m_grabbed);
+    }
+
+    if (!adding && !m_grabbed.areas.isEmpty() && resizableArea() >= 0) {
+        m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
+        m_drag = Drag::Resize;
+        return;
     }
 
     m_anchor = QPointF();
@@ -389,10 +435,7 @@ void MapEditor::move(const QPointF &position)
         emit dragged();
     } else if (m_drag == Drag::Resize) {
         m_shown = m_map;
-        QRectF &rect = m_shown.areas[resizableArea()].rect;
-        const QPointF corner = onGrid(rect.bottomRight() + position - m_pressed);
-        rect.setWidth(std::clamp<double>(corner.x() - rect.x(), GRID_STEP, MAX_COORDINATE));
-        rect.setHeight(std::clamp<double>(corner.y() - rect.y(), GRID_STEP, MAX_COORDINATE));
+        resizeArea(m_shown.areas[resizableArea()].rect, position - m_pressed);
         emit dragged();
     }
     emit marksChanged();
@@ -457,7 +500,8 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
                             Qt::KeyboardModifiers modifiers)
 {
     press(position, unitsPerPixel, modifiers);
-    if (m_tool == Tool::Select && m_selection.count() == 1 && m_drag == Drag::Move)
+    const bool onPart = m_drag == Drag::Move || m_drag == Drag::Resize;
+    if (m_tool == Tool::Select && m_selection.count() == 1 && onPart)
         emit propertiesWanted();
 }
 
@@ -488,8 +532,16 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
         painter->drawRect(m_shown.areas.at(index).rect);
     const int area = resizableArea();
     if (area >= 0) {
-        painter->fillRect(resizeHandle(m_shown.areas.at(area).rect, unitsPerPixel),
-                          color::SELECTION);
+        // Squares at the corners and in the middle of the sides.
+        const QRectF rect = m_shown.areas.at(area).rect;
+        const double size = HANDLE_PIXELS * unitsPerPixel;
+        for (double x : {rect.left(), rect.center().x(), rect.right()}) {
+            for (double y : {rect.top(), rect.center().y(), rect.bottom()}) {
+                if (QPointF(x, y) != rect.center())
+                    painter->fillRect(QRectF(x - size / 2, y - size / 2, size, size),
+                                      color::SELECTION);
+            }
+        }
     }
 
     if (m_drag == Drag::Band) {
