@@ -183,12 +183,8 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
     }
     m_panning = false;
     showCursor();
-    if (event->button() != Qt::RightButton || !isClick)
-        return;
-    if (m_editor)
-        m_editor->openMenu(mapToScene(event->pos()), 1 / currentScale());
-    else
-        emit menuWanted();
+    if (event->button() == Qt::RightButton && isClick)
+        emit menuWanted(mapToScene(event->pos()));
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *event)

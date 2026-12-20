@@ -38,8 +38,8 @@ public:
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
 
-    // While there is an editor the left button is the editor's, and a click
-    // of the right one opens the editor's menu. Null ends the editing.
+    // While there is an editor the left button is the editor's; null ends
+    // the editing.
     void setEditor(MapEditor *editor);
 
 public slots:
@@ -49,8 +49,8 @@ public slots:
     void setShift(const QPoint &shift);
 
 signals:
-    // A click of the right button while there is no editor.
-    void menuWanted();
+    // A click of the right button, at this place of the map.
+    void menuWanted(const QPointF &position);
 
 protected:
     void wheelEvent(QWheelEvent *event) override;

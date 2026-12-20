@@ -16,10 +16,12 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QKeySequence>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QTranslator>
 #include <QtTest>
 
@@ -332,6 +334,54 @@ private slots:
         QVERIFY2(MapFile::read(path, saved, error), qPrintable(error));
         QCOMPARE(saved.nodes.size(), 1);
         QVERIFY(window.close()); // nothing to ask
+        QVERIFY(QFile::remove(path));
+    }
+
+    void menuStartsEditing()
+    {
+        const QString path =
+            QDir(AppSettings::mapsFolder()).filePath(QStringLiteral("menu.json"));
+        QVERIFY(QDir().mkpath(AppSettings::mapsFolder()));
+        NetworkMap map = sampleMap();
+        for (MapNode &node : map.nodes)
+            node.host.clear(); // nothing is pinged here
+        QString error;
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        MainWindow window;
+        window.openMap(path);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+
+        // Chooses an item of the menu once it is open; closes one left open,
+        // which would stop the test for good.
+        const auto choose = [](const QString &text) {
+            QTimer::singleShot(300, [text] {
+                QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+                if (!menu)
+                    return;
+                const QList<QAction *> actions = menu->actions();
+                for (QAction *action : actions) {
+                    if (action->text() == text)
+                        menu->setActiveAction(action);
+                }
+                QTest::keyClick(menu, Qt::Key_Return);
+            });
+            QTimer::singleShot(3000, [] {
+                if (QWidget *menu = QApplication::activePopupWidget())
+                    menu->close();
+            });
+        };
+        choose(QStringLiteral("Delete"));
+        QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QTRY_COMPARE(editor->map().nodes.size(), 1);
+        QCOMPARE(editor->map().nodes.at(0).id, 1);
+        QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
+        editor->undo();
+        QCOMPARE(view->mapScene()->nodeIds().size(), 2);
+        QVERIFY(window.close()); // nothing left to save
         QVERIFY(QFile::remove(path));
     }
 

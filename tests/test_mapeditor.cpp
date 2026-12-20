@@ -237,26 +237,24 @@ private slots:
         QCOMPARE(wanted.count(), 1);
     }
 
-    void opensMenu()
+    void selectsForMenu()
     {
         MapEditor editor;
         editor.open(sampleMap());
-        QSignalSpy wanted(&editor, &MapEditor::menuWanted);
-        editor.openMenu(QPointF(200, 0), 1.0);
+        editor.selectForMenu(QPointF(200, 0), 1.0);
         QCOMPARE(editor.selection().links, QSet<int>{0});
-        editor.openMenu(QPointF(100, 500), 1.0); // inside the area
+        editor.selectForMenu(QPointF(100, 500), 1.0); // inside the area
         QCOMPARE(editor.selection().areas, QSet<int>{0});
         drag(editor, QPointF(-100, -100), QPointF(500, 100));
-        editor.openMenu(QPointF(0, 0), 1.0); // one of the two selected
+        editor.selectForMenu(QPointF(0, 0), 1.0); // one of the two selected
         QCOMPARE(editor.selection().nodes, (QSet<int>{1, 2}));
-        editor.openMenu(QPointF(800, 0), 1.0); // another one
+        editor.selectForMenu(QPointF(800, 0), 1.0); // another one
         QCOMPARE(editor.selection().nodes, QSet<int>{3});
         editor.makeSelectedRoot();
         QCOMPARE(editor.map().root, 3);
 
-        editor.openMenu(QPointF(-503, -500), 1.0); // nothing there
+        editor.selectForMenu(QPointF(-503, -500), 1.0); // nothing there
         QVERIFY(editor.selection().isEmpty());
-        QCOMPARE(wanted.count(), 5);
         editor.addNodeAtMenu();
         QCOMPARE(editor.map().nodes.last().position, QPointF(-500, -500));
         QCOMPARE(editor.selection().nodes, QSet<int>{editor.map().nodes.last().id});

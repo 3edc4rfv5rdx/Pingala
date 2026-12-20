@@ -188,10 +188,7 @@ void MainWindow::createEditTools()
     // Later: the view must be done with the mouse before a dialog or a menu opens.
     connect(m_editor, &MapEditor::propertiesWanted, this, &MainWindow::editProperties,
             Qt::QueuedConnection);
-    connect(m_view, &MapView::menuWanted, this, &MainWindow::showViewMenu,
-            Qt::QueuedConnection);
-    connect(m_editor, &MapEditor::menuWanted, this, &MainWindow::showEditMenu,
-            Qt::QueuedConnection);
+    connect(m_view, &MapView::menuWanted, this, &MainWindow::showMenu, Qt::QueuedConnection);
     connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
     connect(m_editor, &MapEditor::toolChanged, this, &MainWindow::enableEditActions);
     const QUndoStack *steps = &m_editor->undoStack();
@@ -229,45 +226,74 @@ void MainWindow::editProperties()
     dialog.exec();
 }
 
-void MainWindow::showViewMenu()
+void MainWindow::showMenu(const QPointF &position)
 {
-    QMenu menu(this);
-    setTextPixels(&menu, EDIT_TEXT_PIXELS);
-    menu.addAction(m_editAction);
-    menu.addAction(m_fitAction);
-    menu.exec(QCursor::pos());
-}
-
-void MainWindow::showEditMenu()
-{
-    if (!m_editing)
-        return;
+    m_editor->selectForMenu(position, 1 / m_view->currentScale());
     const MapSelection &selection = m_editor->selection();
     const bool single = selection.count() == 1;
+
+    // The actions of the tools are off while the map is not edited, so the
+    // menu has its own.
     QMenu menu(this);
     setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    QAction *change = nullptr;
+    QAction *root = nullptr;
+    QAction *duplicate = nullptr;
+    QAction *remove = nullptr;
+    QAction *add = nullptr;
     if (!selection.isEmpty()) {
-        QAction *change = menu.addAction(tr("Change"), this, &MainWindow::editProperties);
+        change = menu.addAction(tr("Change"));
         change->setEnabled(single);
         if (single && !selection.nodes.isEmpty()) {
-            QAction *root = menu.addAction(tr("This computer"), m_editor,
-                                           &MapEditor::makeSelectedRoot);
             const bool isRoot = selection.nodes.contains(m_editor->map().root);
+            root = menu.addAction(tr("This computer"));
             root->setCheckable(true);
             root->setChecked(isRoot);
             // Another node is made the root instead of this one, not none.
             root->setEnabled(!isRoot);
         }
-        menu.addSeparator();
-        menu.addAction(m_copyAction);
-        menu.addAction(m_deleteAction);
+        duplicate = menu.addAction(tr("Duplicate"));
+        // A link is a copy only together with its nodes.
+        duplicate->setEnabled(!selection.nodes.isEmpty() || !selection.areas.isEmpty());
+        remove = menu.addAction(tr("Delete"));
         menu.addSeparator();
     }
     if (selection.nodes.isEmpty())
-        menu.addAction(tr("New node"), m_editor, &MapEditor::addNodeAtMenu);
-    menu.addAction(m_undoAction);
-    menu.addAction(m_redoAction);
-    menu.exec(QCursor::pos());
+        add = menu.addAction(tr("New node"));
+    if (m_editing) {
+        menu.addAction(m_undoAction);
+        menu.addAction(m_redoAction);
+    } else {
+        menu.addAction(m_editAction);
+    }
+    menu.addAction(m_fitAction);
+
+    const QAction *chosen = menu.exec(QCursor::pos());
+    const bool isOwn = chosen
+                       && (chosen == change || chosen == root || chosen == duplicate
+                           || chosen == remove || chosen == add);
+    if (!isOwn) {
+        if (!m_editing)
+            m_editor->cancel(); // nothing stays selected
+        return;
+    }
+
+    // The change is a step of the editing, to be undone or saved like others.
+    const bool wasEditing = m_editing;
+    startEditing();
+    if (chosen == change)
+        editProperties();
+    else if (chosen == root)
+        m_editor->makeSelectedRoot();
+    else if (chosen == duplicate)
+        m_editor->copySelected();
+    else if (chosen == remove)
+        m_editor->removeSelected();
+    else
+        m_editor->addNodeAtMenu();
+    // The dialog was cancelled.
+    if (!wasEditing && m_editor->undoStack().isClean())
+        finishEditing();
 }
 
 void MainWindow::createMenus()
@@ -402,7 +428,7 @@ void MainWindow::startEditing()
     m_editing = true;
     m_pictureShift->stop(); // the map stands still under the mouse
     m_view->setEditor(m_editor);
-    m_editor->open(m_map); // draws it
+    drawEditedMap();
     m_pages->setCurrentWidget(m_view);
     m_editBar->show();
     m_editAction->setEnabled(false);
@@ -453,6 +479,8 @@ bool MainWindow::saveMap()
 
 void MainWindow::takeEditedMap()
 {
+    if (!m_editing)
+        return; // only loaded, see openMap()
     m_monitor->updateMap(m_editor->map());
     drawEditedMap();
 }
@@ -495,6 +523,8 @@ void MainWindow::openMap(const QString &path)
         return;
     }
     m_map = map;
+    // Loaded before any editing: the menu asks it what was clicked on.
+    m_editor->open(map);
     if (map.nodes.isEmpty()) {
         showMessage(withPlace(path, tr("the map is empty")));
         m_editAction->setEnabled(true);

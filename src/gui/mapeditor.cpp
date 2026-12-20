@@ -509,7 +509,7 @@ void MapEditor::doubleClick(const QPointF &position, double unitsPerPixel,
     m_propertiesOnRelease = m_propertiesOnRelease || onPart;
 }
 
-void MapEditor::openMenu(const QPointF &position, double unitsPerPixel)
+void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
 {
     cancelDrag();
     m_unitsPerPixel = unitsPerPixel;
@@ -523,7 +523,6 @@ void MapEditor::openMenu(const QPointF &position, double unitsPerPixel)
     // A press on one of several selected is about them all.
     if (part.isEmpty() || !m_selection.contains(part))
         select(part);
-    emit menuWanted();
 }
 
 void MapEditor::addNodeAtMenu()

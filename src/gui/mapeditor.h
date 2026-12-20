@@ -44,8 +44,8 @@ public:
     void doubleClick(const QPointF &position, double unitsPerPixel,
                      Qt::KeyboardModifiers modifiers);
 
-    // Selects what is at the position and asks for the menu of actions on it.
-    void openMenu(const QPointF &position, double unitsPerPixel);
+    // Selects what a menu opened at the position is about.
+    void selectForMenu(const QPointF &position, double unitsPerPixel);
     // Adds a node where the menu was opened.
     void addNodeAtMenu();
     void makeSelectedRoot();
@@ -81,7 +81,6 @@ signals:
     void marksChanged();
     // The properties of the one part selected are to be typed in.
     void propertiesWanted();
-    void menuWanted();
 
 private:
     class Step;

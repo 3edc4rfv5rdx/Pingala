@@ -62,10 +62,9 @@ private:
     void drawEditedMap();
     void enableEditActions();
     void editProperties();
-    // The menu of the map while it is not edited.
-    void showViewMenu();
-    // What can be done with the selection and at the place of the click.
-    void showEditMenu();
+    // What can be done with what is at the position. A change chosen while
+    // the map is not edited starts the editing.
+    void showMenu(const QPointF &position);
 
     // Why nothing is asked, or that there is no network.
     void showCondition();
