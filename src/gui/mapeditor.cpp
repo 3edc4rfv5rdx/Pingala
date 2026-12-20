@@ -269,7 +269,7 @@ MapSelection MapEditor::partAt(const QPointF &position) const
     }
     // Only the frame of an area: its inside is for what stands in it.
     for (int i = int(m_map.areas.size()) - 1; i >= 0; --i) {
-        if (sidesAt(m_map.areas.at(i).rect, position)) {
+        if (isOnFrame(m_map.areas.at(i).rect, position)) {
             part.areas.insert(i);
             return part;
         }
@@ -354,10 +354,12 @@ bool MapEditor::pressOnHandle(const QPointF &position)
     const QList<QPointF> points = handles(m_map);
     double nearest = LINE_REACH_PIXELS * m_unitsPerPixel;
     bool found = false;
+    QPointF handle;
     for (const QPointF &point : points) {
         if (distanceTo(point) <= nearest) {
             nearest = distanceTo(point);
             found = true;
+            handle = point;
         }
     }
     if (!found)
@@ -374,32 +376,29 @@ bool MapEditor::pressOnHandle(const QPointF &position)
     if (!m_grabbed.links.isEmpty()) {
         m_movedLink = *m_grabbed.links.constBegin();
         const MapLink &link = m_map.links.at(m_movedLink);
-        const bool atFrom = distanceTo(points.first()) < distanceTo(points.last());
+        const bool atFrom = handle == points.first();
         m_linkFrom = atFrom ? link.to : link.from;
         m_drag = Drag::Link;
         return true;
     }
-    m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
+    const QRectF rect = m_map.areas.at(resizableArea()).rect;
+    m_sides = Qt::Edges();
+    m_sides.setFlag(Qt::LeftEdge, handle.x() == rect.left());
+    m_sides.setFlag(Qt::RightEdge, handle.x() == rect.right());
+    m_sides.setFlag(Qt::TopEdge, handle.y() == rect.top());
+    m_sides.setFlag(Qt::BottomEdge, handle.y() == rect.bottom());
     m_drag = Drag::Resize;
     return true;
 }
 
-Qt::Edges MapEditor::sidesAt(const QRectF &area, const QPointF &position) const
+bool MapEditor::isOnFrame(const QRectF &area, const QPointF &position) const
 {
-    Qt::Edges sides;
     const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
-    if (!area.adjusted(-reach, -reach, reach, reach).contains(position))
-        return sides;
-    // Of two opposite sides of a small area the nearer one is meant.
-    const double left = std::abs(position.x() - area.left());
-    const double right = std::abs(position.x() - area.right());
-    if (std::min(left, right) <= reach)
-        sides |= left < right ? Qt::LeftEdge : Qt::RightEdge;
-    const double top = std::abs(position.y() - area.top());
-    const double bottom = std::abs(position.y() - area.bottom());
-    if (std::min(top, bottom) <= reach)
-        sides |= top < bottom ? Qt::TopEdge : Qt::BottomEdge;
-    return sides;
+    return area.adjusted(-reach, -reach, reach, reach).contains(position)
+           && (std::abs(position.x() - area.left()) <= reach
+               || std::abs(position.x() - area.right()) <= reach
+               || std::abs(position.y() - area.top()) <= reach
+               || std::abs(position.y() - area.bottom()) <= reach);
 }
 
 bool MapEditor::mayLinkTo(int node) const
@@ -473,16 +472,14 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
 
     const bool onLabel =
         m_grabbed.nodes.isEmpty() && !m_grabbed.isEmpty() && labelAt(position) == m_grabbed;
-    // The selected area: its frame resizes it, its empty inside moves it.
+    // The selected area is moved by its empty inside too.
     const int area = resizableArea();
     if (!adding && !onLabel && area >= 0 && m_grabbed.nodes.isEmpty()
         && m_grabbed.links.isEmpty()) {
         const QRectF rect = m_map.areas.at(area).rect;
-        m_sides = sidesAt(rect, position);
-        if (m_sides) {
-            m_drag = Drag::Resize;
-            return;
-        }
+        // Its frame comes before that of another one at the same place.
+        if (isOnFrame(rect, position))
+            m_grabbed = m_selection;
         if (m_grabbed.isEmpty() && rect.contains(position)) {
             m_anchor = rect.topLeft();
             m_narrow = true;
@@ -515,11 +512,6 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
     if (!adding && onLabel) {
         m_anchor = labelRect(m_grabbed).topLeft();
         m_drag = Drag::Label;
-        return;
-    }
-    if (!adding && !m_grabbed.areas.isEmpty() && resizableArea() >= 0) {
-        m_sides = sidesAt(m_map.areas.at(resizableArea()).rect, position);
-        m_drag = Drag::Resize;
         return;
     }
 

@@ -121,8 +121,7 @@ private:
     bool isDrawingNewLink() const { return m_drag == Drag::Link && m_movedLink < 0; }
     // The single area selected, or -1.
     int resizableArea() const;
-    // Which sides of the area's frame the position is on: two at a corner.
-    Qt::Edges sidesAt(const QRectF &area, const QPointF &position) const;
+    bool isOnFrame(const QRectF &area, const QPointF &position) const;
     // Whether the link being drawn may end at the node. One that is moved to
     // another node does not stand in its own way.
     bool mayLinkTo(int node) const;

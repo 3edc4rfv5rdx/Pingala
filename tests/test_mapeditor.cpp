@@ -176,10 +176,10 @@ private slots:
         drag(editor, QPointF(500, 500), QPointF(560, 540));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 260, 140));
 
-        // By its sides, not past each other.
-        drag(editor, QPointF(300, 450), QPointF(260, 470));
+        // By the handles of its sides, not past each other.
+        drag(editor, QPointF(300, 470), QPointF(260, 490));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(260, 400, 300, 140));
-        drag(editor, QPointF(450, 400), QPointF(450, 900));
+        drag(editor, QPointF(410, 400), QPointF(410, 900));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(260, 520, 300, 20));
         editor.undo();
         // The inside moves it while it is selected; a click there lets it go.
@@ -187,9 +187,13 @@ private slots:
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 380, 300, 140));
         click(editor, QPointF(440, 460));
         QVERIFY(editor.selection().isEmpty());
-        // The frame resizes it at once, selected or not.
-        drag(editor, QPointF(600, 450), QPointF(640, 450));
-        QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 380, 340, 140));
+        // The frame beside the handles moves it at once, selected or not.
+        drag(editor, QPointF(600, 410), QPointF(640, 410));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(340, 380, 300, 140));
+        drag(editor, QPointF(400, 520), QPointF(400, 560));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(340, 420, 300, 140));
+        click(editor, QPointF(400, 560)); // a click there keeps it selected
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
 
         editor.removeSelected();
         QVERIFY(editor.map().areas.isEmpty());
@@ -272,7 +276,7 @@ private slots:
         QCOMPARE(editor.selection().areas, QSet<int>{0});
         editor.move(QPointF(260, 500));
         editor.release();
-        QCOMPARE(editor.map().areas.at(0).rect, QRectF(0, 400, 260, 200));
+        QCOMPARE(editor.map().areas.at(0).rect, QRectF(60, 400, 200, 200));
     }
 
     void movesLabels()
