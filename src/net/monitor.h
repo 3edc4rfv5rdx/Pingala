@@ -31,6 +31,10 @@ public:
     // number and address keeps its state.
     void updateMap(const NetworkMap &map);
 
+    // The limits have changed; 'map' is the one watched now. What is known of
+    // its nodes stays.
+    void setConfig(const MonitorConfig &config, const NetworkMap &map);
+
     NodeState state(int id) const { return m_tracker.state(id); }
     NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
     // The limits of the nodes when neither they nor the map have their own.

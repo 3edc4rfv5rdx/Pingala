@@ -132,6 +132,25 @@ private slots:
         QVERIFY(pinger->asked.count(0x7f000001u) >= 3 * pinger->asked.count(0x7f000002u));
     }
 
+    void takesNewLimits()
+    {
+        auto owned = std::make_unique<FakePinger>();
+        FakePinger *pinger = owned.get();
+        MonitorConfig config = quickConfig();
+        config.intervalMs = 600000;
+        Monitor monitor(config, std::move(owned));
+        const NetworkMap map = localMap();
+        monitor.setMap(map);
+        QTest::qWait(100);
+        QVERIFY(pinger->asked.count(0x7f000001u) <= 1);
+        monitor.setConfig(quickConfig(), map);
+        QCOMPARE(monitor.config().intervalMs, quickConfig().intervalMs);
+        QTRY_VERIFY(monitor.state(1) == NodeState::Up && monitor.state(2) == NodeState::Up);
+        // Others again: what is known stays.
+        monitor.setConfig(config, map);
+        QVERIFY(monitor.state(1) == NodeState::Up);
+    }
+
     void tellsWhyItCannotAsk()
     {
         auto owned = std::make_unique<FakePinger>();

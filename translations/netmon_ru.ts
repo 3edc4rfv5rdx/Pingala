@@ -90,14 +90,6 @@
         <translation>&amp;Настройки</translation>
     </message>
     <message>
-        <source>&amp;Language</source>
-        <translation>&amp;Язык</translation>
-    </message>
-    <message>
-        <source>System</source>
-        <translation>Системный</translation>
-    </message>
-    <message>
         <source>no map</source>
         <translation>карты нет</translation>
     </message>
@@ -387,6 +379,53 @@
     <message>
         <source>Map</source>
         <translation>Карта</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::SettingsDialog</name>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Системный</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Interval, s</source>
+        <translation>Интервал, с</translation>
+    </message>
+    <message>
+        <source>Timeout, s</source>
+        <translation>Тайм-аут, с</translation>
+    </message>
+    <message>
+        <source>Down after misses</source>
+        <translation>Упал: пропусков</translation>
+    </message>
+    <message>
+        <source>Up after answers</source>
+        <translation>Поднялся: ответов</translation>
+    </message>
+    <message>
+        <source>Poor: loss, %</source>
+        <translation>Плохо: потери, %</translation>
+    </message>
+    <message>
+        <source>Poor: RTT, ms</source>
+        <translation>Плохо: RTT, мс</translation>
+    </message>
+    <message>
+        <source>Good again after, s</source>
+        <translation>Снова хорошо через, с</translation>
+    </message>
+    <message>
+        <source>Grace after outage, s</source>
+        <translation>Отсрочка после аварии, с</translation>
     </message>
 </context>
 </TS>

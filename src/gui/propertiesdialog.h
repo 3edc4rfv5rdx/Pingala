@@ -1,25 +1,18 @@
 #pragma once
 
-#include "networkmap.h"
+#include "formdialog.h"
 #include "statetracker.h"
-
-#include <QDialog>
 
 class QCheckBox;
 class QComboBox;
-class QFormLayout;
-class QLabel;
-class QLineEdit;
 
 namespace netmon {
 
 class MapEditor;
 
 // The properties of the one part of the map that is selected in the editor, or
-// of the map itself when nothing is.
-// OK changes them all in one step; with something wrong typed it says what
-// and stays open.
-class PropertiesDialog : public QDialog
+// of the map itself when nothing is. OK changes them all in one step.
+class PropertiesDialog : public FormDialog
 {
     Q_OBJECT
 
@@ -31,20 +24,12 @@ public:
     void accept() override;
 
 private:
-    QLineEdit *addField(const QString &label, const QString &text);
-    // A number that may be left out for the common one. It is typed in units
-    // of which 'scale' make one of the value kept.
-    QLineEdit *addLimit(const QString &label, int own, int common, double scale = 1.0);
     void addNodeFields(const MapNode &node, bool isRoot, const MonitorConfig &common);
 
-    // These return false when the dialog is to stay open.
+    // False when the dialog is to stay open.
     bool applyNode();
-    bool readLimit(QLineEdit *field, const Range &range, int &limit, double scale = 1.0);
-    bool refuse(QLineEdit *field, const QString &reason);
 
     MapEditor *m_editor;
-    QFormLayout *m_form;
-    QLabel *m_hint;
 
     // What the fields belong to; none of these is set for the map itself.
     int m_nodeId = NO_NODE;

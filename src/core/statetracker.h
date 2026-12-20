@@ -10,6 +10,13 @@
 
 namespace netmon {
 
+constexpr int MS_PER_SECOND = 1000;
+// What the numbers below may be, beside those a node can have of its own.
+constexpr Range TIMEOUT_MS_RANGE{50, INTERVAL_MS_RANGE.most};
+constexpr Range UP_AFTER_RANGE{1, 100};
+// Of the times that are set in seconds.
+constexpr Range SECONDS_RANGE{0, 3600};
+
 // When a node counts as down, and when as working badly.
 struct MonitorConfig
 {
@@ -62,6 +69,8 @@ class StateTracker
 public:
     explicit StateTracker(const MonitorConfig &config = MonitorConfig());
 
+    // Holds from the next setMap() or updateMap() on.
+    void setConfig(const MonitorConfig &config) { m_config = config; }
     void setMap(const NetworkMap &map, qint64 now);
     // The map was edited: a node that keeps its number and address keeps what
     // is known of it.

@@ -30,6 +30,7 @@ public:
     // Those not in the file yet are written there with their usual values, to
     // be seen and edited.
     static MonitorConfig monitorConfig();
+    static void setMonitorConfig(const MonitorConfig &config);
 
     static QByteArray windowGeometry();
     static void setWindowGeometry(const QByteArray &geometry);

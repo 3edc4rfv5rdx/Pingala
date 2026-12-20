@@ -57,11 +57,6 @@ void writeValue(const char *key, const QVariant &value)
         .setValue(QLatin1String(key), value);
 }
 
-const int MS_PER_SECOND = 1000;
-const Range TIMEOUT_MS_RANGE{50, INTERVAL_MS_RANGE.most};
-const Range UP_AFTER_RANGE{1, 100};
-const Range SECONDS_RANGE{0, 3600};
-
 // A whole number kept within the limits; 'usual' when there is none, and it
 // is written down then.
 int readNumber(const char *key, int usual, const Range &range)
@@ -140,6 +135,18 @@ MonitorConfig AppSettings::monitorConfig()
     config.graceMs = MS_PER_SECOND
                      * readNumber(KEY_GRACE, config.graceMs / MS_PER_SECOND, SECONDS_RANGE);
     return config;
+}
+
+void AppSettings::setMonitorConfig(const MonitorConfig &config)
+{
+    writeValue(KEY_INTERVAL, config.intervalMs);
+    writeValue(KEY_TIMEOUT, config.timeoutMs);
+    writeValue(KEY_DOWN_AFTER, config.downAfter);
+    writeValue(KEY_UP_AFTER, config.upAfter);
+    writeValue(KEY_LOSS, config.lossPercent);
+    writeValue(KEY_SLOW, config.slowMs);
+    writeValue(KEY_RECOVER, config.recoverMs / MS_PER_SECOND);
+    writeValue(KEY_GRACE, config.graceMs / MS_PER_SECOND);
 }
 
 QByteArray AppSettings::windowGeometry()

@@ -1,10 +1,11 @@
 #include "statetext.h"
 
+#include "statetracker.h"
+
 namespace netmon {
 
 namespace {
 
-const qint64 MS_PER_SECOND = 1000;
 const qint64 SECONDS_PER_MINUTE = 60;
 const qint64 MINUTES_PER_HOUR = 60;
 const qint64 HOURS_PER_DAY = 24;

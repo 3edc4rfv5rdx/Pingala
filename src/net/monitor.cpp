@@ -62,6 +62,13 @@ void Monitor::updateMap(const NetworkMap &map)
     takeTargets(map);
 }
 
+void Monitor::setConfig(const MonitorConfig &config, const NetworkMap &map)
+{
+    m_config = config;
+    m_tracker.setConfig(config);
+    updateMap(map);
+}
+
 void Monitor::takeTargets(const NetworkMap &map)
 {
     // The names looked up now are found by their places in the old list.

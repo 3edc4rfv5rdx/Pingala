@@ -7,7 +7,6 @@
 #include <QString>
 
 class QAction;
-class QActionGroup;
 class QLabel;
 class QMenu;
 class QStackedWidget;
@@ -69,6 +68,7 @@ private:
     // Of what is selected, or of the map when nothing is; false when the user
     // has cancelled.
     bool editProperties();
+    void editSettings();
     // What can be done with what is at the position.
     void showMenu(const QPointF &position);
 
@@ -103,14 +103,12 @@ private:
     QAction *m_smallerAction = nullptr;
     QMenu *m_mapMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
-    QMenu *m_settingsMenu = nullptr;
-    QMenu *m_languageMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_openAction = nullptr;
     QAction *m_propertiesAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_quitAction = nullptr;
-    QAction *m_systemLanguageAction = nullptr;
+    QAction *m_settingsAction = nullptr;
 };
 
 } // namespace netmon

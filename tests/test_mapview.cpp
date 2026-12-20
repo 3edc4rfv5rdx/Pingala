@@ -7,6 +7,7 @@
 #include "mapview.h"
 #include "nodeicons.h"
 #include "pictureshift.h"
+#include "settingsdialog.h"
 #include "statetext.h"
 #include "theme.h"
 
@@ -16,6 +17,7 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QKeySequence>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -167,6 +169,41 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         QVERIFY(file.readAll().contains("intervalMs=2000"));
         QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
+    }
+
+    void changesSettings()
+    {
+        MonitorConfig before;
+        before.graceMs = 45000;
+        SettingsDialog dialog(before, QStringLiteral("uk"));
+        QCOMPARE(dialog.language(), QStringLiteral("uk"));
+        // In the order of the dialog: interval, timeout, misses and so on.
+        const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
+        QCOMPARE(fields.size(), 8);
+        QCOMPARE(fields.at(0)->text(), QStringLiteral("2"));
+        QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
+        fields.at(0)->setText(QStringLiteral("0,5"));
+        dialog.accept(); // the timeout is longer than the interval
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        QCOMPARE(dialog.config().intervalMs, before.intervalMs);
+        fields.at(1)->setText(QStringLiteral("0.4"));
+        fields.at(2)->setText(QStringLiteral("1"));
+        dialog.accept(); // one miss alone is never a failure
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        fields.at(2)->clear(); // the usual one
+        dialog.accept();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+
+        AppSettings::setMonitorConfig(dialog.config());
+        const MonitorConfig saved = AppSettings::monitorConfig();
+        QCOMPARE(saved.intervalMs, 500);
+        QCOMPARE(saved.timeoutMs, 400);
+        QCOMPARE(saved.downAfter, MonitorConfig().downAfter);
+        QCOMPARE(saved.graceMs, 45000);
+        AppSettings::setMonitorConfig(MonitorConfig());
+
+        // Not known: as the system.
+        QVERIFY(SettingsDialog(before, QStringLiteral("xx")).language().isEmpty());
     }
 
     void saysDurations()

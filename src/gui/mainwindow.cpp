@@ -9,10 +9,10 @@
 #include "networkmap.h"
 #include "pictureshift.h"
 #include "propertiesdialog.h"
+#include "settingsdialog.h"
 #include "theme.h"
 
 #include <QAction>
-#include <QActionGroup>
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDir>
@@ -246,6 +246,21 @@ bool MainWindow::editProperties()
     return dialog.exec() == QDialog::Accepted;
 }
 
+void MainWindow::editSettings()
+{
+    const QString language = AppSettings::language();
+    SettingsDialog dialog(m_monitor->config(), language, this);
+    setTextPixels(&dialog, EDIT_TEXT_PIXELS);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    AppSettings::setMonitorConfig(dialog.config());
+    m_monitor->setConfig(dialog.config(), m_editor->map());
+    if (dialog.language() != language) {
+        AppSettings::setLanguage(dialog.language());
+        installLanguage();
+    }
+}
+
 void MainWindow::showMenu(const QPointF &position)
 {
     QMenu menu(this);
@@ -328,30 +343,12 @@ void MainWindow::createMenus()
     m_fitAction = m_mapMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
     m_mapMenu->addSeparator();
+    m_settingsAction = m_mapMenu->addAction(QString(), this, &MainWindow::editSettings);
+    m_mapMenu->addSeparator();
     m_quitAction = m_mapMenu->addAction(QString(), this, &QWidget::close);
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
     createEditMenu();
-
-    m_settingsMenu = menuBar()->addMenu(QString());
-    m_languageMenu = m_settingsMenu->addMenu(QString());
-    QActionGroup *languages = new QActionGroup(this);
-    // An empty code follows the system.
-    const auto addLanguage = [&](const QString &code, const QString &name) {
-        QAction *action = m_languageMenu->addAction(name);
-        action->setCheckable(true);
-        action->setChecked(code == AppSettings::language());
-        languages->addAction(action);
-        connect(action, &QAction::triggered, this, [code] {
-            AppSettings::setLanguage(code);
-            installLanguage();
-        });
-        return action;
-    };
-    m_systemLanguageAction = addLanguage(QString(), QString());
-    const QStringList codes = supportedLanguages();
-    for (const QString &code : codes)
-        addLanguage(code, languageName(code));
 
     retranslate();
 }
@@ -368,9 +365,7 @@ void MainWindow::retranslate()
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));
-    m_settingsMenu->setTitle(tr("&Settings"));
-    m_languageMenu->setTitle(tr("&Language"));
-    m_systemLanguageAction->setText(tr("System"));
+    m_settingsAction->setText(tr("&Settings"));
 
     m_undoAction->setText(tr("Undo"));
     m_redoAction->setText(tr("Redo"));

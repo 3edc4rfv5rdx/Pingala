@@ -21,7 +21,7 @@ Once on every Linux computer NetMon runs on; the program says so itself when it 
 echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-netmon-ping.conf && sudo sysctl --system
 ```
 
-How often nodes are asked, and when they count as down, is in `~/.NetMon/settings.ini`.
+How often nodes are asked, and when they count as down, is set in the window of settings (Map, Settings).
 
 ## Run
 

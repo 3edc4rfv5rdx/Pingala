@@ -1,6 +1,7 @@
 # GUI library: a thin layer over netmon_core. Tests link it too.
 add_library(netmon_gui STATIC
     appsettings.h appsettings.cpp
+    formdialog.h formdialog.cpp
     language.h language.cpp
     mainwindow.h mainwindow.cpp
     mapeditor.h mapeditor.cpp
@@ -10,6 +11,7 @@ add_library(netmon_gui STATIC
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
     propertiesdialog.h propertiesdialog.cpp
+    settingsdialog.h settingsdialog.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
 )
