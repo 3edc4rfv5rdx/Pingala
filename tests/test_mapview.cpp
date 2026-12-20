@@ -1,0 +1,133 @@
+#include "language.h"
+#include "mapitems.h"
+#include "mapscene.h"
+#include "mapview.h"
+#include "theme.h"
+
+#include <QGraphicsScene>
+#include <QImage>
+#include <QPainter>
+#include <QTranslator>
+#include <QtTest>
+
+using namespace netmon;
+
+namespace {
+
+MapNode node(int id, NodeKind kind, const QPointF &position)
+{
+    MapNode result;
+    result.id = id;
+    result.name = QStringLiteral("N%1").arg(id);
+    result.host = QStringLiteral("10.0.0.%1").arg(id);
+    result.kind = kind;
+    result.position = position;
+    return result;
+}
+
+NetworkMap sampleMap()
+{
+    NetworkMap map;
+    map.root = 1;
+    map.nodes = {node(1, NodeKind::Router, QPointF(0, 0)),
+                 node(2, NodeKind::Switch, QPointF(400, 0))};
+    // Written from the far end.
+    map.links = {MapLink{2, 1, QString()}};
+    return map;
+}
+
+// The scene around 'center', one pixel to a map unit.
+QImage picture(QGraphicsScene &scene, const QPointF &center, int size)
+{
+    QImage image(size, size, QImage::Format_RGB32);
+    QPainter painter(&image);
+    scene.render(&painter, QRectF(image.rect()),
+                 QRectF(center.x() - size / 2.0, center.y() - size / 2.0, size, size));
+    return image;
+}
+
+int pixelsOf(const QImage &image, const QColor &color)
+{
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, y) == color)
+                ++count;
+        }
+    }
+    return count;
+}
+
+} // namespace
+
+class TestMapView : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void drawsEveryKindAndState()
+    {
+        const int size = 100;
+        for (NodeKind kind : {NodeKind::Router, NodeKind::Switch, NodeKind::AccessPoint,
+                              NodeKind::Server, NodeKind::Internet, NodeKind::Other}) {
+            for (NodeState state : {NodeState::Unknown, NodeState::NotChecked, NodeState::Up,
+                                    NodeState::Degraded, NodeState::Down, NodeState::LikelyDown,
+                                    NodeState::Unreachable}) {
+                NetworkMap map;
+                map.root = 1;
+                map.nodes = {node(1, kind, QPointF(0, 0))};
+                MapScene scene;
+                scene.setMap(map);
+                scene.setNodeState(1, state);
+                const QImage image = picture(scene, QPointF(0, 0), size);
+                const StateStyle style = stateStyle(state);
+                QVERIFY(pixelsOf(image, style.color) > 0);
+                // Black is not the background: it is only on a circle.
+                QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0, style.disc);
+            }
+        }
+    }
+
+    void linkTakesStateOfFarEnd()
+    {
+        MapScene scene;
+        scene.setMap(sampleMap());
+        const QPointF middle(200, 0);
+        const int size = 20;
+        scene.setNodeState(1, NodeState::Down);
+        QCOMPARE(pixelsOf(picture(scene, middle, size), stateStyle(NodeState::Down).color), 0);
+        scene.setNodeState(2, NodeState::Down);
+        QVERIFY(pixelsOf(picture(scene, middle, size), stateStyle(NodeState::Down).color) > 0);
+        scene.setNodeState(99, NodeState::Up); // not on the map
+    }
+
+    void fitsMapToWindow()
+    {
+        MapView view;
+        view.resize(800, 600);
+        view.setMap(sampleMap());
+        view.show();
+        const auto whole = [&view] {
+            return view.mapToScene(view.viewport()->rect()).boundingRect()
+                .contains(view.mapScene()->contentRect());
+        };
+        QVERIFY(whole());
+        view.resize(300, 200);
+        QTRY_COMPARE(view.viewport()->size(), QSize(300, 200));
+        QVERIFY(view.isFitted());
+        QVERIFY(whole());
+    }
+
+    void loadsTranslations()
+    {
+        for (const QString &language : {QStringLiteral("uk"), QStringLiteral("ru")}) {
+            QVERIFY(supportedLanguages().contains(language));
+            QTranslator translator;
+            QVERIFY(loadTranslation(translator, language));
+            QVERIFY(!translator.translate("netmon::MainWindow", "&Quit").isEmpty());
+        }
+    }
+};
+
+QTEST_MAIN(TestMapView)
+#include "test_mapview.moc"

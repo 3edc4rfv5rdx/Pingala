@@ -1,0 +1,37 @@
+#pragma once
+
+#include "nodestate.h"
+
+#include <QColor>
+#include <QPalette>
+
+namespace netmon {
+
+// The colours of the program; it has a dark look only.
+namespace color {
+extern const QColor BACKGROUND;
+extern const QColor TEXT;
+extern const QColor AREA;
+} // namespace color
+
+// Widths of the lines on the map, in screen pixels at any zoom; chosen for a
+// Full HD screen.
+constexpr double LINE_PIXELS = 3.0;
+constexpr double THICK_LINE_PIXELS = 6.0;
+
+// How a node in a given state is drawn. Its link to the node nearer to the
+// root takes the same colour and width.
+struct StateStyle
+{
+    QColor color;
+    double linePixels = LINE_PIXELS;
+    // The drawing is black on a filled circle of 'color'.
+    bool disc = false;
+    bool questionMark = false;
+};
+StateStyle stateStyle(NodeState state);
+
+// The dark palette of the windows.
+QPalette darkPalette();
+
+} // namespace netmon

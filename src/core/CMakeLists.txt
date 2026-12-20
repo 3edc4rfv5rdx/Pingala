@@ -1,0 +1,13 @@
+# Logic library: the map and all logic. Never QtWidgets.
+add_library(netmon_core STATIC
+    jsonio.h jsonio.cpp
+    networkmap.h networkmap.cpp
+    nodestate.h nodestate.cpp
+    version.h version.cpp
+)
+target_include_directories(netmon_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(netmon_core PUBLIC Qt6::Core)
+# Given to this file alone: the version changes with every build, and would
+# compile the whole target again.
+set_property(SOURCE version.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    NETMON_VERSION="${PROJECT_VERSION}")

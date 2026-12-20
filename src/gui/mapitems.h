@@ -1,0 +1,78 @@
+#pragma once
+
+#include "networkmap.h"
+#include "nodestate.h"
+
+#include <QFont>
+#include <QGraphicsItem>
+#include <QLineF>
+#include <QPainterPath>
+
+namespace netmon {
+
+// The filled circle of a node that is down: larger than the plain drawing.
+constexpr double DISC_RADIUS = 42.0;
+
+// The drawing of a node with its name and address below it.
+class NodeItem : public QGraphicsItem
+{
+public:
+    explicit NodeItem(const MapNode &node);
+
+    NodeState state() const { return m_state; }
+    void setState(NodeState state);
+
+    QRectF boundingRect() const override { return m_bounds; }
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+               QWidget *widget) override;
+
+private:
+    QPainterPath m_icon;
+    QString m_name;
+    QString m_host;
+    QRectF m_nameRect;
+    QRectF m_hostRect;
+    QRectF m_bounds;
+    NodeState m_state;
+};
+
+// A link between two nodes; it stops short of their drawings.
+class LinkItem : public QGraphicsItem
+{
+public:
+    LinkItem(const QPointF &from, const QPointF &to, const QString &label);
+
+    NodeState state() const { return m_state; }
+    // The state of the link's end that is farther from the root.
+    void setState(NodeState state);
+
+    QRectF boundingRect() const override { return m_bounds; }
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+               QWidget *widget) override;
+
+private:
+    QLineF m_line; // null when the nodes are too close to show it
+    QString m_label;
+    QRectF m_labelRect;
+    QRectF m_bounds;
+    NodeState m_state = NodeState::Unknown;
+};
+
+// A titled frame around a group of nodes.
+class AreaItem : public QGraphicsItem
+{
+public:
+    explicit AreaItem(const MapArea &area);
+
+    QRectF boundingRect() const override { return m_bounds; }
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+               QWidget *widget) override;
+
+private:
+    QRectF m_frame;
+    QString m_title;
+    QRectF m_titleRect;
+    QRectF m_bounds;
+};
+
+} // namespace netmon

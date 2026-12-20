@@ -1,0 +1,188 @@
+#include "networkmap.h"
+
+#include "jsonio.h"
+
+#include <QStringList>
+
+#include <climits>
+
+namespace netmon {
+
+namespace {
+
+const char FILE_TYPE_MAP[] = "netmon-map";
+// The newest format of the file this program reads.
+const int MAP_FORMAT = 1;
+
+const char KEY_ROOT[] = "root";
+const char KEY_NODES[] = "nodes";
+const char KEY_LINKS[] = "links";
+const char KEY_AREAS[] = "areas";
+const char KEY_ID[] = "id";
+const char KEY_NAME[] = "name";
+const char KEY_HOST[] = "host";
+const char KEY_KIND[] = "kind";
+const char KEY_NOTE[] = "note";
+const char KEY_X[] = "x";
+const char KEY_Y[] = "y";
+const char KEY_WIDTH[] = "width";
+const char KEY_HEIGHT[] = "height";
+const char KEY_FROM[] = "from";
+const char KEY_TO[] = "to";
+const char KEY_LABEL[] = "label";
+const char KEY_TITLE[] = "title";
+
+// Positions and sizes beyond this are a mistake in the file.
+const int MAX_COORDINATE = 100000;
+
+// Names of the kinds in the file, in the order of NodeKind.
+const QStringList &kindNames()
+{
+    static const QStringList names = {
+        QStringLiteral("router"),   QStringLiteral("switch"), QStringLiteral("ap"),
+        QStringLiteral("server"),   QStringLiteral("internet"), QStringLiteral("other"),
+    };
+    return names;
+}
+
+QPointF readPosition(JsonReader &reader, const QJsonObject &object, const QString &where)
+{
+    const double x = reader.number(object, KEY_X, where, -MAX_COORDINATE, MAX_COORDINATE);
+    const double y = reader.number(object, KEY_Y, where, -MAX_COORDINATE, MAX_COORDINATE);
+    return QPointF(x, y);
+}
+
+// The representative of the group 'id' is in: nodes linked so far share one.
+int groupOf(const QHash<int, int> &groups, int id)
+{
+    while (groups.value(id) != id)
+        id = groups.value(id);
+    return id;
+}
+
+} // namespace
+
+QHash<int, int> nodeParents(const NetworkMap &map)
+{
+    QHash<int, QList<int>> neighbours;
+    for (const MapLink &link : map.links) {
+        neighbours[link.from].append(link.to);
+        neighbours[link.to].append(link.from);
+    }
+
+    QList<int> starts;
+    if (map.root != NO_NODE)
+        starts.append(map.root);
+    for (const MapNode &node : map.nodes)
+        starts.append(node.id);
+
+    QHash<int, int> parents;
+    for (int start : starts) {
+        if (parents.contains(start))
+            continue;
+        parents.insert(start, NO_NODE);
+        QList<int> waiting = {start};
+        while (!waiting.isEmpty()) {
+            const int id = waiting.takeLast();
+            const QList<int> next = neighbours.value(id);
+            for (int neighbour : next) {
+                if (parents.contains(neighbour))
+                    continue;
+                parents.insert(neighbour, id);
+                waiting.append(neighbour);
+            }
+        }
+    }
+    return parents;
+}
+
+bool MapFile::read(const QString &path, NetworkMap &map, QString &error)
+{
+    QJsonObject root;
+    if (!JsonFile::read(path, root, error))
+        return false;
+    if (!fromJson(root, map, error)) {
+        error = withPlace(path, error);
+        return false;
+    }
+    return true;
+}
+
+bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
+{
+    JsonReader reader;
+    NetworkMap result;
+    reader.header(root, FILE_TYPE_MAP, MAP_FORMAT);
+
+    // Each node starts as a group of its own; a link joins two groups.
+    QHash<int, int> groups;
+    // Reads a reference to a node that must exist.
+    const auto readNodeId = [&](const QJsonObject &object, const char *key,
+                                const QString &where) {
+        const int id = reader.integer(object, key, where, 1, INT_MAX);
+        if (reader.ok() && !groups.contains(id))
+            reader.fail(JsonReader::pathOf(where, key), tr("there is no node with this number"));
+        return id;
+    };
+
+    const QList<QJsonObject> nodes = reader.objectList(root, KEY_NODES, QString());
+    for (int i = 0; i < int(nodes.size()); ++i) {
+        const QJsonObject &object = nodes.at(i);
+        const QString where = JsonReader::pathOf(QLatin1String(KEY_NODES), i);
+        MapNode node;
+        node.id = reader.integer(object, KEY_ID, where, 1, INT_MAX);
+        if (reader.ok() && groups.contains(node.id))
+            reader.fail(JsonReader::pathOf(where, KEY_ID), tr("the number is used twice"));
+        node.name = reader.nonEmptyString(object, KEY_NAME, where);
+        node.host = reader.optionalString(object, KEY_HOST, where).trimmed();
+        node.kind = static_cast<NodeKind>(reader.choice(object, KEY_KIND, where, kindNames()));
+        node.position = readPosition(reader, object, where);
+        node.note = reader.optionalString(object, KEY_NOTE, where);
+        groups.insert(node.id, node.id);
+        result.nodes.append(node);
+    }
+
+    const QList<QJsonObject> links = reader.optionalObjectList(root, KEY_LINKS, QString());
+    for (int i = 0; i < int(links.size()); ++i) {
+        const QJsonObject &object = links.at(i);
+        const QString where = JsonReader::pathOf(QLatin1String(KEY_LINKS), i);
+        MapLink link;
+        link.from = readNodeId(object, KEY_FROM, where);
+        link.to = readNodeId(object, KEY_TO, where);
+        link.label = reader.optionalString(object, KEY_LABEL, where);
+        if (reader.ok()) {
+            const int fromGroup = groupOf(groups, link.from);
+            const int toGroup = groupOf(groups, link.to);
+            // Also a node linked to itself, and a second link of one pair.
+            if (fromGroup == toGroup)
+                reader.fail(where, tr("the link closes a ring"));
+            groups.insert(fromGroup, toGroup);
+        }
+        result.links.append(link);
+    }
+
+    const QList<QJsonObject> areas = reader.optionalObjectList(root, KEY_AREAS, QString());
+    for (int i = 0; i < int(areas.size()); ++i) {
+        const QJsonObject &object = areas.at(i);
+        const QString where = JsonReader::pathOf(QLatin1String(KEY_AREAS), i);
+        MapArea area;
+        area.title = reader.optionalString(object, KEY_TITLE, where);
+        const QPointF corner = readPosition(reader, object, where);
+        const double width = reader.number(object, KEY_WIDTH, where, 1, MAX_COORDINATE);
+        const double height = reader.number(object, KEY_HEIGHT, where, 1, MAX_COORDINATE);
+        area.rect = QRectF(corner, QSizeF(width, height));
+        result.areas.append(area);
+    }
+
+    if (!result.nodes.isEmpty())
+        result.root = readNodeId(root, KEY_ROOT, QString());
+
+    if (!reader.ok()) {
+        error = reader.error();
+        return false;
+    }
+    map = result;
+    return true;
+}
+
+} // namespace netmon

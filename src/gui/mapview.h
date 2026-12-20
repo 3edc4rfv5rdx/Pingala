@@ -1,0 +1,48 @@
+#pragma once
+
+#include "networkmap.h"
+
+#include <QGraphicsView>
+
+namespace netmon {
+
+class MapScene;
+
+// Shows the map. It is kept fitted to the window until the user zooms or
+// drags it; fitMap() fits it again.
+class MapView : public QGraphicsView
+{
+    Q_OBJECT
+
+public:
+    // One wheel notch changes the scale by this factor.
+    static constexpr double ZOOM_STEP = 1.25;
+    // Scale limits, in screen pixels per map unit.
+    static constexpr double MIN_SCALE = 0.1;
+    static constexpr double MAX_SCALE = 8.0;
+    // A small map is not blown up beyond this to fill the window.
+    static constexpr double MAX_FIT_SCALE = 2.0;
+
+    explicit MapView(QWidget *parent = nullptr);
+
+    MapScene *mapScene() const { return m_scene; }
+    double currentScale() const { return transform().m11(); }
+    // The map follows the size of the window.
+    bool isFitted() const { return m_fitted; }
+
+    void setMap(const NetworkMap &map);
+
+public slots:
+    void fitMap();
+
+protected:
+    void wheelEvent(QWheelEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+
+private:
+    MapScene *m_scene;
+    bool m_fitted = true;
+};
+
+} // namespace netmon

@@ -1,0 +1,156 @@
+#include "jsonio.h"
+#include "networkmap.h"
+#include "nodestate.h"
+
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace netmon;
+
+namespace {
+
+// A map with nodes 1, 2 and 3, and whatever 'rest' adds.
+QByteArray mapWith(const QByteArray &rest)
+{
+    return R"({"type": "netmon-map", "format": 1, "nodes": [
+        {"id": 1, "name": "A", "host": "10.0.0.1", "kind": "router", "x": 0, "y": 0},
+        {"id": 2, "name": "B", "kind": "switch", "x": 100, "y": 50.5},
+        {"id": 3, "name": "C", "host": "c.lan", "kind": "ap", "x": -100, "y": 50}
+        ], )" + rest + "}";
+}
+
+bool parseMap(const QByteArray &data, NetworkMap &map, QString &error)
+{
+    QJsonObject root;
+    return JsonFile::parse(data, QString(), root, error) && MapFile::fromJson(root, map, error);
+}
+
+} // namespace
+
+class TestNetworkMap : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void readsMap()
+    {
+        NetworkMap map;
+        QString error;
+        QVERIFY2(parseMap(mapWith(R"("root": 2, "links": [{"from": 2, "to": 1, "label": "1G"}],
+                                     "areas": [{"title": "T", "x": 1, "y": 2,
+                                                "width": 3, "height": 4}])"),
+                          map, error),
+                 qPrintable(error));
+        QCOMPARE(map.root, 2);
+        QCOMPARE(map.nodes.size(), 3);
+        QCOMPARE(map.nodes.at(1).name, QStringLiteral("B"));
+        QCOMPARE(map.nodes.at(1).position, QPointF(100, 50.5));
+        QVERIFY(map.nodes.at(2).kind == NodeKind::AccessPoint);
+        QCOMPARE(map.links.size(), 1);
+        QCOMPARE(map.links.at(0).label, QStringLiteral("1G"));
+        QCOMPARE(map.areas.at(0).rect, QRectF(1, 2, 3, 4));
+        QVERIFY(initialState(map.nodes.at(0)) == NodeState::Unknown);
+        QVERIFY(initialState(map.nodes.at(1)) == NodeState::NotChecked);
+    }
+
+    void readsEmptyMap()
+    {
+        NetworkMap map;
+        QString error;
+        QVERIFY2(parseMap(R"({"type": "netmon-map", "format": 1, "nodes": []})", map, error),
+                 qPrintable(error));
+        QCOMPARE(map.root, NO_NODE);
+    }
+
+    void rejectsWrongMaps_data()
+    {
+        QTest::addColumn<QByteArray>("data");
+        QTest::addColumn<QString>("place");
+        QTest::newRow("not json") << QByteArray("{\n\n!") << QString("line 3");
+        QTest::newRow("another type")
+            << QByteArray(R"({"type": "x", "format": 1, "nodes": []})") << QString();
+        QTest::newRow("newer format")
+            << QByteArray(R"({"type": "netmon-map", "format": 2, "nodes": []})") << QString();
+        QTest::newRow("no root") << mapWith(R"("links": [])") << QString("root");
+        QTest::newRow("unknown root") << mapWith(R"("root": 9)") << QString("root");
+        QTest::newRow("link to nowhere")
+            << mapWith(R"("root": 1, "links": [{"from": 1, "to": 9}])")
+            << QString("links[0].to");
+        QTest::newRow("link to itself")
+            << mapWith(R"("root": 1, "links": [{"from": 1, "to": 1}])") << QString("links[0]");
+        QTest::newRow("doubled link")
+            << mapWith(R"("root": 1, "links": [{"from": 1, "to": 2}, {"from": 2, "to": 1}])")
+            << QString("links[1]");
+        QTest::newRow("ring")
+            << mapWith(R"("root": 1, "links": [{"from": 1, "to": 2}, {"from": 2, "to": 3},
+                                                {"from": 1, "to": 3}])")
+            << QString("links[2]");
+        QTest::newRow("doubled id")
+            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0},
+                {"id": 1, "name": "B", "kind": "router", "x": 0, "y": 0}]})")
+            << QString("nodes[1].id");
+        QTest::newRow("unknown kind")
+            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "toaster", "x": 0, "y": 0}]})")
+            << QString("nodes[0].kind");
+        QTest::newRow("far away")
+            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "router", "x": 1e300, "y": 0}]})")
+            << QString("nodes[0].x");
+        QTest::newRow("flat area")
+            << mapWith(R"("root": 1, "areas": [{"x": 0, "y": 0, "width": 0, "height": 5}])")
+            << QString("areas[0].width");
+    }
+
+    void rejectsWrongMaps()
+    {
+        QFETCH(QByteArray, data);
+        QFETCH(QString, place);
+        NetworkMap map;
+        map.root = 77;
+        QString error;
+        QVERIFY(!parseMap(data, map, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY2(error.contains(place), qPrintable(error));
+        QCOMPARE(map.root, 77); // left as it was
+    }
+
+    void findsParents()
+    {
+        NetworkMap map;
+        QString error;
+        // The link is written from the far end: its direction means nothing.
+        QVERIFY(parseMap(mapWith(R"("root": 1, "links": [{"from": 2, "to": 1}])"), map, error));
+        const QHash<int, int> parents = nodeParents(map);
+        QCOMPARE(parents.size(), 3);
+        QCOMPARE(parents.value(1), NO_NODE);
+        QCOMPARE(parents.value(2), 1);
+        QCOMPARE(parents.value(3), NO_NODE); // not linked to the root
+    }
+
+    void reportsUnreadableFile()
+    {
+        QTemporaryDir folder;
+        NetworkMap map;
+        QString error;
+        const QString path = folder.filePath(QStringLiteral("none.json"));
+        QVERIFY(!MapFile::read(path, map, error));
+        QVERIFY(error.startsWith(path));
+        error.clear();
+        QVERIFY(!MapFile::read(folder.path(), map, error)); // a folder
+        QVERIFY(!error.isEmpty());
+    }
+
+    void readsExample()
+    {
+        NetworkMap map;
+        QString error;
+        QVERIFY2(MapFile::read(QStringLiteral(NETMON_SOURCE_DIR "/examples/map.json"), map, error),
+                 qPrintable(error));
+        QCOMPARE(map.nodes.size(), 10);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestNetworkMap)
+#include "test_networkmap.moc"

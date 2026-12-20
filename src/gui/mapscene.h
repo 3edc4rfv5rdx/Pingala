@@ -1,0 +1,38 @@
+#pragma once
+
+#include "networkmap.h"
+#include "nodestate.h"
+
+#include <QGraphicsScene>
+#include <QHash>
+
+namespace netmon {
+
+class LinkItem;
+class NodeItem;
+
+// The drawing of a map.
+class MapScene : public QGraphicsScene
+{
+    Q_OBJECT
+
+public:
+    explicit MapScene(QObject *parent = nullptr);
+
+    // Replaces what is shown; every node starts in its initial state.
+    void setMap(const NetworkMap &map);
+    // Repaints the node and its link towards the root. Ignores a number that
+    // is not on the map.
+    void setNodeState(int id, netmon::NodeState state);
+
+    // The part of the scene the map takes; empty for an empty map.
+    QRectF contentRect() const { return m_contentRect; }
+
+private:
+    QHash<int, NodeItem *> m_nodes;
+    // By the number of the link's end that is farther from the root.
+    QHash<int, LinkItem *> m_links;
+    QRectF m_contentRect;
+};
+
+} // namespace netmon

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NetMon
+Comment=A network map that stays on the screen
+Comment[uk]=Карта мережі, що завжди на екрані
+Comment[ru]=Карта сети, которая всегда на экране
+Exec=netmon
+Icon=netmon
+Categories=Network;Monitor;
+Terminal=false

@@ -1,0 +1,79 @@
+#include "theme.h"
+
+namespace netmon {
+
+namespace color {
+const QColor BACKGROUND(13, 17, 23);
+const QColor TEXT(255, 255, 255);
+const QColor AREA(70, 110, 230);
+} // namespace color
+
+namespace {
+
+const QColor UP_COLOR(48, 209, 88);
+const QColor DEGRADED_COLOR(255, 149, 0);
+const QColor DOWN_COLOR(255, 45, 35);
+const QColor UNREACHABLE_COLOR(90, 200, 250);
+const QColor UNCHECKED_COLOR(255, 255, 255);
+
+const QColor WINDOW_COLOR(30, 36, 46);
+const QColor BUTTON_COLOR(48, 56, 70);
+const QColor HIGHLIGHT_COLOR(40, 100, 220);
+const QColor DISABLED_TEXT_COLOR(150, 160, 175);
+
+} // namespace
+
+StateStyle stateStyle(NodeState state)
+{
+    StateStyle style;
+    switch (state) {
+    case NodeState::Unknown:
+        style.color = UNCHECKED_COLOR;
+        style.questionMark = true;
+        break;
+    case NodeState::NotChecked:
+        style.color = UNCHECKED_COLOR;
+        break;
+    case NodeState::Up:
+        style.color = UP_COLOR;
+        break;
+    case NodeState::Degraded:
+        style.color = DEGRADED_COLOR;
+        style.linePixels = THICK_LINE_PIXELS;
+        break;
+    case NodeState::Down:
+        style.color = DOWN_COLOR;
+        style.disc = true;
+        break;
+    case NodeState::LikelyDown:
+        style.color = DOWN_COLOR;
+        style.disc = true;
+        style.questionMark = true;
+        break;
+    case NodeState::Unreachable:
+        style.color = UNREACHABLE_COLOR;
+        break;
+    }
+    return style;
+}
+
+QPalette darkPalette()
+{
+    QPalette palette(BUTTON_COLOR, WINDOW_COLOR);
+    palette.setColor(QPalette::WindowText, color::TEXT);
+    palette.setColor(QPalette::Text, color::TEXT);
+    palette.setColor(QPalette::ButtonText, color::TEXT);
+    palette.setColor(QPalette::Base, color::BACKGROUND);
+    palette.setColor(QPalette::AlternateBase, WINDOW_COLOR);
+    palette.setColor(QPalette::ToolTipBase, WINDOW_COLOR);
+    palette.setColor(QPalette::ToolTipText, color::TEXT);
+    palette.setColor(QPalette::Highlight, HIGHLIGHT_COLOR);
+    palette.setColor(QPalette::HighlightedText, color::TEXT);
+    for (QPalette::ColorRole role :
+         {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        palette.setColor(QPalette::Disabled, role, DISABLED_TEXT_COLOR);
+    }
+    return palette;
+}
+
+} // namespace netmon

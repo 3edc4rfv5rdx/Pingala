@@ -1,0 +1,84 @@
+#pragma once
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+namespace netmon {
+
+// "<place>: <message>", or the message alone when there is no place.
+QString withPlace(const QString &place, const QString &message);
+
+// Reads values out of parsed JSON and remembers the first thing that was
+// wrong. Every getter takes the object, the key and 'where': the path of the
+// object inside the file ("nodes[2]", empty for the root), used only for the
+// message. After a failure getters return zero values, so the caller can read
+// on and check ok() once at the end.
+class JsonReader
+{
+    Q_DECLARE_TR_FUNCTIONS(netmon::JsonReader)
+
+public:
+    bool ok() const { return m_error.isEmpty(); }
+    // Empty while ok(); otherwise "<where>: <what is wrong>".
+    QString error() const { return m_error; }
+
+    // Records a failure found by the caller. Only the first one is kept.
+    void fail(const QString &where, const QString &message);
+
+    // Checks "type" and "format" of a file's root object; 'newestFormat' is
+    // the newest format this program reads.
+    void header(const QJsonObject &root, const char *expectedType, int newestFormat);
+
+    // All of these require the key to be present and of the right kind.
+    int integer(const QJsonObject &object, const char *key, const QString &where,
+                int minimum, int maximum);
+    double number(const QJsonObject &object, const char *key, const QString &where,
+                  int minimum, int maximum);
+    QString string(const QJsonObject &object, const char *key, const QString &where);
+    // Text that must not be blank.
+    QString nonEmptyString(const QJsonObject &object, const char *key, const QString &where);
+    // One of 'names'; returns its index in the list, or 0 after a failure.
+    int choice(const QJsonObject &object, const char *key, const QString &where,
+               const QStringList &names);
+    // A list whose elements are all objects. The path of element i is
+    // pathOf(pathOf(where, key), i).
+    QList<QJsonObject> objectList(const QJsonObject &object, const char *key,
+                                  const QString &where);
+
+    // The same, empty when the key is absent.
+    QString optionalString(const QJsonObject &object, const char *key, const QString &where);
+    QList<QJsonObject> optionalObjectList(const QJsonObject &object, const char *key,
+                                          const QString &where);
+
+    // "<where>.<key>", or just the key at the root.
+    static QString pathOf(const QString &where, const char *key);
+    // "<where>[<index>]" for an element of a list.
+    static QString pathOf(const QString &where, int index);
+
+private:
+    // Fetches a value; records "the value is missing" when the key is absent.
+    bool find(const QJsonObject &object, const char *key, const QString &where, QJsonValue &value);
+
+    QString m_error;
+};
+
+// Whole files. On failure they return false and put a message for the user
+// into 'error'.
+class JsonFile
+{
+    Q_DECLARE_TR_FUNCTIONS(netmon::JsonFile)
+
+public:
+    static bool read(const QString &path, QJsonObject &root, QString &error);
+    // The same for what a file named 'place' holds, already read.
+    static bool parse(const QByteArray &data, const QString &place, QJsonObject &root,
+                      QString &error);
+};
+
+} // namespace netmon
