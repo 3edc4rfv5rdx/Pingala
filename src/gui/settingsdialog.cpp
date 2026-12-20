@@ -4,15 +4,20 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QHBoxLayout>
 #include <QLineEdit>
+#include <QLocale>
+#include <QTimeEdit>
 
 namespace netmon {
 
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
-                               const QString &language, QWidget *parent)
+                               const ScreenSchedule &schedule, const QString &language,
+                               QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
+    , m_schedule(schedule)
     , m_language(new QComboBox)
 {
     setWindowTitle(tr("Settings"));
@@ -41,8 +46,43 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = new QCheckBox(tr("Flash background"));
     m_flash->setChecked(alarms.flash);
     addRow(QString(), m_flash);
+    addSchedule();
     m_interval->setFocus();
     m_interval->selectAll();
+}
+
+void SettingsDialog::addSchedule()
+{
+    m_screensaver = new QCheckBox(tr("Screensaver"));
+    m_screensaver->setChecked(m_schedule.screensaver);
+    addRow(QString(), m_screensaver);
+
+    QWidget *days = new QWidget;
+    QHBoxLayout *daysLayout = new QHBoxLayout(days);
+    daysLayout->setContentsMargins(0, 0, 0, 0);
+    const QLocale locale(currentLanguage());
+    for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+        QCheckBox *box = new QCheckBox(locale.standaloneDayName(day, QLocale::ShortFormat));
+        box->setChecked(m_schedule.workDays.contains(day));
+        daysLayout->addWidget(box);
+        m_workDays.append(box);
+    }
+    addRow(tr("Work days"), days);
+
+    m_workHours = new QWidget;
+    QHBoxLayout *hoursLayout = new QHBoxLayout(m_workHours);
+    hoursLayout->setContentsMargins(0, 0, 0, 0);
+    m_from = new QTimeEdit(m_schedule.from);
+    m_to = new QTimeEdit(m_schedule.to);
+    for (QTimeEdit *edit : {m_from, m_to}) {
+        edit->setDisplayFormat(QStringLiteral("HH:mm"));
+        hoursLayout->addWidget(edit);
+    }
+    m_workHours->setFocusProxy(m_from);
+    addRow(tr("Work hours"), m_workHours);
+
+    m_idle = addNumber(tr("Screensaver after, min"), m_schedule.idleMinutes,
+                       ScreenSchedule().idleMinutes);
 }
 
 QString SettingsDialog::language() const
@@ -57,6 +97,7 @@ void SettingsDialog::accept()
     int recoverSeconds = 0;
     int graceSeconds = 0;
     AlarmConfig alarms;
+    ScreenSchedule schedule;
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, usual.intervalMs, config.intervalMs,
                     MS_PER_SECOND))
         return;
@@ -72,8 +113,22 @@ void SettingsDialog::accept()
                        recoverSeconds)
         || !readNumber(m_grace, SECONDS_RANGE, usual.graceMs / MS_PER_SECOND, graceSeconds)
         || !readNumber(m_repeat, REPEAT_SECONDS_RANGE, alarms.repeatSeconds,
-                       alarms.repeatSeconds))
+                       alarms.repeatSeconds)
+        || !readNumber(m_idle, IDLE_MINUTES_RANGE, schedule.idleMinutes, schedule.idleMinutes))
         return;
+    schedule.from = m_from->time();
+    schedule.to = m_to->time();
+    if (schedule.from >= schedule.to) {
+        refuse(m_workHours, tr("the end is not after the start"));
+        return;
+    }
+    schedule.screensaver = m_screensaver->isChecked();
+    schedule.workDays.clear();
+    for (int i = 0; i < m_workDays.size(); ++i) {
+        if (m_workDays.at(i)->isChecked())
+            schedule.workDays.insert(Qt::Monday + i);
+    }
+    m_schedule = schedule;
     config.recoverMs = recoverSeconds * MS_PER_SECOND;
     config.graceMs = graceSeconds * MS_PER_SECOND;
     m_config = config;

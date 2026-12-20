@@ -31,7 +31,7 @@ protected:
     bool readNumber(QLineEdit *field, const Range &range, int absent, int &value,
                     double scale = 1.0);
     // Says what is wrong with the field; always false.
-    bool refuse(QLineEdit *field, const QString &reason);
+    bool refuse(QWidget *field, const QString &reason);
 
 private:
     QFormLayout *m_form;

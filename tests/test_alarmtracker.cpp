@@ -150,6 +150,32 @@ private slots:
         COMPARE_EVENT(alarms.update(map, ALL_WELL, true), Rise);
     }
 
+    void recordsNight()
+    {
+        const NetworkMap map = sampleMap();
+        AlarmTracker alarms;
+        alarms.update(map, with(3, NodeState::Down), true);
+        alarms.acknowledge();
+        alarms.startRecord(); // 3 is down since the day
+        QVERIFY(alarms.recordedFalls().isEmpty());
+        States both = with(3, NodeState::Down);
+        both.insert(4, NodeState::Down);
+        alarms.update(map, both, true);
+        alarms.acknowledge();
+        alarms.update(map, with(3, NodeState::Down), true);
+        QCOMPARE(alarms.recordedFalls(), QSet<int>{4});
+        QVERIFY(!alarms.isNetworkLossRecorded());
+        alarms.update(map, NOTHING_KNOWN, false);
+        QVERIFY(alarms.isNetworkLossRecorded());
+        alarms.update(map, with(3, NodeState::Down), true);
+        QCOMPARE(alarms.recordedFalls(), QSet<int>{4}); // 3 did not fall again
+
+        COMPARE_EVENT(alarms.pending(), None);
+        alarms.remind();
+        COMPARE_EVENT(alarms.pending(), Fall);
+        QCOMPARE(alarms.unacknowledged(), QSet<int>{3});
+    }
+
     void forgetsRemovedNodes()
     {
         NetworkMap map = sampleMap();

@@ -50,6 +50,8 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
         case NodeState::LikelyDown:
             m_fallen.insert(node.id, acknowledged);
             m_down.insert(node.id);
+            if (!hadFallen)
+                m_recordedFalls.insert(node.id);
             fell = fell || (!acknowledged && !downBefore.contains(node.id));
             break;
         case NodeState::Up:
@@ -76,6 +78,7 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
     if (!online) {
         if (!m_noNetwork) {
             m_noNetwork = true;
+            m_networkLossRecorded = true;
             m_noNetworkAcknowledged = false;
             return AlarmEvent::NoNetwork;
         }
@@ -97,6 +100,19 @@ void AlarmTracker::acknowledge()
     m_noNetworkAcknowledged = true;
     for (int id : m_down)
         m_fallen.insert(id, true);
+}
+
+void AlarmTracker::remind()
+{
+    m_noNetworkAcknowledged = false;
+    for (bool &acknowledged : m_fallen)
+        acknowledged = false;
+}
+
+void AlarmTracker::startRecord()
+{
+    m_recordedFalls.clear();
+    m_networkLossRecorded = false;
 }
 
 AlarmEvent AlarmTracker::pending() const

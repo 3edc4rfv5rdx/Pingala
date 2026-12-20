@@ -2,10 +2,12 @@
 
 #include "alarmtracker.h"
 #include "formdialog.h"
+#include "screenschedule.h"
 #include "statetracker.h"
 
 class QCheckBox;
 class QComboBox;
+class QTimeEdit;
 
 namespace netmon {
 
@@ -18,17 +20,22 @@ class SettingsDialog : public FormDialog
 public:
     // 'language' is a code; empty: follow the system.
     SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
-                   const QString &language, QWidget *parent = nullptr);
+                   const ScreenSchedule &schedule, const QString &language,
+                   QWidget *parent = nullptr);
 
     const MonitorConfig &config() const { return m_config; }
     const AlarmConfig &alarms() const { return m_alarms; }
+    const ScreenSchedule &schedule() const { return m_schedule; }
     QString language() const;
 
     void accept() override;
 
 private:
+    void addSchedule();
+
     MonitorConfig m_config;
     AlarmConfig m_alarms;
+    ScreenSchedule m_schedule;
     QComboBox *m_language;
     QLineEdit *m_interval;
     QLineEdit *m_timeout;
@@ -41,6 +48,13 @@ private:
     QLineEdit *m_grace;
     QLineEdit *m_repeat;
     QCheckBox *m_flash;
+    QCheckBox *m_screensaver;
+    // From Monday on.
+    QList<QCheckBox *> m_workDays;
+    QWidget *m_workHours;
+    QTimeEdit *m_from;
+    QTimeEdit *m_to;
+    QLineEdit *m_idle;
 };
 
 } // namespace netmon

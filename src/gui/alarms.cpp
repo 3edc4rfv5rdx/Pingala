@@ -72,6 +72,14 @@ void Alarms::acknowledge()
     followPending();
 }
 
+void Alarms::remind()
+{
+    m_tracker.remind();
+    m_repeatTimer.stop(); // counts anew from now
+    followPending();
+    flash(m_tracker.pending());
+}
+
 QColor Alarms::frameColor() const
 {
     if (!m_config.flash)

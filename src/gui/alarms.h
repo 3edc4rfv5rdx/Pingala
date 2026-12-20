@@ -27,7 +27,11 @@ public:
     // changed.
     void update(const NetworkMap &map, const QHash<int, NodeState> &states, bool online);
     void acknowledge();
+    // See AlarmTracker::remind(); gives the alarm at once.
+    void remind();
+    void startRecord() { m_tracker.startRecord(); }
 
+    const AlarmTracker &tracker() const { return m_tracker; }
     bool isPending() const { return m_tracker.pending() != AlarmEvent::None; }
     QSet<int> unacknowledged() const { return m_tracker.unacknowledged(); }
     // Of the frame around the map; invalid for none.

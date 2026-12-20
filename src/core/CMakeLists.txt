@@ -5,6 +5,7 @@ add_library(netmon_core STATIC
     mapedit.h mapedit.cpp
     networkmap.h networkmap.cpp
     nodestate.h nodestate.cpp
+    screenschedule.h screenschedule.cpp
     statetracker.h statetracker.cpp
     version.h version.cpp
 )

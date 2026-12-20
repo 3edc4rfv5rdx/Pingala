@@ -26,6 +26,13 @@ const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_FLASH[] = "alarm/flash";
 const char KEY_REPEAT[] = "alarm/repeatSeconds";
+const char KEY_SCREENSAVER[] = "screen/screensaver";
+// The numbers of the days in a row, 1 is Monday: 12345.
+const char KEY_WORK_DAYS[] = "screen/workDays";
+const char KEY_WORK_FROM[] = "screen/workFrom";
+const char KEY_WORK_TO[] = "screen/workTo";
+const char KEY_IDLE[] = "screen/idleMinutes";
+const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 
 // Where the user sees the program.
@@ -69,6 +76,35 @@ int readNumber(const char *key, int usual, const Range &range)
     bool ok = false;
     const int number = value.toInt(&ok);
     return ok ? qBound(range.least, number, range.most) : usual;
+}
+
+bool readFlag(const char *key, bool usual)
+{
+    const QVariant value = readValue(key);
+    if (!value.isValid())
+        writeValue(key, usual);
+    return value.isValid() ? value.toBool() : usual;
+}
+
+void writeTime(const char *key, const QTime &time)
+{
+    writeValue(key, time.toString(QLatin1String(TIME_FORMAT)));
+}
+
+// Not valid when there is none, or something else.
+QTime readTime(const char *key)
+{
+    return QTime::fromString(readValue(key).toString(), QLatin1String(TIME_FORMAT));
+}
+
+void writeDays(const QSet<int> &days)
+{
+    QString text;
+    for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+        if (days.contains(day))
+            text += QString::number(day);
+    }
+    writeValue(KEY_WORK_DAYS, text);
 }
 
 } // namespace
@@ -154,11 +190,7 @@ void AppSettings::setMonitorConfig(const MonitorConfig &config)
 AlarmConfig AppSettings::alarmConfig()
 {
     AlarmConfig config;
-    const QVariant flash = readValue(KEY_FLASH);
-    if (flash.isValid())
-        config.flash = flash.toBool();
-    else
-        writeValue(KEY_FLASH, config.flash);
+    config.flash = readFlag(KEY_FLASH, config.flash);
     config.repeatSeconds =
         readNumber(KEY_REPEAT, config.repeatSeconds, REPEAT_SECONDS_RANGE);
     return config;
@@ -168,6 +200,46 @@ void AppSettings::setAlarmConfig(const AlarmConfig &config)
 {
     writeValue(KEY_FLASH, config.flash);
     writeValue(KEY_REPEAT, config.repeatSeconds);
+}
+
+ScreenSchedule AppSettings::screenSchedule()
+{
+    ScreenSchedule schedule;
+    schedule.screensaver = readFlag(KEY_SCREENSAVER, schedule.screensaver);
+
+    const QVariant days = readValue(KEY_WORK_DAYS);
+    if (days.isValid()) {
+        schedule.workDays.clear();
+        const QString text = days.toString();
+        for (const QChar &day : text) {
+            const int number = day.digitValue();
+            if (number >= Qt::Monday && number <= Qt::Sunday)
+                schedule.workDays.insert(number);
+        }
+    } else {
+        writeDays(schedule.workDays);
+    }
+
+    const QTime from = readTime(KEY_WORK_FROM);
+    const QTime to = readTime(KEY_WORK_TO);
+    if (from.isValid() && to.isValid() && from < to) {
+        schedule.from = from;
+        schedule.to = to;
+    } else {
+        writeTime(KEY_WORK_FROM, schedule.from);
+        writeTime(KEY_WORK_TO, schedule.to);
+    }
+    schedule.idleMinutes = readNumber(KEY_IDLE, schedule.idleMinutes, IDLE_MINUTES_RANGE);
+    return schedule;
+}
+
+void AppSettings::setScreenSchedule(const ScreenSchedule &schedule)
+{
+    writeValue(KEY_SCREENSAVER, schedule.screensaver);
+    writeDays(schedule.workDays);
+    writeTime(KEY_WORK_FROM, schedule.from);
+    writeTime(KEY_WORK_TO, schedule.to);
+    writeValue(KEY_IDLE, schedule.idleMinutes);
 }
 
 QByteArray AppSettings::windowGeometry()

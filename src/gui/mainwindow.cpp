@@ -10,6 +10,8 @@
 #include "networkmap.h"
 #include "pictureshift.h"
 #include "propertiesdialog.h"
+#include "screenkeeper.h"
+#include "screensaver.h"
 #include "settingsdialog.h"
 #include "statusline.h"
 #include "theme.h"
@@ -21,6 +23,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFrame>
 #include <QInputDialog>
 #include <QKeySequence>
 #include <QHBoxLayout>
@@ -51,6 +54,7 @@ const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
+const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
 // Between the button and the name of the map.
@@ -100,17 +104,23 @@ QLabel *messageLabel(int margin)
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , m_pages(new QStackedWidget(this))
+    , m_screens(new QStackedWidget(this))
+    , m_screensaver(new Screensaver)
+    , m_pages(new QStackedWidget)
     , m_view(new MapView)
     , m_message(messageLabel(MESSAGE_MARGIN))
     , m_banner(messageLabel(BANNER_MARGIN))
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_alarms(new Alarms(this))
+    , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
     , m_lockButton(new QPushButton)
     , m_acknowledgeButton(new QPushButton)
+    , m_summary(new QFrame)
+    , m_summaryText(new QLabel)
+    , m_summaryButton(new QPushButton)
     , m_menuButton(new QPushButton(m_pages))
 {
     QPalette bannerPalette = m_banner->palette();
@@ -127,7 +137,9 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_banner);
     layout->addWidget(m_pages, 1);
-    setCentralWidget(content);
+    m_screens->addWidget(content);
+    m_screens->addWidget(m_screensaver);
+    setCentralWidget(m_screens);
     createOverlays();
     createMenus();
     createMenuButton();
@@ -139,6 +151,13 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_alarms, &Alarms::backgroundChanged, m_view, &MapView::setFlash);
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
     m_alarms->setConfig(AppSettings::alarmConfig());
+    connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
+            &MainWindow::showScreensaver);
+    connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::sumUpNight);
+    connect(m_screenKeeper, &ScreenKeeper::workEnded, this, [this] {
+        m_summary->hide();
+        m_alarms->startRecord();
+    });
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
@@ -278,7 +297,8 @@ bool MainWindow::editProperties()
 void MainWindow::editSettings()
 {
     const QString language = AppSettings::language();
-    SettingsDialog dialog(m_monitor->config(), m_alarms->config(), language, this);
+    SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
+                          language, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (dialog.exec() != QDialog::Accepted)
         return;
@@ -286,6 +306,8 @@ void MainWindow::editSettings()
     m_monitor->setConfig(dialog.config(), m_editor->map());
     AppSettings::setAlarmConfig(dialog.alarms());
     m_alarms->setConfig(dialog.alarms());
+    AppSettings::setScreenSchedule(dialog.schedule());
+    m_screenKeeper->setSchedule(dialog.schedule());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();
@@ -455,6 +477,21 @@ void MainWindow::createOverlays()
     m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
     m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
     connect(m_lockButton, &QPushButton::clicked, this, [this] { lockMap(true); });
+
+    m_summary->setFrameShape(QFrame::StyledPanel);
+    m_summary->setAutoFillBackground(true);
+    m_summary->hide();
+    QVBoxLayout *summaryLayout = new QVBoxLayout(m_summary);
+    m_summaryText->setTextFormat(Qt::PlainText);
+    m_summaryText->setWordWrap(true);
+    m_summaryText->setMinimumWidth(SUMMARY_WIDTH);
+    setTextPixels(m_summaryText, OVERLAY_TEXT_PIXELS);
+    setTextPixels(m_summaryButton, OVERLAY_TEXT_PIXELS);
+    m_summaryButton->setFocusPolicy(Qt::NoFocus);
+    summaryLayout->addWidget(m_summaryText);
+    summaryLayout->addWidget(m_summaryButton, 0, Qt::AlignHCenter);
+    m_view->addOverlay(m_summary, Qt::AlignCenter);
+    connect(m_summaryButton, &QPushButton::clicked, m_summary, &QWidget::hide);
     connect(m_acknowledgeButton, &QPushButton::clicked, m_alarms, &Alarms::acknowledge);
 }
 
@@ -480,6 +517,38 @@ void MainWindow::showAlarms()
     m_acknowledgeButton->setVisible(pending);
     m_view->setFrameColor(m_alarms->frameColor());
     m_view->mapScene()->setBlinking(m_alarms->unacknowledged());
+}
+
+void MainWindow::showScreensaver(bool on)
+{
+    m_screens->setCurrentIndex(on ? m_screens->indexOf(m_screensaver) : 0);
+    if (!on)
+        m_view->setFocus(); // lost when the map was hidden
+}
+
+void MainWindow::sumUpNight()
+{
+    m_alarms->remind();
+    const QSet<int> down = m_alarms->unacknowledged();
+    QStringList downNames;
+    QStringList recoveredNames;
+    for (const MapNode &node : m_editor->map().nodes) {
+        const QString name = node.name.isEmpty() ? node.host : node.name;
+        if (down.contains(node.id))
+            downNames.append(name);
+        else if (m_alarms->tracker().recordedFalls().contains(node.id))
+            recoveredNames.append(name);
+    }
+    QStringList lines;
+    const QString separator = QStringLiteral(", ");
+    if (!downNames.isEmpty())
+        lines.append(withPlace(tr("Still down"), downNames.join(separator)));
+    if (!recoveredNames.isEmpty())
+        lines.append(withPlace(tr("Was down"), recoveredNames.join(separator)));
+    if (m_alarms->tracker().isNetworkLossRecorded())
+        lines.append(tr("The network was lost"));
+    m_summaryText->setText(lines.join(QLatin1Char('\n')));
+    m_summary->setVisible(!lines.isEmpty());
 }
 
 void MainWindow::createMenuButton()
@@ -511,6 +580,7 @@ void MainWindow::retranslate()
     nameLockAction();
     m_lockButton->setText(tr("Lock"));
     m_acknowledgeAction->setText(tr("Acknowledge"));
+    m_summaryButton->setText(tr("Close"));
     m_acknowledgeButton->setText(m_acknowledgeAction->text());
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));
@@ -655,6 +725,7 @@ void MainWindow::openMap(const QString &path)
 
     m_editor->open(map);
     m_alarms->reset();
+    m_summary->hide();
     m_monitor->setMap(map);
     m_view->setMap(map);
     m_status->setCounts(countStates(map, nodeStates()));

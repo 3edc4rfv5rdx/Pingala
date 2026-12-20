@@ -9,6 +9,7 @@
 #include <QString>
 
 class QAction;
+class QFrame;
 class QLabel;
 class QMenu;
 class QPushButton;
@@ -20,6 +21,8 @@ class Alarms;
 class MapView;
 class Monitor;
 class PictureShift;
+class ScreenKeeper;
+class Screensaver;
 class StatusLine;
 
 class MainWindow : public QMainWindow
@@ -62,6 +65,10 @@ private:
     // Looks whether the states of now are an alarm.
     void reviewAlarms();
     void showAlarms();
+    void showScreensaver(bool on);
+    // Work begins: gives the alarms again, and says what went wrong since the
+    // end of the day before.
+    void sumUpNight();
     // The action says what it will do.
     void nameLockAction();
     // Writes the map of the editor into its file; a failure is shown over the
@@ -99,12 +106,16 @@ private:
     // Brings the numbers on the map up to date.
     void showStats();
 
+    // All the rest, or the screensaver.
+    QStackedWidget *m_screens;
+    Screensaver *m_screensaver;
     QStackedWidget *m_pages;
     MapView *m_view;
     QLabel *m_message;
     QLabel *m_banner;
     Monitor *m_monitor;
     Alarms *m_alarms;
+    ScreenKeeper *m_screenKeeper;
     PictureShift *m_pictureShift;
     // The file last given to openMap().
     QString m_path;
@@ -129,6 +140,10 @@ private:
     QPushButton *m_lockButton;
     // While there is an alarm to acknowledge.
     QPushButton *m_acknowledgeButton;
+    // What went wrong at night, until it is closed.
+    QFrame *m_summary;
+    QLabel *m_summaryText;
+    QPushButton *m_summaryButton;
     // Opens the main menu; left of the name of the map, over all pages.
     QPushButton *m_menuButton;
     QMenu *m_mainMenu = nullptr;

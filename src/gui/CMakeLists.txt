@@ -12,6 +12,8 @@ add_library(netmon_gui STATIC
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
     propertiesdialog.h propertiesdialog.cpp
+    screenkeeper.h screenkeeper.cpp
+    screensaver.h screensaver.cpp
     settingsdialog.h settingsdialog.cpp
     statusline.h statusline.cpp
     statetext.h statetext.cpp

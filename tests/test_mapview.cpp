@@ -8,6 +8,8 @@
 #include "mapview.h"
 #include "nodeicons.h"
 #include "pictureshift.h"
+#include "screenkeeper.h"
+#include "screensaver.h"
 #include "settingsdialog.h"
 #include "statusline.h"
 #include "statetext.h"
@@ -29,6 +31,7 @@
 #include <QSignalSpy>
 #include <QPushButton>
 #include <QTemporaryDir>
+#include <QTimeEdit>
 #include <QTimer>
 #include <QTranslator>
 #include <QtTest>
@@ -309,11 +312,11 @@ private slots:
     {
         MonitorConfig before;
         before.graceMs = 45000;
-        SettingsDialog dialog(before, AlarmConfig(), QStringLiteral("uk"));
+        SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"));
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on.
         const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 9);
+        QCOMPARE(fields.size(), 12); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("2"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -327,6 +330,13 @@ private slots:
         fields.at(2)->clear(); // the usual one
         fields.at(8)->setText(QStringLiteral("90"));
         dialog.findChild<QCheckBox *>()->setChecked(false);
+        fields.at(11)->setText(QStringLiteral("3"));
+        const QList<QTimeEdit *> hours = dialog.findChildren<QTimeEdit *>();
+        QCOMPARE(hours.size(), 2);
+        hours.at(0)->setTime(QTime(18, 0));
+        dialog.accept(); // the end is before it
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        hours.at(1)->setTime(QTime(19, 5));
         dialog.accept();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
 
@@ -343,8 +353,22 @@ private slots:
         QVERIFY(!AppSettings::alarmConfig().flash);
         AppSettings::setAlarmConfig(AlarmConfig());
 
+        QCOMPARE(AppSettings::screenSchedule().from, QTime(7, 30));
+        ScreenSchedule schedule = dialog.schedule();
+        QCOMPARE(schedule.workDays, ScreenSchedule().workDays);
+        schedule.workDays = {6, 7};
+        AppSettings::setScreenSchedule(schedule);
+        QCOMPARE(AppSettings::screenSchedule().from, QTime(18, 0));
+        QCOMPARE(AppSettings::screenSchedule().to, QTime(19, 5));
+        QCOMPARE(AppSettings::screenSchedule().idleMinutes, 3);
+        QCOMPARE(AppSettings::screenSchedule().workDays, (QSet<int>{6, 7}));
+        QVERIFY(AppSettings::screenSchedule().screensaver);
+        AppSettings::setScreenSchedule(ScreenSchedule());
+
         // Not known: as the system.
-        QVERIFY(SettingsDialog(before, AlarmConfig(), QStringLiteral("xx")).language().isEmpty());
+        QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"))
+                    .language()
+                    .isEmpty());
     }
 
     void saysDurations()
@@ -583,6 +607,68 @@ private slots:
         QCOMPARE(lock->text(), QStringLiteral("Unlock"));
         QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier);
         QCOMPARE(lock->text(), QStringLiteral("Lock"));
+    }
+
+    void screensaverGivesWayToUser()
+    {
+        ScreenSchedule schedule;
+        schedule.workDays.clear(); // whenever this test runs
+        AppSettings::setScreenSchedule(schedule);
+        MainWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        ScreenKeeper *keeper = window.findChild<ScreenKeeper *>();
+        Screensaver *screensaver = window.findChild<Screensaver *>();
+        QVERIFY(keeper && screensaver);
+        const QDateTime night(QDate(2026, 12, 20), QTime(23, 0));
+        const qint64 minute = 60000;
+        keeper->check(night, 10 * minute - 1);
+        QVERIFY(!screensaver->isVisible());
+        keeper->check(night, 10 * minute);
+        QVERIFY(screensaver->isVisible());
+        QTest::qWait(1200); // its own check leaves it on
+        QVERIFY(screensaver->isVisible());
+
+        // The key brings the map back, and does nothing else.
+        QTest::keyClick(&window, Qt::Key_F11);
+        QVERIFY(!screensaver->isVisible());
+        QVERIFY(!window.isFullScreen());
+        QTest::keyClick(&window, Qt::Key_F11);
+        QVERIFY(window.isFullScreen());
+        QTest::keyClick(&window, Qt::Key_F11);
+
+        // So does the mouse.
+        keeper->check(night, 10 * minute);
+        QVERIFY(screensaver->isVisible());
+        QTest::mouseClick(screensaver, Qt::LeftButton);
+        QVERIFY(!screensaver->isVisible());
+
+        // Work begins by the clock.
+        schedule = ScreenSchedule();
+        keeper->check(night, 10 * minute);
+        QSignalSpy began(keeper, &ScreenKeeper::workBegan);
+        keeper->setSchedule(schedule);
+        keeper->check(night, 10 * minute);
+        began.clear();
+        keeper->check(QDateTime(QDate(2026, 12, 21), QTime(7, 30)), 20 * minute);
+        QVERIFY(!screensaver->isVisible());
+        QCOMPARE(began.size(), 1);
+        AppSettings::setScreenSchedule(ScreenSchedule());
+    }
+
+    void screensaverMoves()
+    {
+        QVERIFY(Screensaver::closedCurve(QPolygonF()).isEmpty());
+        const QPainterPath curve =
+            Screensaver::closedCurve({QPointF(0, 0), QPointF(100, 0), QPointF(0, 100)});
+        QCOMPARE(curve.currentPosition(), curve.pointAtPercent(0));
+        Screensaver screensaver;
+        screensaver.resize(400, 300);
+        screensaver.show();
+        const QImage first = screensaver.grab().toImage();
+        QVERIFY(pixelsOf(first, Qt::black) > 400 * 300 / 2);
+        QVERIFY(pixelsOf(first, Qt::black) < 400 * 300);
+        QTRY_VERIFY(screensaver.grab().toImage() != first);
     }
 
     void remembersFullScreen()

@@ -85,13 +85,14 @@ bool FormDialog::readNumber(QLineEdit *field, const Range &range, int absent, in
     return true;
 }
 
-bool FormDialog::refuse(QLineEdit *field, const QString &reason)
+bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
     const QLabel *label = qobject_cast<QLabel *>(m_form->labelForField(field));
     m_hint->setText(withPlace(label ? label->text() : QString(), reason));
     m_hint->show();
     field->setFocus();
-    field->selectAll();
+    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field))
+        edit->selectAll();
     return false;
 }
 

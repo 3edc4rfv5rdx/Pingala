@@ -41,7 +41,7 @@ public:
     void setTitle(const QString &title);
     // The middle of the left edge of the title.
     void setTitlePlace(const QPoint &place);
-    // Puts the widget over the map, at this edge or corner of it; it moves
+    // Puts the widget over the map, at this edge or corner or in the middle; it moves
     // with the shift. The view takes it.
     void addOverlay(QWidget *widget, Qt::Alignment place);
 

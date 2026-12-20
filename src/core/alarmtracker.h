@@ -42,6 +42,15 @@ public:
 
     // The user knows of all that is wrong now.
     void acknowledge();
+    // All that is wrong now is to be acknowledged anew.
+    void remind();
+
+    // Forgets what went wrong until now.
+    void startRecord();
+    // What went wrong since then, whether it works again or not.
+    const QSet<int> &recordedFalls() const { return m_recordedFalls; }
+    bool isNetworkLossRecorded() const { return m_networkLossRecorded; }
+
     // What is wrong and not acknowledged: NoNetwork, Fall or None.
     AlarmEvent pending() const;
     // The nodes of such a Fall.
@@ -56,6 +65,8 @@ private:
     QSet<int> m_down;
     bool m_noNetwork = false;
     bool m_noNetworkAcknowledged = false;
+    QSet<int> m_recordedFalls;
+    bool m_networkLossRecorded = false;
 };
 
 } // namespace netmon

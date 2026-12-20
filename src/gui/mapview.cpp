@@ -89,7 +89,7 @@ void MapView::placeTitle()
 
 void MapView::addOverlay(QWidget *widget, Qt::Alignment place)
 {
-    const int row = place & Qt::AlignBottom ? 2 : 0;
+    const int row = place & Qt::AlignTop ? 0 : place & Qt::AlignBottom ? 2 : 1;
     m_overlays->addWidget(widget, row, 0, place);
 }
 

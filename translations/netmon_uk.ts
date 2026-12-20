@@ -213,6 +213,22 @@
         <source>F&amp;ull screen</source>
         <translation>Повний &amp;екран</translation>
     </message>
+    <message>
+        <source>Still down</source>
+        <translation>Досі не працює</translation>
+    </message>
+    <message>
+        <source>Was down</source>
+        <translation>Падало</translation>
+    </message>
+    <message>
+        <source>The network was lost</source>
+        <translation>Зникала мережа</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрити</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -454,6 +470,26 @@
     <message>
         <source>Flash background</source>
         <translation>Блимати фоном</translation>
+    </message>
+    <message>
+        <source>Screensaver</source>
+        <translation>Заставка</translation>
+    </message>
+    <message>
+        <source>Work days</source>
+        <translation>Робочі дні</translation>
+    </message>
+    <message>
+        <source>Work hours</source>
+        <translation>Робочі години</translation>
+    </message>
+    <message>
+        <source>Screensaver after, min</source>
+        <translation>Заставка через, хв</translation>
+    </message>
+    <message>
+        <source>the end is not after the start</source>
+        <translation>кінець не пізніше за початок</translation>
     </message>
 </context>
 <context>
