@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The README tells of the alarms and of what is different out of work hours
 - I: The working rules take in those of the neighbouring projects
 - F: Esc leaves full screen
 - F: The round-the-clock mark is called Always, and is in the menu of a locked map too
