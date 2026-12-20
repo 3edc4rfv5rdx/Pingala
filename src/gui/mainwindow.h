@@ -59,6 +59,10 @@ private:
     // Draws the map of the editor with the states known now.
     void drawEditedMap();
     void enableEditActions();
+    // Asks first; false when the user would rather keep it.
+    bool removeSelected();
+    // What is selected, in words.
+    QString selectionText() const;
     // Of what is selected, or of the map when nothing is. Started by it, the
     // editing ends again when nothing has been changed.
     void editProperties();

@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Deleting asks first
 - F: The place of this computer is set only in the properties of a node
 - N: A map can have its own interval between requests, in its properties
 - F: No tool bar: the actions are in the Edit menu and in the one of the right button, each only where it makes sense

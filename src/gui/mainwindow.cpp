@@ -156,7 +156,7 @@ void MainWindow::createEditMenu()
     m_editMenu->addSeparator();
     m_duplicateAction =
         add(QKeySequence(Qt::CTRL | Qt::Key_D), [this] { m_editor->copySelected(); });
-    m_deleteAction = add(QKeySequence::Delete, [this] { m_editor->removeSelected(); });
+    m_deleteAction = add(QKeySequence::Delete, [this] { removeSelected(); });
     m_editMenu->addSeparator();
     m_largerAction = add(QKeySequence::ZoomIn, [this] { m_editor->enlargeItems(1); });
     // The plus without Shift too.
@@ -190,6 +190,40 @@ void MainWindow::enableEditActions()
     m_largerAction->setEnabled(m_editing && percent < MAX_ITEM_PERCENT);
     m_smallerAction->setEnabled(m_editing && percent > MIN_ITEM_PERCENT);
     m_saveAction->setEnabled(m_editing && !m_editor->undoStack().isClean());
+}
+
+QString MainWindow::selectionText() const
+{
+    const NetworkMap &map = m_editor->map();
+    const MapSelection &selection = m_editor->selection();
+    const auto nameOf = [&map](int id) { return map.nodes.at(nodeIndex(map, id)).name; };
+    if (selection.count() != 1)
+        return tr("%1 items").arg(selection.count());
+    if (!selection.nodes.isEmpty())
+        return nameOf(*selection.nodes.constBegin());
+    if (!selection.links.isEmpty()) {
+        const MapLink &link = map.links.at(*selection.links.constBegin());
+        return nameOf(link.from) + QLatin1String(" - ") + nameOf(link.to);
+    }
+    const QString title = map.areas.at(*selection.areas.constBegin()).title;
+    return title.isEmpty() ? tr("area") : title;
+}
+
+bool MainWindow::removeSelected()
+{
+    if (m_editor->selection().isEmpty())
+        return false;
+    QMessageBox question(QMessageBox::Question, tr("Delete"),
+                         tr("Delete %1?").arg(selectionText()),
+                         QMessageBox::Yes | QMessageBox::Cancel, this);
+    question.setTextFormat(Qt::PlainText); // names come from the user
+    question.setDefaultButton(QMessageBox::Yes);
+    setTextPixels(&question, EDIT_TEXT_PIXELS);
+    if (question.exec() != QMessageBox::Yes)
+        return false;
+    startEditing();
+    m_editor->removeSelected();
+    return true;
 }
 
 void MainWindow::editProperties()
@@ -260,13 +294,16 @@ void MainWindow::showMenu(const QPointF &position)
         editProperties();
         return;
     }
+    if (chosen == remove) {
+        if (!removeSelected() && !m_editing)
+            m_editor->cancel();
+        return;
+    }
     startEditing();
     if (chosen == link) {
         m_editor->startLink();
     } else if (chosen == duplicate) {
         m_editor->copySelected();
-    } else if (chosen == remove) {
-        m_editor->removeSelected();
     } else if (chosen == addNode) {
         m_editor->addNodeAtMenu();
     } else {

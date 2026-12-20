@@ -197,6 +197,18 @@
         <source>Map &amp;properties</source>
         <translation>&amp;Властивості карти</translation>
     </message>
+    <message>
+        <source>Delete %1?</source>
+        <translation>Видалити %1?</translation>
+    </message>
+    <message>
+        <source>%1 items</source>
+        <translation>елементів: %1</translation>
+    </message>
+    <message>
+        <source>area</source>
+        <translation>область</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>

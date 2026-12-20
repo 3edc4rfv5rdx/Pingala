@@ -17,9 +17,11 @@
 #include <QImage>
 #include <QKeySequence>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSignalSpy>
+#include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTranslator>
@@ -371,12 +373,22 @@ private slots:
             QTimer::singleShot(3000, [] {
                 if (QWidget *menu = QApplication::activePopupWidget())
                     menu->close();
+                if (QWidget *question = QApplication::activeModalWidget())
+                    question->close();
             });
         };
         choose(QStringLiteral("Delete"));
+        bool asked = false;
+        QTimer::singleShot(1000, [&asked] {
+            auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            asked = question != nullptr;
+            if (question)
+                question->button(QMessageBox::Yes)->click();
+        });
         QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QTRY_COMPARE(editor->map().nodes.size(), 1);
+        QVERIFY(asked);
         QCOMPARE(editor->map().nodes.at(0).id, 1);
         QCOMPARE(view->mapScene()->nodeIds(), QList<int>{1});
         editor->undo();
