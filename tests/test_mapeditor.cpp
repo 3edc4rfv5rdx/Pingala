@@ -1,5 +1,5 @@
 #include "mapeditor.h"
-#include "propertiespanel.h"
+#include "propertiesdialog.h"
 
 #include <QLineEdit>
 #include <QSignalSpy>
@@ -171,47 +171,80 @@ private slots:
     void changesProperties()
     {
         MapEditor editor;
-        PropertiesPanel panel(&editor);
         editor.open(sampleMap());
         click(editor, QPointF(400, 0));
-        QLineEdit *name = nullptr;
-        const QList<QLineEdit *> fields = panel.findChildren<QLineEdit *>();
-        for (QLineEdit *field : fields) {
-            if (field->text() == QStringLiteral("N2"))
-                name = field;
-        }
-        QVERIFY(name);
-        panel.apply();
-        QVERIFY(editor.undoStack().isClean()); // nothing typed
-        name->setText(QStringLiteral(" Core "));
-        panel.apply();
-        QCOMPARE(editor.map().nodes.at(1).name, QStringLiteral("Core"));
-        name->setText(QString());
-        panel.apply();
-        QCOMPARE(name->text(), QStringLiteral("Core"));
-        QCOMPARE(editor.undoStack().count(), 1);
-        editor.undo();
-        QCOMPARE(name->text(), QStringLiteral("N2"));
+        // The field that holds this text, or shows it while empty.
+        const auto field = [](const PropertiesDialog &dialog, const QString &text) {
+            const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
+            for (QLineEdit *field : fields) {
+                if (field->text() == text
+                    || (field->text().isEmpty() && field->placeholderText() == text))
+                    return field;
+            }
+            return static_cast<QLineEdit *>(nullptr);
+        };
 
-        QLineEdit *interval = nullptr;
-        for (QLineEdit *field : fields) {
-            if (field->placeholderText() == QStringLiteral("2"))
-                interval = field;
-        }
-        QVERIFY(interval);
-        interval->setText(QStringLiteral("2,5"));
-        panel.apply();
-        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, 2500);
+        PropertiesDialog untouched(&editor, MonitorConfig());
+        untouched.accept();
+        QCOMPARE(untouched.result(), int(QDialog::Accepted));
+        QVERIFY(editor.undoStack().isClean());
+
+        PropertiesDialog dialog(&editor, MonitorConfig());
+        QLineEdit *name = field(dialog, QStringLiteral("N2"));
+        QLineEdit *interval = field(dialog, QStringLiteral("2"));
+        QLineEdit *misses = field(dialog, QStringLiteral("3"));
+        QVERIFY(name && interval && misses);
+        name->setText(QStringLiteral(" "));
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        name->setText(QStringLiteral(" Core "));
         interval->setText(QStringLiteral("0.1")); // too quick
-        panel.apply();
-        QCOMPARE(interval->text(), QStringLiteral("2.5"));
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        QVERIFY(editor.undoStack().isClean());
+        interval->setText(QStringLiteral("2,5"));
+        misses->setText(QStringLiteral("7"));
+        dialog.accept();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QCOMPARE(editor.undoStack().count(), 1); // all in one step
+        QCOMPARE(editor.map().nodes.at(1).name, QStringLiteral("Core"));
+        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, 2500);
+        QCOMPARE(editor.map().nodes.at(1).limits.downAfter, 7);
+
+        PropertiesDialog again(&editor, MonitorConfig());
+        interval = field(again, QStringLiteral("2.5"));
+        QVERIFY(interval);
         interval->clear();
-        panel.apply();
+        again.accept();
         QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, COMMON_LIMIT);
 
-        MapNode node = editor.map().nodes.at(1);
+        const MapNode node = editor.map().nodes.at(1);
         editor.changeNode(node, true);
         QCOMPARE(editor.map().root, 2);
+    }
+
+    void asksForProperties()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        QSignalSpy wanted(&editor, &MapEditor::propertiesWanted);
+        editor.openProperties(QPointF(0, 0), 1.0);
+        QCOMPARE(editor.selection().nodes, QSet<int>{1});
+        editor.openProperties(QPointF(200, 0), 1.0);
+        QCOMPARE(editor.selection().links, QSet<int>{0});
+        editor.openProperties(QPointF(100, 500), 1.0); // inside the area
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
+        QCOMPARE(wanted.count(), 3);
+        editor.openProperties(QPointF(-500, -500), 1.0); // nothing there
+        QCOMPARE(wanted.count(), 3);
+
+        click(editor, QPointF(0, 0));
+        editor.doubleClick(QPointF(0, 0), 1.0, Qt::NoModifier);
+        QCOMPARE(wanted.count(), 3);
+        editor.release();
+        QCOMPARE(wanted.count(), 4);
+        click(editor, QPointF(0, 0));
+        QCOMPARE(wanted.count(), 4);
     }
 };
 

@@ -44,6 +44,9 @@ public:
     void doubleClick(const QPointF &position, double unitsPerPixel,
                      Qt::KeyboardModifiers modifiers);
 
+    // Selects what is at the position and asks for its properties.
+    void openProperties(const QPointF &position, double unitsPerPixel);
+
     // One step each; nothing happens when nothing would change.
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
@@ -73,7 +76,7 @@ signals:
     void toolChanged();
     // The marks over the map have changed.
     void marksChanged();
-    // The properties of the selection are to be typed in.
+    // The properties of the one part selected are to be typed in.
     void propertiesWanted();
 
 private:
@@ -122,6 +125,9 @@ private:
     // nothing when there is none.
     bool m_narrow = false;
     int m_linkFrom = NO_NODE;
+    // The properties are asked for when the button goes up: a dialog opened
+    // before would take the release away.
+    bool m_propertiesOnRelease = false;
 };
 
 } // namespace netmon

@@ -39,7 +39,8 @@ public:
     void setTitle(const QString &title);
 
     // While there is an editor the left button is the editor's, and the map
-    // is dragged with the others; null ends the editing.
+    // is dragged with the others; a click of the right one opens the
+    // properties. Null ends the editing.
     void setEditor(MapEditor *editor);
 
 public slots:
@@ -73,7 +74,7 @@ private:
     QPoint m_pannedAt;
     bool m_fitted = true;
     QPoint m_shift;
-    // Where the left button went down, in the viewport.
+    // Where the last button went down, in the viewport.
     QPoint m_pressedAt;
 };
 

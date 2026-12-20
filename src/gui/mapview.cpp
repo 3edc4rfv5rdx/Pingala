@@ -150,6 +150,7 @@ void MapView::wheelEvent(QWheelEvent *event)
 
 void MapView::mousePressEvent(QMouseEvent *event)
 {
+    m_pressedAt = event->pos();
     if (m_editor) {
         if (event->button() == Qt::LeftButton) {
             m_editor->press(mapToScene(event->pos()), 1 / currentScale(), event->modifiers());
@@ -159,8 +160,6 @@ void MapView::mousePressEvent(QMouseEvent *event)
         }
         return;
     }
-    if (event->button() == Qt::LeftButton)
-        m_pressedAt = event->pos();
     QGraphicsView::mousePressEvent(event);
 }
 
@@ -174,17 +173,21 @@ void MapView::mouseDoubleClickEvent(QMouseEvent *event)
 
 void MapView::mouseReleaseEvent(QMouseEvent *event)
 {
+    // Not the end of a drag.
+    const bool isClick =
+        (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance();
     if (m_editor) {
-        if (event->button() == Qt::LeftButton)
+        if (event->button() == Qt::LeftButton) {
             m_editor->release();
-        else
-            m_panning = false;
+            return;
+        }
+        m_panning = false;
+        if (event->button() == Qt::RightButton && isClick)
+            m_editor->openProperties(mapToScene(event->pos()), 1 / currentScale());
         return;
     }
     QGraphicsView::mouseReleaseEvent(event);
-    // A click, not the end of a drag.
-    if (event->button() == Qt::LeftButton
-        && (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance())
+    if (event->button() == Qt::LeftButton && isClick)
         m_scene->toggleAddressAt(mapToScene(event->pos()));
 }
 

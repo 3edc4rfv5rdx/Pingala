@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The properties open in a dialog, by the right button or a double click, with no panel beside the map
 - N: An area is resized by any side or corner of its frame, and moved by its inside when selected
 - F: The interval of a node is typed in seconds
 - F: The name of the map is written on the map itself, with no line of its own

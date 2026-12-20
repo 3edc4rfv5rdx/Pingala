@@ -8,7 +8,7 @@
 #include "monitor.h"
 #include "networkmap.h"
 #include "pictureshift.h"
-#include "propertiespanel.h"
+#include "propertiesdialog.h"
 #include "theme.h"
 
 #include <QAction>
@@ -18,7 +18,6 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QHBoxLayout>
 #include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
@@ -97,7 +96,6 @@ MainWindow::MainWindow(QWidget *parent)
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
-    , m_properties(new PropertiesPanel(m_editor, m_monitor->config()))
 {
     QPalette bannerPalette = m_banner->palette();
     bannerPalette.setColor(QPalette::Window, color::BANNER);
@@ -112,15 +110,10 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(m_banner);
-    QHBoxLayout *middle = new QHBoxLayout;
-    middle->addWidget(m_pages, 1);
-    middle->addWidget(m_properties);
-    layout->addLayout(middle, 1);
+    layout->addWidget(m_pages, 1);
     setCentralWidget(content);
     // The default menu of a main window would hide the tools for good.
     setContextMenuPolicy(Qt::NoContextMenu);
-    setTextPixels(m_properties, EDIT_TEXT_PIXELS);
-    m_properties->hide();
     createEditTools();
     createMenus();
 
@@ -168,14 +161,10 @@ void MainWindow::createEditTools()
     addTool(MapEditor::Tool::Area, Qt::Key_A);
     m_editBar->addSeparator();
 
-    // What is typed in the properties goes first, as a step of its own.
     const auto addStep = [&](const QKeySequence &keys, auto step) {
         QAction *action = m_editBar->addAction(QString());
         action->setShortcut(keys);
-        connect(action, &QAction::triggered, this, [this, step] {
-            m_properties->apply();
-            step();
-        });
+        connect(action, &QAction::triggered, this, step);
         return action;
     };
     m_undoAction = addStep(QKeySequence::Undo, [this] { m_editor->undo(); });
@@ -195,12 +184,15 @@ void MainWindow::createEditTools()
 
     connect(m_editor, &MapEditor::mapEdited, this, &MainWindow::takeEditedMap);
     connect(m_editor, &MapEditor::dragged, this, &MainWindow::drawEditedMap);
-    connect(m_editor, &MapEditor::propertiesWanted, m_properties, &PropertiesPanel::startTyping);
+    // Later: the view must be done with the mouse before the dialog opens.
+    connect(m_editor, &MapEditor::propertiesWanted, this, &MainWindow::editProperties,
+            Qt::QueuedConnection);
     connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
     connect(m_editor, &MapEditor::toolChanged, this, &MainWindow::enableEditActions);
     const QUndoStack *steps = &m_editor->undoStack();
     connect(steps, &QUndoStack::canUndoChanged, this, &MainWindow::enableEditActions);
     connect(steps, &QUndoStack::canRedoChanged, this, &MainWindow::enableEditActions);
+    connect(steps, &QUndoStack::cleanChanged, this, &MainWindow::enableEditActions);
     m_editBar->hide();
     enableEditActions();
 }
@@ -219,9 +211,17 @@ void MainWindow::enableEditActions()
     const int percent = m_editor->map().itemPercent;
     m_largerAction->setEnabled(m_editing && percent < MAX_ITEM_PERCENT);
     m_smallerAction->setEnabled(m_editing && percent > MIN_ITEM_PERCENT);
-    // Always: what is being typed is not known to be a change yet.
-    m_saveAction->setEnabled(m_editing);
+    m_saveAction->setEnabled(m_editing && !m_editor->undoStack().isClean());
     m_doneAction->setEnabled(m_editing);
+}
+
+void MainWindow::editProperties()
+{
+    if (!m_editing || m_editor->selection().count() != 1)
+        return;
+    PropertiesDialog dialog(m_editor, m_monitor->config(), this);
+    setTextPixels(&dialog, EDIT_TEXT_PIXELS);
+    dialog.exec();
 }
 
 void MainWindow::createMenus()
@@ -359,7 +359,6 @@ void MainWindow::startEditing()
     m_editor->open(m_map); // draws it
     m_pages->setCurrentWidget(m_view);
     m_editBar->show();
-    m_properties->show();
     m_editAction->setEnabled(false);
     m_fitAction->setEnabled(true);
     enableEditActions();
@@ -371,7 +370,6 @@ bool MainWindow::finishEditing()
 {
     if (!m_editing)
         return true;
-    m_properties->apply();
     if (!m_editor->undoStack().isClean()) {
         const QMessageBox::StandardButton answer = QMessageBox::question(
             this, mapName(m_path), tr("Save the changes?"),
@@ -384,7 +382,6 @@ bool MainWindow::finishEditing()
     m_pictureShift->start();
     m_view->setEditor(nullptr);
     m_editBar->hide();
-    m_properties->hide();
     m_editAction->setEnabled(true);
     enableEditActions();
     if (m_map.nodes.isEmpty())

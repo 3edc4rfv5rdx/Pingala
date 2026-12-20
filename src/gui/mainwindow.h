@@ -19,7 +19,6 @@ namespace netmon {
 class MapView;
 class Monitor;
 class PictureShift;
-class PropertiesPanel;
 
 class MainWindow : public QMainWindow
 {
@@ -62,6 +61,7 @@ private:
     // Draws the map of the editor with the states known now.
     void drawEditedMap();
     void enableEditActions();
+    void editProperties();
 
     // Why nothing is asked, or that there is no network.
     void showCondition();
@@ -79,7 +79,6 @@ private:
     // What that file holds; empty when it cannot be read.
     NetworkMap m_map;
     MapEditor *m_editor;
-    PropertiesPanel *m_properties;
     bool m_editing = false;
 
     QToolBar *m_editBar = nullptr;

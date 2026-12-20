@@ -9,7 +9,7 @@ add_library(netmon_gui STATIC
     mapview.h mapview.cpp
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
-    propertiespanel.h propertiespanel.cpp
+    propertiesdialog.h propertiesdialog.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
 )

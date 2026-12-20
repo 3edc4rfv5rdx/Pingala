@@ -283,7 +283,7 @@
     </message>
 </context>
 <context>
-    <name>netmon::PropertiesPanel</name>
+    <name>netmon::PropertiesDialog</name>
     <message>
         <source>Name</source>
         <translation>Имя</translation>
@@ -303,14 +303,6 @@
     <message>
         <source>This computer</source>
         <translation>Этот компьютер</translation>
-    </message>
-    <message>
-        <source>Link label</source>
-        <translation>Подпись связи</translation>
-    </message>
-    <message>
-        <source>Area title</source>
-        <translation>Подпись области</translation>
     </message>
     <message>
         <source>Router</source>
@@ -359,6 +351,26 @@
     <message>
         <source>Slow ms</source>
         <translation>Плохо мс</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Узел</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Связь</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Область</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Подпись</translation>
+    </message>
+    <message>
+        <source>empty</source>
+        <translation>пусто</translation>
     </message>
 </context>
 </TS>
