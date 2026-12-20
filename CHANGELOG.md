@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The interval of a node is typed in seconds
 - F: The name of the map is written on the map itself, with no line of its own
 - N: A node can have its own interval, number of misses, loss and slowness limits
 - N: Drawings and texts are made larger or smaller for each map, in the editor

@@ -39,7 +39,7 @@ private:
     // Adds an empty page with a form to the stack.
     QFormLayout *addPage();
     // A limit: a field that may be left empty for the common one.
-    QLineEdit *addLimit(QFormLayout *form, QLabel *&label, int common);
+    QLineEdit *addLimit(QFormLayout *form, QLabel *&label, const QString &common);
     QLineEdit *addField(QFormLayout *form, QLabel *&label);
     void showSelection();
     void showLimits(const NodeLimits &limits);

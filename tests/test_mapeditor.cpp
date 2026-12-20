@@ -180,16 +180,16 @@ private slots:
 
         QLineEdit *interval = nullptr;
         for (QLineEdit *field : fields) {
-            if (field->placeholderText() == QString::number(MonitorConfig().intervalMs))
+            if (field->placeholderText() == QStringLiteral("2"))
                 interval = field;
         }
         QVERIFY(interval);
-        interval->setText(QStringLiteral("5000"));
+        interval->setText(QStringLiteral("2,5"));
         panel.apply();
-        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, 5000);
-        interval->setText(QStringLiteral("5")); // too quick
+        QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, 2500);
+        interval->setText(QStringLiteral("0.1")); // too quick
         panel.apply();
-        QCOMPARE(interval->text(), QStringLiteral("5000"));
+        QCOMPARE(interval->text(), QStringLiteral("2.5"));
         interval->clear();
         panel.apply();
         QCOMPARE(editor.map().nodes.at(1).limits.intervalMs, COMMON_LIMIT);

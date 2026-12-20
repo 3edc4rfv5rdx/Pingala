@@ -345,8 +345,8 @@
         <translation>Інше</translation>
     </message>
     <message>
-        <source>Interval ms</source>
-        <translation>Опит мс</translation>
+        <source>Interval s</source>
+        <translation>Опит сек</translation>
     </message>
     <message>
         <source>Misses</source>

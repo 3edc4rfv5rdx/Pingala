@@ -41,6 +41,28 @@ int limitOf(const QLineEdit *field, const Range &range, int before)
     return ok && range.contains(limit) ? limit : before;
 }
 
+// The interval is kept in milliseconds and typed in seconds.
+const double MS_PER_SECOND = 1000.0;
+
+QString secondsText(int ms)
+{
+    return ms == COMMON_LIMIT ? QString() : QString::number(ms / MS_PER_SECOND);
+}
+
+int intervalOf(const QLineEdit *field, int before)
+{
+    QString text = field->text().trimmed();
+    if (text.isEmpty())
+        return COMMON_LIMIT;
+    text.replace(QLatin1Char(','), QLatin1Char('.'));
+    bool ok = false;
+    const double ms = text.toDouble(&ok) * MS_PER_SECOND;
+    // The range is checked before any conversion to int.
+    if (!ok || !(ms >= INTERVAL_MS_RANGE.least && ms <= INTERVAL_MS_RANGE.most))
+        return before;
+    return qRound(ms);
+}
+
 } // namespace
 
 PropertiesPanel::PropertiesPanel(MapEditor *editor, const MonitorConfig &common, QWidget *parent)
@@ -80,10 +102,10 @@ PropertiesPanel::PropertiesPanel(MapEditor *editor, const MonitorConfig &common,
     // Short numbers: each beside its label, not under it.
     QFormLayout *limits = new QFormLayout;
     nodeForm->addRow(limits);
-    m_interval = addLimit(limits, m_intervalLabel, common.intervalMs);
-    m_downAfter = addLimit(limits, m_downAfterLabel, common.downAfter);
-    m_loss = addLimit(limits, m_lossLabel, common.lossPercent);
-    m_slow = addLimit(limits, m_slowLabel, common.slowMs);
+    m_interval = addLimit(limits, m_intervalLabel, secondsText(common.intervalMs));
+    m_downAfter = addLimit(limits, m_downAfterLabel, limitText(common.downAfter));
+    m_loss = addLimit(limits, m_lossLabel, limitText(common.lossPercent));
+    m_slow = addLimit(limits, m_slowLabel, limitText(common.slowMs));
 
     m_linkText = addField(addPage(), m_linkLabel);
     m_areaTitle = addField(addPage(), m_areaLabel);
@@ -110,10 +132,10 @@ QLineEdit *PropertiesPanel::addField(QFormLayout *form, QLabel *&label)
     return field;
 }
 
-QLineEdit *PropertiesPanel::addLimit(QFormLayout *form, QLabel *&label, int common)
+QLineEdit *PropertiesPanel::addLimit(QFormLayout *form, QLabel *&label, const QString &common)
 {
     QLineEdit *field = addField(form, label);
-    field->setPlaceholderText(QString::number(common));
+    field->setPlaceholderText(common);
     return field;
 }
 
@@ -132,7 +154,7 @@ void PropertiesPanel::apply()
         node.host = m_host->text().trimmed();
         node.kind = static_cast<NodeKind>(m_kind->currentData().toInt());
         node.note = m_note->text().trimmed();
-        node.limits.intervalMs = limitOf(m_interval, INTERVAL_MS_RANGE, node.limits.intervalMs);
+        node.limits.intervalMs = intervalOf(m_interval, node.limits.intervalMs);
         node.limits.downAfter = limitOf(m_downAfter, DOWN_AFTER_RANGE, node.limits.downAfter);
         node.limits.lossPercent = limitOf(m_loss, LOSS_PERCENT_RANGE, node.limits.lossPercent);
         node.limits.slowMs = limitOf(m_slow, SLOW_MS_RANGE, node.limits.slowMs);
@@ -148,7 +170,7 @@ void PropertiesPanel::apply()
 
 void PropertiesPanel::showLimits(const NodeLimits &limits)
 {
-    m_interval->setText(limitText(limits.intervalMs));
+    m_interval->setText(secondsText(limits.intervalMs));
     m_downAfter->setText(limitText(limits.downAfter));
     m_loss->setText(limitText(limits.lossPercent));
     m_slow->setText(limitText(limits.slowMs));
@@ -206,7 +228,7 @@ void PropertiesPanel::retranslate()
     m_hostLabel->setText(tr("Address"));
     m_kindLabel->setText(tr("Type"));
     m_noteLabel->setText(tr("Note"));
-    m_intervalLabel->setText(tr("Interval ms"));
+    m_intervalLabel->setText(tr("Interval s"));
     m_downAfterLabel->setText(tr("Misses"));
     m_lossLabel->setText(tr("Loss %"));
     m_slowLabel->setText(tr("Slow ms"));
