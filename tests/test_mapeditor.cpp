@@ -168,7 +168,9 @@ private slots:
 
         editor.selectForMenu(QPointF(301, 398), 1.0);
         editor.addAreaAtMenu();
+        editor.endMenu(true); // as the window does
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 240, 160));
+        QCOMPARE(editor.selection().areas, QSet<int>{0});
         // To a smaller one, by the corner.
         drag(editor, QPointF(540, 560), QPointF(500, 500));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(300, 400, 200, 100));
