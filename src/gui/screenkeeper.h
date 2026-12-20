@@ -23,6 +23,9 @@ public:
     void setSchedule(const ScreenSchedule &schedule);
 
     bool isScreensaverOn() const { return m_on; }
+    // At any hour, and with the screensaver off in the settings too; until the
+    // user does something or work begins.
+    void startScreensaver();
 
     // Looks what is to be shown at this time, with nothing done by the user
     // for so long. Called by itself every second.
@@ -45,6 +48,8 @@ private:
 
     ScreenSchedule m_schedule;
     bool m_on = false;
+    // It was started by the user: the hours of the map do not end it.
+    bool m_startedByUser = false;
     bool m_wasMapTime;
     bool m_waking = false;
     // Since the last action of the user; the start of the program is one.

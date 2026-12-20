@@ -656,6 +656,36 @@ private slots:
         AppSettings::setScreenSchedule(ScreenSchedule());
     }
 
+    void buttonStartsScreensaver()
+    {
+        ScreenSchedule schedule;
+        schedule.screensaver = false; // always the hours of the map
+        AppSettings::setScreenSchedule(schedule);
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        QString error;
+        QVERIFY2(MapFile::write(path, NetworkMap(), error), qPrintable(error));
+        MainWindow window;
+        window.openMap(path);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        QPushButton *button = nullptr;
+        const QList<QPushButton *> buttons = window.findChildren<QPushButton *>();
+        for (QPushButton *each : buttons) {
+            if (each->toolTip() == QStringLiteral("Screensaver"))
+                button = each;
+        }
+        QVERIFY(button && button->isVisible());
+        Screensaver *screensaver = window.findChild<Screensaver *>();
+        QTest::mouseClick(button, Qt::LeftButton);
+        QVERIFY(screensaver->isVisible());
+        QTest::qWait(1200); // the hours do not end it
+        QVERIFY(screensaver->isVisible());
+        QTest::keyClick(&window, Qt::Key_A);
+        QVERIFY(!screensaver->isVisible());
+        AppSettings::setScreenSchedule(ScreenSchedule());
+    }
+
     void screensaverMoves()
     {
         QVERIFY(Screensaver::closedCurve(QPolygonF()).isEmpty());

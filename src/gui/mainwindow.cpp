@@ -54,6 +54,7 @@ const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
+const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
@@ -116,6 +117,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
+    , m_screensaverButton(new QPushButton)
     , m_lockButton(new QPushButton)
     , m_acknowledgeButton(new QPushButton)
     , m_summary(new QFrame)
@@ -468,11 +470,20 @@ void MainWindow::createOverlays()
         button->hide();
     }
     setTextPixels(m_status, OVERLAY_TEXT_PIXELS);
+    m_screensaverButton->setText(QString::fromUtf8(SCREENSAVER_SIGN));
+    setTextPixels(m_screensaverButton, OVERLAY_TEXT_PIXELS);
+    m_screensaverButton->setFlat(true);
+    m_screensaverButton->setFocusPolicy(Qt::NoFocus);
+    const int side = m_screensaverButton->sizeHint().height();
+    m_screensaverButton->setFixedSize(side, side);
+    connect(m_screensaverButton, &QPushButton::clicked, m_screenKeeper,
+            &ScreenKeeper::startScreensaver);
     QWidget *corner = new QWidget;
     QHBoxLayout *layout = new QHBoxLayout(corner);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(OVERLAY_GAP);
     layout->addWidget(m_status);
+    layout->addWidget(m_screensaverButton);
     layout->addWidget(m_lockButton);
     m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
     m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
@@ -581,6 +592,7 @@ void MainWindow::retranslate()
     m_lockButton->setText(tr("Lock"));
     m_acknowledgeAction->setText(tr("Acknowledge"));
     m_summaryButton->setText(tr("Close"));
+    m_screensaverButton->setToolTip(tr("Screensaver"));
     m_acknowledgeButton->setText(m_acknowledgeAction->text());
     m_propertiesAction->setText(tr("Map &properties"));
     m_fitAction->setText(tr("&Fit"));

@@ -136,7 +136,9 @@ private:
     QAction *m_smallerAction = nullptr;
     // In the corner of the map.
     StatusLine *m_status;
-    // Beside it while the map is not locked.
+    // Beside it; starts the screensaver.
+    QPushButton *m_screensaverButton;
+    // There too while the map is not locked.
     QPushButton *m_lockButton;
     // While there is an alarm to acknowledge.
     QPushButton *m_acknowledgeButton;

@@ -46,14 +46,22 @@ void ScreenKeeper::check(const QDateTime &now, qint64 idleMs)
     const bool timeIsNew = mapTime != m_wasMapTime;
     m_wasMapTime = mapTime;
     // Once on, it stays until the user does something or work begins.
-    if (mapTime)
-        turn(false);
-    else if (idleMs >= m_schedule.idleMinutes * MS_PER_MINUTE)
+    if (mapTime) {
+        if (timeIsNew || !m_startedByUser)
+            turn(false);
+    } else if (idleMs >= m_schedule.idleMinutes * MS_PER_MINUTE) {
         turn(true);
+    }
     if (timeIsNew && mapTime)
         emit workBegan();
     else if (timeIsNew)
         emit workEnded();
+}
+
+void ScreenKeeper::startScreensaver()
+{
+    turn(true);
+    m_startedByUser = m_on;
 }
 
 void ScreenKeeper::turn(bool on)
@@ -61,6 +69,7 @@ void ScreenKeeper::turn(bool on)
     if (on == m_on)
         return;
     m_on = on;
+    m_startedByUser = false;
     if (on) {
         m_mouseAt = QCursor::pos();
         while (QWidget *popup = QApplication::activePopupWidget())

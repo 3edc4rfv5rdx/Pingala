@@ -229,6 +229,10 @@
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
+    <message>
+        <source>Screensaver</source>
+        <translation>Заставка</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
