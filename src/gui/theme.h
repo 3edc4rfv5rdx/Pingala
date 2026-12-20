@@ -13,7 +13,7 @@ namespace color {
 extern const QColor BACKGROUND;
 extern const QColor TEXT;
 extern const QColor AREA;
-// Of the editor: the dots of the grid, and what is selected.
+// Of the editor: the lines of the grid, and what is selected.
 extern const QColor GRID;
 extern const QColor SELECTION;
 // Behind a message that the monitoring itself does not work.

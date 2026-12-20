@@ -22,7 +22,7 @@ const double HANDLE_PIXELS = 24.0;
 // A grid denser than this on screen is thinned out.
 const double MIN_GRID_PIXELS = 16.0;
 const int GRID_THINNING = 5;
-const double GRID_DOT_PIXELS = 2.0;
+const double GRID_LINE_PIXELS = 1.0;
 // The text under a node is pressed on like the node itself.
 const double NODE_TEXT_HEIGHT = 60.0;
 // A new area is made this large, to be resized then.
@@ -517,11 +517,11 @@ void MapEditor::paintGrid(QPainter *painter, const QRectF &visible, double units
     double step = GRID_STEP;
     while (step < MIN_GRID_PIXELS * unitsPerPixel)
         step *= GRID_THINNING;
-    painter->setPen(linePen(color::GRID, GRID_DOT_PIXELS));
-    for (double x = std::ceil(visible.left() / step) * step; x <= visible.right(); x += step) {
-        for (double y = std::ceil(visible.top() / step) * step; y <= visible.bottom(); y += step)
-            painter->drawPoint(QPointF(x, y));
-    }
+    painter->setPen(linePen(color::GRID, GRID_LINE_PIXELS));
+    for (double x = std::ceil(visible.left() / step) * step; x <= visible.right(); x += step)
+        painter->drawLine(QPointF(x, visible.top()), QPointF(x, visible.bottom()));
+    for (double y = std::ceil(visible.top() / step) * step; y <= visible.bottom(); y += step)
+        painter->drawLine(QPointF(visible.left(), y), QPointF(visible.right(), y));
 }
 
 void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const

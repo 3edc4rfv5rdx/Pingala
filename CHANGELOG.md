@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The grid is drawn with lines
 - F: Units in the properties stand after a comma
 - F: Deleting asks first
 - F: The place of this computer is set only in the properties of a node
