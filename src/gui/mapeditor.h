@@ -44,8 +44,11 @@ public:
     void doubleClick(const QPointF &position, double unitsPerPixel,
                      Qt::KeyboardModifiers modifiers);
 
-    // Selects what a menu opened at the position is about.
+    // Selects what a menu opened at the position is about; it has no handles
+    // until the menu is done with.
     void selectForMenu(const QPointF &position, double unitsPerPixel);
+    // With nothing chosen, what was selected before the menu is so again.
+    void endMenu(bool chosen);
     // Add a new one where the menu was opened.
     void addNodeAtMenu();
     void addAreaAtMenu();
@@ -137,6 +140,8 @@ private:
     // before would take the release away.
     bool m_propertiesOnRelease = false;
     QPointF m_menuAt;
+    bool m_inMenu = false;
+    MapSelection m_beforeMenu;
 };
 
 } // namespace netmon

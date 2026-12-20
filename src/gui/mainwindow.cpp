@@ -306,6 +306,7 @@ void MainWindow::showMenu(const QPointF &position)
         if (!editProperties())
             m_editor->undo();
     }
+    m_editor->endMenu(chosen != nullptr);
 }
 
 void MainWindow::createMenus()

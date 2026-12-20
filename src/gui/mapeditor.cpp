@@ -509,6 +509,8 @@ void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
     cancelDrag();
     m_unitsPerPixel = unitsPerPixel;
     m_menuAt = position;
+    m_inMenu = true;
+    m_beforeMenu = m_selection;
     MapSelection part = partAt(position);
     // Here the inside of an area counts too, when nothing else is there.
     for (int i = int(m_map.areas.size()) - 1; i >= 0 && part.isEmpty(); --i) {
@@ -518,6 +520,14 @@ void MapEditor::selectForMenu(const QPointF &position, double unitsPerPixel)
     // A press on one of several selected is about them all.
     if (part.isEmpty() || !m_selection.contains(part))
         select(part);
+}
+
+void MapEditor::endMenu(bool chosen)
+{
+    m_inMenu = false;
+    if (!chosen)
+        select(m_beforeMenu);
+    emit marksChanged();
 }
 
 void MapEditor::addNodeAtMenu()
@@ -582,7 +592,7 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
     for (int index : m_selection.areas)
         painter->drawRect(m_shown.areas.at(index).rect);
     const double size = HANDLE_PIXELS * unitsPerPixel;
-    const QList<QPointF> points = handles(m_shown);
+    const QList<QPointF> points = m_inMenu ? QList<QPointF>() : handles(m_shown);
     for (const QPointF &point : points) {
         painter->fillRect(QRectF(point.x() - size / 2, point.y() - size / 2, size, size),
                           color::SELECTION);

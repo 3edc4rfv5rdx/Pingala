@@ -249,6 +249,20 @@ private slots:
         QCOMPARE(editor.map().root, 2);
     }
 
+    void menuGivesSelectionBack()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        click(editor, QPointF(0, 0));
+        editor.selectForMenu(QPointF(400, 0), 1.0);
+        QCOMPARE(editor.selection().nodes, QSet<int>{2});
+        editor.endMenu(false);
+        QCOMPARE(editor.selection().nodes, QSet<int>{1});
+        editor.selectForMenu(QPointF(400, 0), 1.0);
+        editor.endMenu(true);
+        QCOMPARE(editor.selection().nodes, QSet<int>{2});
+    }
+
     void handlesComeFirst()
     {
         // A node covers the middle of the upper side, a link goes through the
