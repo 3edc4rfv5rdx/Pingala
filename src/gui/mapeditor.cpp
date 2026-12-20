@@ -337,18 +337,33 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
 
 bool MapEditor::pressOnHandle(const QPointF &position)
 {
-    const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
-    const QRectF around(position.x() - reach, position.y() - reach, 2 * reach, 2 * reach);
+    const auto distanceTo = [&position](const QPointF &point) {
+        return QLineF(position, point).length();
+    };
     const QList<QPointF> points = handles(m_map);
-    const auto isNear = [&around](const QPointF &point) { return around.contains(point); };
-    if (std::none_of(points.cbegin(), points.cend(), isNear))
+    double nearest = LINE_REACH_PIXELS * m_unitsPerPixel;
+    bool found = false;
+    for (const QPointF &point : points) {
+        if (distanceTo(point) <= nearest) {
+            nearest = distanceTo(point);
+            found = true;
+        }
+    }
+    if (!found)
+        return false;
+    // Zoomed out, a handle covers more than the frame or the line.
+    const int node = nodeAt(position);
+    const MapSelection label = labelAt(position);
+    if (node != NO_NODE
+        && distanceTo(m_map.nodes.at(nodeIndex(m_map, node)).position) < nearest)
+        return false;
+    if (node == NO_NODE && !label.isEmpty() && distanceTo(labelRect(label).center()) < nearest)
         return false;
     m_grabbed = m_selection;
     if (!m_grabbed.links.isEmpty()) {
         m_movedLink = *m_grabbed.links.constBegin();
         const MapLink &link = m_map.links.at(m_movedLink);
-        const bool atFrom = QLineF(position, points.first()).length()
-                            < QLineF(position, points.last()).length();
+        const bool atFrom = distanceTo(points.first()) < distanceTo(points.last());
         m_linkFrom = atFrom ? link.to : link.from;
         m_drag = Drag::Link;
         return true;
@@ -449,7 +464,8 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
         m_grabbed.nodes.isEmpty() && !m_grabbed.isEmpty() && labelAt(position) == m_grabbed;
     // The selected area: its frame resizes it, its empty inside moves it.
     const int area = resizableArea();
-    if (!adding && !onLabel && area >= 0 && m_grabbed.nodes.isEmpty() && m_grabbed.links.isEmpty()) {
+    if (!adding && !onLabel && area >= 0 && m_grabbed.nodes.isEmpty()
+        && m_grabbed.links.isEmpty()) {
         const QRectF rect = m_map.areas.at(area).rect;
         m_sides = sidesAt(rect, position);
         if (m_sides) {

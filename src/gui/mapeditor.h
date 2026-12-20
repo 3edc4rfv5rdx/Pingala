@@ -112,7 +112,8 @@ private:
     MapSelection partsInBand() const;
     // Where the one part selected can be taken to change its shape.
     QList<QPointF> handles(const NetworkMap &map) const;
-    // Starts the drag of the handle at the position, if there is one.
+    // Starts the drag of the handle at the position, if there is one and no
+    // middle of a node or a text is nearer.
     bool pressOnHandle(const QPointF &position);
     // The single area selected, or -1.
     int resizableArea() const;

@@ -6,6 +6,8 @@
 #include <QSignalSpy>
 #include <QtTest>
 
+#include <cmath>
+
 using namespace netmon;
 
 namespace {
@@ -282,8 +284,14 @@ private slots:
         editor.open(map);
         // Along the link only, whatever the hand does, and not past its end.
         drag(editor, QPointF(200, 0), QPointF(277, 60));
-        QCOMPARE(editor.map().links.at(0).labelPlace, 75);
-        drag(editor, QPointF(277, 0), QPointF(900, 0));
+        const auto label = [&editor] {
+            return linkLabelRect(editor.map().links.at(0),
+                                 visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0), 1.0);
+        };
+        QVERIFY(std::abs(label().center().x() - 277) < 3);
+        QCOMPARE(label().center().y(), 0.0);
+        drag(editor, label().center(), QPointF(900, 0));
+        QVERIFY(label().right() < 400 - DISC_RADIUS);
         QCOMPARE(editor.map().links.at(0).labelPlace, 100);
         QCOMPARE(editor.selection().links, QSet<int>{0});
 
@@ -350,6 +358,14 @@ private slots:
         drag(editor, QPointF(100, 0), QPointF(160, 60));
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(-100, -100, 260, 160));
         QCOMPARE(editor.map().nodes.at(0).position, QPointF(0, 0));
+
+        // But not before a node whose middle is nearer: here a pixel is ten
+        // units, and the end of the link is 46 from the node.
+        click(editor, QPointF(250, 0));
+        QCOMPARE(editor.selection().links, QSet<int>{0});
+        editor.press(QPointF(400, 0), 10.0, Qt::NoModifier);
+        editor.release();
+        QCOMPARE(editor.selection().nodes, QSet<int>{2});
     }
 
     void changesIntervalOfMap()

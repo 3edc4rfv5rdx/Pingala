@@ -8,6 +8,9 @@
 #include <QPainter>
 #include <QStringList>
 
+#include <algorithm>
+#include <cmath>
+
 namespace netmon {
 
 namespace {
@@ -94,7 +97,7 @@ double titleStart(int place, double start, double end, double size)
 // 'share' is a part of the whole way, from 0 to 1.
 int placeOf(double share)
 {
-    return qBound(PLACE_RANGE.least, qRound(share * PLACE_RANGE.most), PLACE_RANGE.most);
+    return qRound(std::clamp(share, 0.0, 1.0) * PLACE_RANGE.most);
 }
 
 int titlePlace(double wanted, double start, double end, double size)
@@ -108,6 +111,18 @@ int titlePlace(double wanted, double start, double end, double size)
     const double room = end - start - size - 2 * TEXT_GAP;
     // With no room inside it only stands at the beginning.
     return room > 0 ? placeOf((wanted - start - TEXT_GAP) / room) : PLACE_RANGE.least;
+}
+
+// The way the middle of a label can go without leaving the line; a point when
+// the line is too short for it.
+QLineF labelWay(const QLineF &visible, const QSizeF &label)
+{
+    const double length = visible.length();
+    const double half = (std::abs(visible.dx()) * label.width()
+                         + std::abs(visible.dy()) * label.height())
+                        / (2 * length);
+    const double share = std::min(half / length, 0.5);
+    return QLineF(visible.pointAt(share), visible.pointAt(1 - share));
 }
 
 } // namespace
@@ -127,7 +142,8 @@ QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale)
     if (visible.isNull() || link.label.isEmpty())
         return QRectF();
     QRectF rect = textSize(link.label, labelFont(scale));
-    rect.moveCenter(visible.pointAt(double(link.labelPlace) / PLACE_RANGE.most));
+    rect.moveCenter(labelWay(visible, rect.size())
+                        .pointAt(double(link.labelPlace) / PLACE_RANGE.most));
     return rect;
 }
 
@@ -137,9 +153,12 @@ void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QP
         return;
     QRectF rect = linkLabelRect(link, visible, scale);
     rect.moveTopLeft(corner);
-    const QPointF along = visible.p2() - visible.p1();
-    link.labelPlace = placeOf(QPointF::dotProduct(rect.center() - visible.p1(), along)
-                              / QPointF::dotProduct(along, along));
+    const QLineF way = labelWay(visible, rect.size());
+    const QPointF along = way.p2() - way.p1();
+    const double square = QPointF::dotProduct(along, along);
+    if (square > 0)
+        link.labelPlace =
+            placeOf(QPointF::dotProduct(rect.center() - way.p1(), along) / square);
 }
 
 QRectF areaTitleRect(const MapArea &area, double scale)
