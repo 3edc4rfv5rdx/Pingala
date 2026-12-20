@@ -4,6 +4,7 @@
 #include "mapitems.h"
 #include "mapscene.h"
 #include "mapview.h"
+#include "nodeicons.h"
 #include "statetext.h"
 #include "theme.h"
 
@@ -19,6 +20,11 @@
 using namespace netmon;
 
 namespace {
+
+const QList<NodeKind> ALL_KINDS = {
+    NodeKind::Router, NodeKind::WifiRouter, NodeKind::Switch,   NodeKind::AccessPoint,
+    NodeKind::Server, NodeKind::Tv,         NodeKind::Internet, NodeKind::Other,
+};
 
 MapNode node(int id, NodeKind kind, const QPointF &position)
 {
@@ -82,8 +88,7 @@ private slots:
     void drawsEveryKindAndState()
     {
         const int size = 100;
-        for (NodeKind kind : {NodeKind::Router, NodeKind::Switch, NodeKind::AccessPoint,
-                              NodeKind::Server, NodeKind::Internet, NodeKind::Other}) {
+        for (NodeKind kind : ALL_KINDS) {
             for (NodeState state : {NodeState::Unknown, NodeState::NotChecked, NodeState::Up,
                                     NodeState::Degraded, NodeState::Down, NodeState::LikelyDown,
                                     NodeState::Unreachable}) {
@@ -98,6 +103,18 @@ private slots:
                 QVERIFY(pixelsOf(image, style.color) > 0);
                 // Black is not the background: it is only on a circle.
                 QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0, style.disc);
+            }
+        }
+    }
+
+    void iconsFitTheirCircle()
+    {
+        for (NodeKind kind : ALL_KINDS) {
+            const QList<QPolygonF> lines = nodeIcon(kind).toSubpathPolygons();
+            QVERIFY(!lines.isEmpty());
+            for (const QPolygonF &line : lines) {
+                for (const QPointF &point : line)
+                    QVERIFY(QLineF(QPointF(0, 0), point).length() <= ICON_RADIUS);
             }
         }
     }

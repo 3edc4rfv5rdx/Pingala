@@ -11,7 +11,7 @@
 namespace netmon {
 
 // What a node is; it decides the drawing on the map.
-enum class NodeKind { Router, Switch, AccessPoint, Server, Internet, Other };
+enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other };
 
 // Node numbers are positive; this one stands for "no node".
 constexpr int NO_NODE = 0;

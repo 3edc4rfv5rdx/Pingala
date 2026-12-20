@@ -39,8 +39,9 @@ const int MAX_COORDINATE = 100000;
 const QStringList &kindNames()
 {
     static const QStringList names = {
-        QStringLiteral("router"),   QStringLiteral("switch"), QStringLiteral("ap"),
-        QStringLiteral("server"),   QStringLiteral("internet"), QStringLiteral("other"),
+        QStringLiteral("router"),   QStringLiteral("wifi"),   QStringLiteral("switch"),
+        QStringLiteral("ap"),       QStringLiteral("server"), QStringLiteral("tv"),
+        QStringLiteral("internet"), QStringLiteral("other"),
     };
     return names;
 }
