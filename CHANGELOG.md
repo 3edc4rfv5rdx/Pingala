@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The specification marks what has been built
 - E: Times just set in the settings are read back right
 - F: All times in the settings and in their file are in seconds, but for the limit of the RTT
 - F: Nodes are asked every 10 seconds unless the settings say otherwise
