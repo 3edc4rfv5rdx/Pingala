@@ -67,4 +67,10 @@ void MapScene::setNodeState(int id, NodeState state)
         link->setState(state);
 }
 
+void MapScene::setNodeStats(int id, const NodeStats &stats)
+{
+    if (NodeItem *node = m_nodes.value(id))
+        node->setStats(stats);
+}
+
 } // namespace netmon

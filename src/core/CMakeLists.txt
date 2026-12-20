@@ -3,6 +3,7 @@ add_library(netmon_core STATIC
     jsonio.h jsonio.cpp
     networkmap.h networkmap.cpp
     nodestate.h nodestate.cpp
+    statetracker.h statetracker.cpp
     version.h version.cpp
 )
 target_include_directories(netmon_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

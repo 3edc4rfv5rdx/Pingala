@@ -4,6 +4,7 @@
 #include "mapitems.h"
 #include "mapscene.h"
 #include "mapview.h"
+#include "statetext.h"
 #include "theme.h"
 
 #include <QDir>
@@ -99,6 +100,24 @@ private slots:
                 QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0, style.disc);
             }
         }
+    }
+
+    void writesUsualSettings()
+    {
+        AppSettings::monitorConfig();
+        QFile file(QDir(AppSettings::dataFolder()).filePath(QStringLiteral("settings.ini")));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().contains("intervalMs=2000"));
+        QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
+    }
+
+    void saysDurations()
+    {
+        QCOMPARE(StateText::duration(40 * 1000), QStringLiteral("40 s"));
+        QCOMPARE(StateText::duration(130 * 60 * 1000), QStringLiteral("2 h 10 min"));
+        QCOMPARE(StateText::duration(qint64(76) * 3600 * 1000), QStringLiteral("3 d 4 h"));
+        QCOMPARE(StateText::milliseconds(0.42), QStringLiteral("0.4 ms"));
+        QCOMPARE(StateText::milliseconds(25.3), QStringLiteral("25 ms"));
     }
 
     void linkTakesStateOfFarEnd()

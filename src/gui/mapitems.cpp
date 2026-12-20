@@ -1,6 +1,7 @@
 #include "mapitems.h"
 
 #include "nodeicons.h"
+#include "statetext.h"
 #include "theme.h"
 
 #include <QFontMetricsF>
@@ -14,6 +15,8 @@ namespace {
 // Text sizes, in map units.
 const int NAME_SIZE = 18;
 const int HOST_SIZE = 15;
+// Room is left for a time of answer this long.
+const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
 const int TITLE_SIZE = 20;
 const int QUESTION_SIZE = 30;
@@ -73,34 +76,29 @@ void drawText(QPainter *painter, const QRectF &rect, const QString &text, const 
     painter->drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, text);
 }
 
-QString toolTipOf(const MapNode &node)
-{
-    QStringList lines = {QLatin1String("<b>") + node.name.toHtmlEscaped() + QLatin1String("</b>")};
-    for (const QString &text : {node.host, node.note}) {
-        if (!text.isEmpty())
-            lines.append(text.toHtmlEscaped());
-    }
-    return lines.join(QLatin1String("<br>"));
-}
-
 } // namespace
 
 NodeItem::NodeItem(const MapNode &node)
     : m_icon(nodeIcon(node.kind))
     , m_name(node.name)
     , m_host(node.host)
+    , m_note(node.note)
     , m_state(initialState(node))
 {
     setPos(node.position);
-    setToolTip(toolTipOf(node));
 
     m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
     m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
     m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
     m_hostRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_hostRect.height() / 2));
 
+    if (!m_host.isEmpty()) {
+        m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS), mapFont(HOST_SIZE, true));
+        m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
+    }
+
     const QRectF disc(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
-    m_bounds = (disc | SIDE_QUESTION_RECT | m_nameRect | m_hostRect)
+    m_bounds = (disc | SIDE_QUESTION_RECT | m_nameRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
 }
 
@@ -110,6 +108,32 @@ void NodeItem::setState(NodeState state)
         return;
     m_state = state;
     update();
+}
+
+void NodeItem::setStats(const NodeStats &stats)
+{
+    const bool answers = m_state == NodeState::Up || m_state == NodeState::Degraded;
+    // After a single miss the last time known stays.
+    const QString rtt = !answers            ? QString()
+                        : stats.lastRtt < 0 ? m_rtt
+                                            : StateText::milliseconds(stats.lastRtt);
+    if (rtt != m_rtt) {
+        m_rtt = rtt;
+        update();
+    }
+
+    QStringList lines = {QLatin1String("<b>") + m_name.toHtmlEscaped() + QLatin1String("</b>")};
+    for (const QString &text : {m_host, m_note}) {
+        if (!text.isEmpty())
+            lines.append(text.toHtmlEscaped());
+    }
+    lines.append(StateText::name(m_state) + QLatin1String(", ")
+                 + StateText::duration(stats.stateAgeMs));
+    if (stats.averageRtt >= 0)
+        lines.append(StateText::times(stats.minRtt, stats.averageRtt, stats.maxRtt));
+    if (stats.lastRtt >= 0 || stats.lossPercent > 0)
+        lines.append(StateText::losses(stats.lossPercent));
+    setToolTip(lines.join(QLatin1String("<br>")));
 }
 
 void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
@@ -143,6 +167,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 
     drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
     drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
+    drawText(painter, m_rttRect, m_rtt, mapFont(HOST_SIZE, true));
 }
 
 LinkItem::LinkItem(const QPointF &from, const QPointF &to, const QString &label)

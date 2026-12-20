@@ -6,6 +6,7 @@ namespace color {
 const QColor BACKGROUND(13, 17, 23);
 const QColor TEXT(255, 255, 255);
 const QColor AREA(70, 110, 230);
+const QColor BANNER(120, 40, 170);
 } // namespace color
 
 namespace {

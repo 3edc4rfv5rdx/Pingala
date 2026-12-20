@@ -1,5 +1,7 @@
 #pragma once
 
+#include "statetracker.h"
+
 #include <QByteArray>
 #include <QString>
 
@@ -22,6 +24,10 @@ public:
     // Code of the interface language; empty: follow the system.
     static QString language();
     static void setLanguage(const QString &code);
+
+    // Those not in the file yet are written there with their usual values, to
+    // be seen and edited.
+    static MonitorConfig monitorConfig();
 
     static QByteArray windowGeometry();
     static void setWindowGeometry(const QByteArray &geometry);

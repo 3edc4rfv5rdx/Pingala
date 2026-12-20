@@ -1,0 +1,26 @@
+#pragma once
+
+#include "nodestate.h"
+
+#include <QCoreApplication>
+#include <QString>
+
+namespace netmon {
+
+// What is said of a node in words.
+class StateText
+{
+    Q_DECLARE_TR_FUNCTIONS(netmon::StateText)
+
+public:
+    static QString name(NodeState state);
+    // "0.4 ms", "25 ms"
+    static QString milliseconds(double ms);
+    // "40 s", "5 min", "2 h 10 min", "3 d 4 h"
+    static QString duration(qint64 ms);
+    static QString losses(int percent);
+    // The least, the average and the greatest time of an answer.
+    static QString times(double least, double average, double greatest);
+};
+
+} // namespace netmon

@@ -7,10 +7,11 @@ add_library(netmon_gui STATIC
     mapscene.h mapscene.cpp
     mapview.h mapview.cpp
     nodeicons.h nodeicons.cpp
+    statetext.h statetext.cpp
     theme.h theme.cpp
 )
 target_include_directories(netmon_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(netmon_gui PUBLIC netmon_core Qt6::Widgets)
+target_link_libraries(netmon_gui PUBLIC netmon_core netmon_net Qt6::Widgets)
 
 # Translations: every translations/netmon_<code>.ts is compiled to .qm and
 # embedded under :/i18n. "cmake --build build --target netmon_gui_lupdate"
@@ -19,6 +20,7 @@ target_link_libraries(netmon_gui PUBLIC netmon_core Qt6::Widgets)
 # are listed here.
 file(GLOB NETMON_TRANSLATED_SOURCES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/core/*.h ${PROJECT_SOURCE_DIR}/src/core/*.cpp
+    ${PROJECT_SOURCE_DIR}/src/net/*.h ${PROJECT_SOURCE_DIR}/src/net/*.cpp
     ${PROJECT_SOURCE_DIR}/src/gui/*.h ${PROJECT_SOURCE_DIR}/src/gui/*.cpp
 )
 file(GLOB NETMON_TS_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/translations/netmon_*.ts)

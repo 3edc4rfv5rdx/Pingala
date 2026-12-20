@@ -2,9 +2,11 @@
 
 #include "networkmap.h"
 #include "nodestate.h"
+#include "statetracker.h"
 
 #include <QGraphicsScene>
 #include <QHash>
+#include <QList>
 
 namespace netmon {
 
@@ -24,6 +26,9 @@ public:
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
     void setNodeState(int id, netmon::NodeState state);
+
+    void setNodeStats(int id, const NodeStats &stats);
+    QList<int> nodeIds() const { return m_nodes.keys(); }
 
     // The part of the scene the map takes; empty for an empty map.
     QRectF contentRect() const { return m_contentRect; }

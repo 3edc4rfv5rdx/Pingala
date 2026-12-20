@@ -11,6 +11,7 @@ class QStackedWidget;
 namespace netmon {
 
 class MapView;
+class Monitor;
 
 class MainWindow : public QMainWindow
 {
@@ -38,10 +39,16 @@ private:
     // Opens the map now and at every start.
     void chooseMap(const QString &path);
     void showMessage(const QString &text);
+    // Why nothing is asked, or that there is no network.
+    void showCondition();
+    // Brings the numbers on the map up to date.
+    void showStats();
 
     QStackedWidget *m_pages;
     MapView *m_view;
     QLabel *m_message;
+    QLabel *m_banner;
+    Monitor *m_monitor;
     // The file last given to openMap().
     QString m_path;
     QMenu *m_mapMenu = nullptr;

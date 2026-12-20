@@ -12,6 +12,8 @@ namespace color {
 extern const QColor BACKGROUND;
 extern const QColor TEXT;
 extern const QColor AREA;
+// Behind a message that the monitoring itself does not work.
+extern const QColor BANNER;
 } // namespace color
 
 // Widths of the lines on the map, in screen pixels at any zoom; chosen for a

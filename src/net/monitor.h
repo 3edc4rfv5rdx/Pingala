@@ -1,0 +1,89 @@
+#pragma once
+
+#include "networkmap.h"
+#include "pinger.h"
+#include "statetracker.h"
+
+#include <QElapsedTimer>
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <QTimer>
+
+#include <memory>
+
+namespace netmon {
+
+// Asks the nodes of a map in turn, evenly over the interval, and tells how
+// their states change.
+class Monitor : public QObject
+{
+    Q_OBJECT
+
+public:
+    Monitor(const MonitorConfig &config, std::unique_ptr<Pinger> pinger,
+            QObject *parent = nullptr);
+
+    // Starts anew with this map; an empty one stops the requests.
+    void setMap(const NetworkMap &map);
+
+    NodeState state(int id) const { return m_tracker.state(id); }
+    NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
+    bool isOnline() const { return m_tracker.isOnline(); }
+    // Why no requests can be sent; empty when they can.
+    QString error() const { return m_error; }
+
+signals:
+    void stateChanged(int id, netmon::NodeState state);
+    // isOnline() or error() has changed.
+    void conditionChanged();
+
+private:
+    // A node requests are sent to.
+    struct Target
+    {
+        int id = NO_NODE;
+        QString host;
+        // IPv4; 0 while the name is not resolved.
+        quint32 address = 0;
+    };
+    // A request on its way.
+    struct Request
+    {
+        int id = NO_NODE;
+        quint32 address = 0;
+        qint64 sentAt = 0;
+    };
+
+    void openPinger();
+    // Looks up the addresses of all nodes given by name.
+    void resolveNames();
+    void askNext();
+    void takeOutcome(int token, netmon::PingOutcome outcome, double rttMs);
+    void report();
+
+    MonitorConfig m_config;
+    std::unique_ptr<Pinger> m_pinger;
+    StateTracker m_tracker;
+    bool m_open = false;
+    QString m_error;
+    bool m_wasOnline = true;
+
+    QList<Target> m_targets;
+    int m_next = 0;
+    // Grows with every map, so that names looked up for an earlier one are
+    // told from those of this.
+    int m_mapNumber = 0;
+    QHash<int, Request> m_requests; // by token
+    int m_lastToken = 0;
+
+    QElapsedTimer m_clock;
+    // The time of the day of the last request, in milliseconds.
+    qint64 m_lastAskedAt = -1;
+    QTimer m_askTimer;
+    QTimer m_openTimer;
+    QTimer m_resolveTimer;
+};
+
+} // namespace netmon

@@ -14,6 +14,14 @@ const char MAPS_FOLDER[] = "maps";
 
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
+const char KEY_INTERVAL[] = "ping/intervalMs";
+const char KEY_TIMEOUT[] = "ping/timeoutMs";
+const char KEY_DOWN_AFTER[] = "ping/downAfter";
+const char KEY_UP_AFTER[] = "ping/upAfter";
+const char KEY_LOSS[] = "ping/lossPercent";
+const char KEY_SLOW[] = "ping/slowMs";
+const char KEY_RECOVER[] = "ping/recoverSeconds";
+const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 
 QString pathInDataFolder(const char *name)
@@ -31,6 +39,25 @@ void writeValue(const char *key, const QVariant &value)
 {
     QSettings(pathInDataFolder(SETTINGS_FILE), QSettings::IniFormat)
         .setValue(QLatin1String(key), value);
+}
+
+const int MS_PER_SECOND = 1000;
+const int MIN_INTERVAL_MS = 200;
+const int MIN_TIMEOUT_MS = 50;
+const int MAX_INTERVAL_MS = 600000;
+const int MAX_COUNT = 100;
+const int MAX_SECONDS = 3600;
+
+// A whole number kept within the limits; 'usual' when there is none, and it
+// is written down then.
+int readNumber(const char *key, int usual, int minimum, int maximum)
+{
+    const QVariant value = readValue(key);
+    if (!value.isValid())
+        writeValue(key, usual);
+    bool ok = false;
+    const int number = value.toInt(&ok);
+    return ok ? qBound(minimum, number, maximum) : usual;
 }
 
 } // namespace
@@ -63,6 +90,27 @@ QString AppSettings::language()
 void AppSettings::setLanguage(const QString &code)
 {
     writeValue(KEY_LANGUAGE, code);
+}
+
+MonitorConfig AppSettings::monitorConfig()
+{
+    MonitorConfig config;
+    config.intervalMs =
+        readNumber(KEY_INTERVAL, config.intervalMs, MIN_INTERVAL_MS, MAX_INTERVAL_MS);
+    // An answer is not waited for longer than until the next request.
+    config.timeoutMs = qMin(
+        readNumber(KEY_TIMEOUT, config.timeoutMs, MIN_TIMEOUT_MS, MAX_INTERVAL_MS),
+        config.intervalMs);
+    // One miss alone is never a failure.
+    config.downAfter = readNumber(KEY_DOWN_AFTER, config.downAfter, 2, MAX_COUNT);
+    config.upAfter = readNumber(KEY_UP_AFTER, config.upAfter, 1, MAX_COUNT);
+    config.lossPercent = readNumber(KEY_LOSS, config.lossPercent, 0, 100);
+    config.slowMs = readNumber(KEY_SLOW, config.slowMs, 1, MAX_INTERVAL_MS);
+    config.recoverMs = MS_PER_SECOND
+                       * readNumber(KEY_RECOVER, config.recoverMs / MS_PER_SECOND, 0, MAX_SECONDS);
+    config.graceMs = MS_PER_SECOND
+                     * readNumber(KEY_GRACE, config.graceMs / MS_PER_SECOND, 0, MAX_SECONDS);
+    return config;
 }
 
 QByteArray AppSettings::windowGeometry()

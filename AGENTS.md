@@ -26,6 +26,7 @@ Do not build, run tests or install, not even to check that it compiles. The auth
 ## Layout
 
 - `src/core`: logic without widgets, covered by tests.
+- `src/net`: the ping and the schedule of the requests.
 - `src/gui`: the window and the map.
 - `src/app`: `main()`.
 - What depends on the system (ping, keeping the screen on) stays behind one interface, for Linux and Windows.

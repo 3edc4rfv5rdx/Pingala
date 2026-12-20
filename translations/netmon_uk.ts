@@ -105,6 +105,10 @@
         <source>&amp;Open</source>
         <translation>Ві&amp;дкрити</translation>
     </message>
+    <message>
+        <source>No network</source>
+        <translation>Немає мережі</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -119,6 +123,72 @@
     <message>
         <source>closes a ring</source>
         <translation>замикає кільце</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::Pinger</name>
+    <message>
+        <source>ping is not allowed, run once</source>
+        <translation>ping заборонено, виконайте один раз</translation>
+    </message>
+    <message>
+        <source>ping does not work</source>
+        <translation>ping не працює</translation>
+    </message>
+</context>
+<context>
+    <name>netmon::StateText</name>
+    <message>
+        <source>unknown</source>
+        <translation>невідомо</translation>
+    </message>
+    <message>
+        <source>not checked</source>
+        <translation>не перевіряється</translation>
+    </message>
+    <message>
+        <source>up</source>
+        <translation>працює</translation>
+    </message>
+    <message>
+        <source>poor</source>
+        <translation>погано</translation>
+    </message>
+    <message>
+        <source>down</source>
+        <translation>не працює</translation>
+    </message>
+    <message>
+        <source>likely down</source>
+        <translation>мабуть, не працює</translation>
+    </message>
+    <message>
+        <source>unreachable</source>
+        <translation>недоступний</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 мс</translation>
+    </message>
+    <message>
+        <source>%1 d %2 h</source>
+        <translation>%1 д %2 год</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 год %2 хв</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 хв</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <source>loss %1%</source>
+        <translation>втрати %1%</translation>
     </message>
 </context>
 </TS>

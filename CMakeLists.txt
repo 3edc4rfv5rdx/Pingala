@@ -22,7 +22,7 @@ elseif(MSVC)
     add_compile_options(/W4 /utf-8)
 endif()
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets LinguistTools Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Network LinguistTools Test)
 qt_standard_project_setup()
 # The install leaves the program's library path alone: linuxdeploy writes its
 # own into the AppImage.
@@ -36,6 +36,7 @@ install(FILES res/netmon.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applicatio
 install(FILES res/netmon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
 add_subdirectory(src/core)
+add_subdirectory(src/net)
 add_subdirectory(src/gui)
 add_subdirectory(src/app)
 add_subdirectory(tests)

@@ -54,5 +54,8 @@ function(netmon_add_gui_test name)
 endfunction()
 
 netmon_add_test(test_networkmap)
+netmon_add_test(test_statetracker)
+netmon_add_test(test_monitor)
+target_link_libraries(test_monitor PRIVATE netmon_net)
 netmon_add_gui_test(test_mapview)
 target_compile_definitions(test_networkmap PRIVATE NETMON_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

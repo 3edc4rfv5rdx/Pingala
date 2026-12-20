@@ -1,0 +1,342 @@
+#include "statetracker.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace netmon {
+
+namespace {
+
+// An average of fewer answers says nothing: the first one is often slow.
+const int MIN_ANSWERS_FOR_AVERAGE = 5;
+
+NodeState stateOfNothingKnown(bool hasAddress)
+{
+    return hasAddress ? NodeState::Unknown : NodeState::NotChecked;
+}
+
+} // namespace
+
+StateTracker::StateTracker(const MonitorConfig &config)
+    : m_config(config)
+{
+}
+
+void StateTracker::setMap(const NetworkMap &map, qint64 now)
+{
+    m_nodes.clear();
+    m_changed.clear();
+    m_online = true;
+
+    const QHash<int, int> parents = nodeParents(map);
+    for (const MapNode &source : map.nodes) {
+        Node node;
+        node.parent = parents.value(source.id);
+        node.hasAddress = !source.host.isEmpty();
+        node.state = initialState(source);
+        node.stateSince = now;
+        m_nodes.insert(source.id, node);
+        m_changed.insert(source.id);
+    }
+    // Each node with an address is a witness of the nodes without one
+    // between it and the next address towards the root.
+    for (const MapNode &source : map.nodes) {
+        if (source.host.isEmpty())
+            continue;
+        int id = parents.value(source.id);
+        while (id != NO_NODE && !m_nodes[id].hasAddress) {
+            m_nodes[id].witnesses.append(source.id);
+            id = m_nodes[id].parent;
+        }
+    }
+}
+
+void StateTracker::forget(Node &node)
+{
+    node.health = Health::Unknown;
+    node.missesInRow = 0;
+    node.repliesInRow = 0;
+    node.lastAnswered = -1;
+    node.silentSince = -1;
+    node.window.clear();
+    node.degraded = false;
+    node.wellSince = -1;
+    node.pathOpenSince = -1;
+}
+
+void StateTracker::reset(qint64 now)
+{
+    m_online = true;
+    for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
+        forget(it.value());
+        it.value().heard = false;
+        it.value().noNetwork = false;
+        setState(it.key(), it.value(), stateOfNothingKnown(it.value().hasAddress), now);
+    }
+}
+
+StateTracker::Node *StateTracker::outcomeOf(int id, qint64 sentAt)
+{
+    const auto it = m_nodes.find(id);
+    if (it == m_nodes.end() || !it->hasAddress || sentAt < it->lastSent)
+        return nullptr;
+    it->lastSent = sentAt;
+    it->heard = true;
+    it->noNetwork = false;
+    return &it.value();
+}
+
+void StateTracker::addReply(int id, double rttMs, qint64 sentAt, qint64 now)
+{
+    Node *node = outcomeOf(id, sentAt);
+    if (!node)
+        return;
+    node->missesInRow = 0;
+    node->silentSince = -1;
+    node->lastAnswered = sentAt;
+    ++node->repliesInRow;
+    if (node->health == Health::Unknown) {
+        node->health = Health::Alive;
+    } else if (node->health == Health::Silent && node->repliesInRow >= m_config.upAfter) {
+        node->health = Health::Alive;
+        // The losses of the failure itself say nothing of how it works now.
+        node->window.clear();
+        node->degraded = false;
+        node->wellSince = -1;
+    }
+    addToWindow(*node, rttMs, now);
+    evaluate(now);
+}
+
+void StateTracker::addMiss(int id, qint64 sentAt, qint64 now)
+{
+    addLoss(id, sentAt, now, false);
+}
+
+void StateTracker::addNoNetwork(int id, qint64 sentAt, qint64 now)
+{
+    addLoss(id, sentAt, now, true);
+}
+
+void StateTracker::addLoss(int id, qint64 sentAt, qint64 now, bool noNetwork)
+{
+    Node *node = outcomeOf(id, sentAt);
+    if (!node)
+        return;
+    node->noNetwork = noNetwork;
+    node->repliesInRow = 0;
+    if (node->silentSince < 0)
+        node->silentSince = sentAt;
+    ++node->missesInRow;
+    if (node->missesInRow >= m_config.downAfter)
+        node->health = Health::Silent;
+    addToWindow(*node, -1, now);
+    evaluate(now);
+}
+
+int StateTracker::lossesIn(const Node &node)
+{
+    return int(std::count_if(node.window.cbegin(), node.window.cend(),
+                             [](double rtt) { return rtt < 0; }));
+}
+
+void StateTracker::addToWindow(Node &node, double rttMs, qint64 now)
+{
+    node.window.append(rttMs);
+    if (node.window.size() > WINDOW_SIZE)
+        node.window.removeFirst();
+
+    // The losses are compared with a whole window: one of the first two
+    // requests lost is not half of them.
+    const int losses = lossesIn(node);
+    bool bad = losses * 100 > m_config.lossPercent * WINDOW_SIZE;
+    const int answers = int(node.window.size()) - losses;
+    if (answers >= MIN_ANSWERS_FOR_AVERAGE) {
+        double sum = 0;
+        for (double rtt : std::as_const(node.window))
+            sum += std::max(rtt, 0.0);
+        bad = bad || sum / answers > m_config.slowMs;
+    }
+
+    if (bad) {
+        node.degraded = true;
+        node.wellSince = -1;
+    } else if (node.degraded) {
+        if (node.wellSince < 0)
+            node.wellSince = now;
+        if (now - node.wellSince >= m_config.recoverMs)
+            node.degraded = false;
+    }
+}
+
+NodeStats StateTracker::stats(int id, qint64 now) const
+{
+    NodeStats stats;
+    const auto it = m_nodes.constFind(id);
+    if (it == m_nodes.constEnd())
+        return stats;
+    stats.stateAgeMs = now - it->stateSince;
+    if (it->window.isEmpty())
+        return stats;
+
+    stats.lastRtt = it->window.last();
+    const int losses = lossesIn(*it);
+    stats.lossPercent = losses * 100 / int(it->window.size());
+    const int answers = int(it->window.size()) - losses;
+    if (answers == 0)
+        return stats;
+    double sum = 0;
+    for (double rtt : it->window) {
+        if (rtt < 0)
+            continue;
+        sum += rtt;
+        stats.minRtt = stats.minRtt < 0 ? rtt : std::min(stats.minRtt, rtt);
+        stats.maxRtt = std::max(stats.maxRtt, rtt);
+    }
+    stats.averageRtt = sum / answers;
+    return stats;
+}
+
+QList<int> StateTracker::takeChanged()
+{
+    const QList<int> changed = m_changed.values();
+    m_changed.clear();
+    return changed;
+}
+
+void StateTracker::setState(int id, Node &node, NodeState state, qint64 now)
+{
+    if (state == node.state)
+        return;
+    node.state = state;
+    node.stateSince = now;
+    m_changed.insert(id);
+}
+
+void StateTracker::evaluate(qint64 now)
+{
+    bool heardAny = false;
+    bool sentAny = false;
+    for (const Node &node : std::as_const(m_nodes)) {
+        heardAny = heardAny || node.heard;
+        sentAny = sentAny || (node.heard && !node.noNetwork);
+    }
+    m_online = sentAny || !heardAny;
+
+    for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
+        Node &node = it.value();
+        if (!m_online) {
+            forget(node);
+            setState(it.key(), node, stateOfNothingKnown(node.hasAddress), now);
+            continue;
+        }
+        const NodeState state =
+            node.hasAddress ? stateWithAddress(node, now) : stateWithoutAddress(node, now);
+        if (state != NodeState::Unreachable)
+            node.pathOpenSince = -1;
+        setState(it.key(), node, state, now);
+    }
+}
+
+NodeState StateTracker::stateWithAddress(Node &node, qint64 now) const
+{
+    if (node.health == Health::Unknown)
+        return NodeState::Unknown;
+    if (node.health == Health::Alive)
+        return node.degraded ? NodeState::Degraded : NodeState::Up;
+    // Its own failure stays its own, whatever falls before it later.
+    if (node.state == NodeState::Down)
+        return node.state;
+    switch (pathTo(node, node.silentSince)) {
+    case Path::Blocked:
+        node.pathOpenSince = -1;
+        return NodeState::Unreachable;
+    case Path::Pending:
+        return node.state;
+    case Path::Open:
+        break;
+    }
+    return fallenState(node, NodeState::Down, now);
+}
+
+NodeState StateTracker::stateWithoutAddress(Node &node, qint64 now) const
+{
+    const QList<int> witnesses = heardWitnesses(node);
+    bool allSilent = witnesses.size() > 1;
+    qint64 since = 0;
+    for (int id : witnesses) {
+        const Node &witness = *m_nodes.constFind(id);
+        if (witness.health == Health::Alive)
+            return NodeState::NotChecked;
+        allSilent = allSilent && witness.health == Health::Silent;
+        since = std::max(since, witness.silentSince);
+    }
+    if (allSilent && node.state == NodeState::LikelyDown)
+        return node.state;
+    switch (pathTo(node, since)) {
+    case Path::Blocked:
+        node.pathOpenSince = -1;
+        return NodeState::Unreachable;
+    case Path::Pending:
+        return node.state;
+    case Path::Open:
+        break;
+    }
+    return allSilent ? fallenState(node, NodeState::LikelyDown, now) : NodeState::NotChecked;
+}
+
+NodeState StateTracker::fallenState(Node &node, NodeState fallen, qint64 now) const
+{
+    if (node.state == NodeState::Unreachable) {
+        if (node.pathOpenSince < 0)
+            node.pathOpenSince = now;
+        if (now - node.pathOpenSince < m_config.graceMs)
+            return node.state;
+    }
+    return fallen;
+}
+
+QList<int> StateTracker::heardWitnesses(const Node &node) const
+{
+    QList<int> heard;
+    for (int id : node.witnesses) {
+        if (m_nodes.constFind(id)->heard)
+            heard.append(id);
+    }
+    return heard;
+}
+
+bool StateTracker::isAliveSince(const Node &node, qint64 since) const
+{
+    return node.health == Health::Alive && node.missesInRow == 0 && node.lastAnswered >= since;
+}
+
+StateTracker::Path StateTracker::pathTo(const Node &node, qint64 since) const
+{
+    for (int id = node.parent; id != NO_NODE; id = m_nodes.constFind(id)->parent) {
+        const Node &before = *m_nodes.constFind(id);
+        if (before.hasAddress) {
+            // One whose name is not resolved tells nothing; look past it.
+            if (!before.heard)
+                continue;
+            if (before.health == Health::Silent)
+                return Path::Blocked;
+            return isAliveSince(before, since) ? Path::Open : Path::Pending;
+        }
+        // With a single witness it cannot be told which of the two fell.
+        const QList<int> witnesses = heardWitnesses(before);
+        if (witnesses.size() < 2)
+            continue;
+        bool allSilent = true;
+        for (int witnessId : witnesses) {
+            const Node &witness = *m_nodes.constFind(witnessId);
+            if (isAliveSince(witness, since))
+                return Path::Open;
+            allSilent = allSilent && witness.health == Health::Silent;
+        }
+        return allSilent ? Path::Blocked : Path::Pending;
+    }
+    return Path::Open;
+}
+
+} // namespace netmon

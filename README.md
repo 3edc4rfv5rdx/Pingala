@@ -2,7 +2,7 @@
 
 A network map that stays on the screen: routers, switches and the links between them. Linux first, Windows to follow; C++17 and Qt 6.
 
-Early work: the map is shown, but nothing is pinged yet. The specification is `tz.ru.md` (in Russian).
+The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are written by hand so far, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
 
 ## Build
 
@@ -12,6 +12,16 @@ Ubuntu 24.04 / Mint 22:
 sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-l10n-tools
 ./00-Make.sh
 ```
+
+## Permission to ping
+
+Once on every Linux computer NetMon runs on; the program says so itself when it is missing:
+
+```
+echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-netmon-ping.conf && sudo sysctl --system
+```
+
+How often nodes are asked, and when they count as down, is in `~/.NetMon/settings.ini`.
 
 ## Run
 

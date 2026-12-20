@@ -59,7 +59,7 @@ struct NetworkMap
 // first node takes the root's place.
 QHash<int, int> nodeParents(const NetworkMap &map);
 
-// Reading of map.json. On failure these return false, put a message for the
+// Reading of a map file. On failure these return false, put a message for the
 // user into 'error' and leave 'map' as it was.
 class MapFile
 {

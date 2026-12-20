@@ -2,6 +2,7 @@
 
 #include "networkmap.h"
 #include "nodestate.h"
+#include "statetracker.h"
 
 #include <QFont>
 #include <QGraphicsItem>
@@ -13,7 +14,7 @@ namespace netmon {
 // The filled circle of a node that is down: larger than the plain drawing.
 constexpr double DISC_RADIUS = 42.0;
 
-// The drawing of a node with its name and address below it.
+// The drawing of a node with its name, address and time of answer below it.
 class NodeItem : public QGraphicsItem
 {
 public:
@@ -21,6 +22,8 @@ public:
 
     NodeState state() const { return m_state; }
     void setState(NodeState state);
+    // The numbers under the drawing and in the tool tip.
+    void setStats(const NodeStats &stats);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -30,8 +33,11 @@ private:
     QPainterPath m_icon;
     QString m_name;
     QString m_host;
+    QString m_note;
+    QString m_rtt;
     QRectF m_nameRect;
     QRectF m_hostRect;
+    QRectF m_rttRect; // null for a node with no address
     QRectF m_bounds;
     NodeState m_state;
 };
