@@ -82,6 +82,10 @@
         <translation>В&amp;ийти</translation>
     </message>
     <message>
+        <source>&amp;Settings</source>
+        <translation>&amp;Налаштування</translation>
+    </message>
+    <message>
         <source>&amp;Language</source>
         <translation>&amp;Мова</translation>
     </message>

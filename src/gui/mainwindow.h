@@ -55,6 +55,7 @@ private:
     QString m_path;
     QMenu *m_mapMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
+    QMenu *m_settingsMenu = nullptr;
     QMenu *m_languageMenu = nullptr;
     QAction *m_openAction = nullptr;
     QAction *m_fitAction = nullptr;

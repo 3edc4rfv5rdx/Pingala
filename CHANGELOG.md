@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The language is chosen under Settings
 - N: The name of the map is shown over it, at the left
 - F: Routers and switches are drawn with the usual arrows, servers as towers; a TV and a Wi-Fi router are new kinds
 - N: The nodes are pinged and show their state, one failure making one node red

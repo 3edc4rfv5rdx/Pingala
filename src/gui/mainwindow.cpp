@@ -134,7 +134,8 @@ void MainWindow::createMenus()
     m_quitAction = m_mapMenu->addAction(QString(), this, &QWidget::close);
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
-    m_languageMenu = menuBar()->addMenu(QString());
+    m_settingsMenu = menuBar()->addMenu(QString());
+    m_languageMenu = m_settingsMenu->addMenu(QString());
     QActionGroup *languages = new QActionGroup(this);
     // An empty code follows the system.
     const auto addLanguage = [&](const QString &code, const QString &name) {
@@ -163,6 +164,7 @@ void MainWindow::retranslate()
     m_openAction->setText(tr("&Open"));
     m_fitAction->setText(tr("&Fit"));
     m_quitAction->setText(tr("&Quit"));
+    m_settingsMenu->setTitle(tr("&Settings"));
     m_languageMenu->setTitle(tr("&Language"));
     m_systemLanguageAction->setText(tr("System"));
 }
