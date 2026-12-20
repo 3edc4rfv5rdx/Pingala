@@ -123,6 +123,29 @@ private slots:
         }
     }
 
+    void maintenanceIsNoAlarm()
+    {
+        NetworkMap map;
+        map.root = 1;
+        map.nodes = {node(1, NodeKind::Switch, QPointF(0, 0))};
+        map.nodes[0].name.clear(); // it is white too
+        MapScene scene;
+        const QColor red = stateStyle(NodeState::Down).color;
+        const auto paint = [&](bool maintenance) {
+            map.nodes[0].maintenance = maintenance;
+            scene.setMap(map);
+            scene.setNodeState(1, NodeState::Down);
+            return picture(scene, QPointF(0, 0), 100);
+        };
+        const QImage alarm = paint(false);
+        const QImage calm = paint(true);
+        // Red lines in place of a red circle, and a wrench.
+        QVERIFY(pixelsOf(calm, red) > 0);
+        QVERIFY(pixelsOf(calm, red) < pixelsOf(alarm, red) / 2);
+        QCOMPARE(pixelsOf(alarm, color::TEXT), 0);
+        QVERIFY(pixelsOf(calm, color::TEXT) > 100);
+    }
+
     void iconsFitTheirCircle()
     {
         for (NodeKind kind : ALL_KINDS) {
@@ -480,8 +503,16 @@ private slots:
                     question->close();
             });
         };
-        // That of a locked map offers no changes, only to unlock it.
+        // That of a locked map offers the maintenance of a node.
         QVERIFY(editor->isLocked());
+        choose(QStringLiteral("Start maintenance"));
+        QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+        QTRY_VERIFY(editor->map().nodes.at(1).maintenance);
+        QVERIFY(!editor->map().nodes.at(0).maintenance);
+        QVERIFY(editor->isLocked());
+        QVERIFY(editor->selection().isEmpty());
+        // No other change, only to unlock it.
         choose(QStringLiteral("Unlock"));
         QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));

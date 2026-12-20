@@ -49,7 +49,7 @@ private:
 
     // Asks for a name and makes an empty map.
     void createMap();
-    // Nothing of a locked map can be changed.
+    // Nothing of a locked map can be changed but the maintenance of nodes.
     void lockMap(bool locked);
     // The action says what it will do.
     void nameLockAction();
@@ -75,6 +75,12 @@ private:
     void editSettings();
     // What can be done with what is at the position.
     void showMenu(const QPointF &position);
+    // That of a locked map.
+    void showLockedMenu(const QPointF &position);
+    // The item that begins or ends the maintenance of these nodes.
+    QAction *addMaintenance(QMenu &menu, const QSet<int> &nodes);
+    // They are all under maintenance.
+    bool isMaintained(const QSet<int> &nodes) const;
 
     // That the map is not saved, why nothing is asked, or that there is no
     // network.

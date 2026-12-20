@@ -104,6 +104,11 @@ private slots:
             << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0, "intervalMs": 1}]})")
             << QString("nodes[0].intervalMs");
+        QTest::newRow("maintenance in words")
+            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0,
+                 "maintenance": "yes"}]})")
+            << QString("nodes[0].maintenance");
         QTest::newRow("flat area")
             << mapWith(R"("root": 1, "areas": [{"x": 0, "y": 0, "width": 0, "height": 5}])")
             << QString("areas[0].width");
@@ -175,6 +180,8 @@ private slots:
         map.intervalMs = 5000;
         map.nodes[1].limits.intervalMs = 10000;
         map.nodes[1].limits.lossPercent = 0;
+        QVERIFY(!map.nodes.at(1).maintenance);
+        map.nodes[1].maintenance = true;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
         NetworkMap again;
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));

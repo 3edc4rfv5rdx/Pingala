@@ -35,12 +35,14 @@ const double AREA_CORNER = 10.0;
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
 
-// The question mark over a drawing, and its black edge, which keeps it apart
-// from the lines under it.
+// A sign over a drawing has a black edge, which keeps it apart from the lines
+// under it.
+const double SIGN_EDGE = 3.0;
 const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
-const double QUESTION_EDGE = 3.0;
 // Up and to the right, to leave more of the drawing seen.
 const QPointF QUESTION_PLACE(8, -8);
+// The middle of the wrench of a node under maintenance.
+const QPointF MAINTENANCE_PLACE(-28, -26);
 
 QFont mapFont(int size, bool bold)
 {
@@ -84,6 +86,29 @@ QPainterPath questionSign()
     return QTransform::fromScale(scale, scale)
         .map(text.translated(-bounds.center()))
         .translated(QUESTION_PLACE);
+}
+
+// A wrench with its jaw up and to the right.
+QPainterPath maintenanceSign()
+{
+    QPainterPath head;
+    head.addEllipse(QPointF(0, -11), 10, 10);
+    QPainterPath jaw;
+    jaw.addRect(QRectF(-3.5, -22, 7, 12));
+    QPainterPath handle;
+    handle.addRoundedRect(QRectF(-4, -5, 8, 26), 4, 4);
+    return QTransform()
+        .translate(MAINTENANCE_PLACE.x(), MAINTENANCE_PLACE.y())
+        .rotate(45)
+        .map(head.subtracted(jaw).united(handle));
+}
+
+void drawSign(QPainter *painter, const QPainterPath &sign, const QColor &color)
+{
+    // Half of the line falls under the sign itself.
+    painter->strokePath(sign, QPen(Qt::black, 2 * SIGN_EDGE, Qt::SolidLine, Qt::RoundCap,
+                                   Qt::RoundJoin));
+    painter->fillPath(sign, color);
 }
 
 QFont labelFont(double scale)
@@ -201,6 +226,7 @@ NodeItem::NodeItem(const MapNode &node)
     , m_host(node.host)
     , m_note(node.note)
     , m_state(initialState(node))
+    , m_maintenance(node.maintenance)
 {
     setPos(node.position);
 
@@ -254,6 +280,8 @@ void NodeItem::setStats(const NodeStats &stats)
     }
     lines.append(StateText::name(m_state) + QLatin1String(", ")
                  + StateText::duration(stats.stateAgeMs));
+    if (m_maintenance)
+        lines.append(StateText::maintenance());
     if (stats.averageRtt >= 0)
         lines.append(StateText::times(stats.minRtt, stats.averageRtt, stats.maxRtt));
     if (stats.lastRtt >= 0 || stats.lossPercent > 0)
@@ -265,7 +293,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 {
     Q_UNUSED(option);
     Q_UNUSED(widget);
-    const StateStyle style = stateStyle(m_state);
+    const StateStyle style = stateStyle(m_state, m_maintenance);
     const QColor drawing = style.disc ? QColor(Qt::black) : style.color;
 
     if (style.disc) {
@@ -276,13 +304,10 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     painter->setPen(linePen(drawing, style.linePixels));
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(m_icon);
-    if (style.questionMark) {
-        const QPainterPath sign = questionSign();
-        // Half of the line falls under the sign itself.
-        painter->strokePath(sign, QPen(Qt::black, 2 * QUESTION_EDGE, Qt::SolidLine, Qt::RoundCap,
-                                       Qt::RoundJoin));
-        painter->fillPath(sign, color::QUESTION);
-    }
+    if (style.questionMark)
+        drawSign(painter, questionSign(), color::QUESTION);
+    if (m_maintenance)
+        drawSign(painter, maintenanceSign(), color::TEXT);
 
     drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true));
     if (m_addressShown)

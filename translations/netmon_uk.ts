@@ -70,6 +70,10 @@
         <source>not an object</source>
         <translation>не об'єкт</translation>
     </message>
+    <message>
+        <source>not true or false</source>
+        <translation>не true і не false</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MainWindow</name>
@@ -193,6 +197,14 @@
         <source>Unlock</source>
         <translation>Відкріпити</translation>
     </message>
+    <message>
+        <source>Start maintenance</source>
+        <translation>На обслуговування</translation>
+    </message>
+    <message>
+        <source>End maintenance</source>
+        <translation>Зняти з обслуговування</translation>
+    </message>
 </context>
 <context>
     <name>netmon::MapFile</name>
@@ -273,6 +285,10 @@
     <message>
         <source>loss %1%</source>
         <translation>втрати %1%</translation>
+    </message>
+    <message>
+        <source>maintenance</source>
+        <translation>на обслуговуванні</translation>
     </message>
 </context>
 <context>

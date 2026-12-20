@@ -31,8 +31,9 @@ public:
     const NetworkMap &shownMap() const { return m_shown; }
     const QUndoStack &undoStack() const { return m_undoStack; }
 
-    // A locked map is not to be changed: the view gives the editor no presses,
-    // the window offers no changes, and nothing is selected.
+    // A locked map is not to be changed, but for the maintenance of its nodes:
+    // the view gives the editor no presses, the window offers no changes, and
+    // nothing is selected outside a menu.
     bool isLocked() const { return m_locked; }
     void setLocked(bool locked);
 
@@ -58,6 +59,7 @@ public:
     void startLink();
 
     // One step each; nothing happens when nothing would change.
+    void setMaintenance(const QSet<int> &nodes, bool on);
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);

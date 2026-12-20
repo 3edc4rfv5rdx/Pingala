@@ -28,6 +28,7 @@ const char KEY_INTERVAL[] = "intervalMs";
 const char KEY_DOWN_AFTER[] = "downAfter";
 const char KEY_LOSS[] = "lossPercent";
 const char KEY_SLOW[] = "slowMs";
+const char KEY_MAINTENANCE[] = "maintenance";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -165,6 +166,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putLimit(object, KEY_DOWN_AFTER, node.limits.downAfter);
         putLimit(object, KEY_LOSS, node.limits.lossPercent);
         putLimit(object, KEY_SLOW, node.limits.slowMs);
+        if (node.maintenance)
+            object.insert(QLatin1String(KEY_MAINTENANCE), true);
         nodes.append(object);
     }
     QJsonArray links;
@@ -238,6 +241,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.downAfter = readLimit(object, KEY_DOWN_AFTER, where, DOWN_AFTER_RANGE);
         node.limits.lossPercent = readLimit(object, KEY_LOSS, where, LOSS_PERCENT_RANGE);
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
+        node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         groups.insert(node.id, node.id);
         result.nodes.append(node);
     }

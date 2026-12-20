@@ -192,6 +192,17 @@ void MapEditor::changeNode(const MapNode &node, bool isRoot)
         commit(after, m_selection);
 }
 
+void MapEditor::setMaintenance(const QSet<int> &nodes, bool on)
+{
+    NetworkMap after = m_map;
+    for (MapNode &node : after.nodes) {
+        if (nodes.contains(node.id))
+            node.maintenance = on;
+    }
+    if (!(after.nodes == m_map.nodes))
+        commit(after, m_selection);
+}
+
 void MapEditor::changeLinkLabel(int index, const QString &label)
 {
     if (index < 0 || index >= m_map.links.size() || m_map.links.at(index).label == label)

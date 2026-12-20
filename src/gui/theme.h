@@ -41,7 +41,8 @@ struct StateStyle
     // A large one over the drawing.
     bool questionMark = false;
 };
-StateStyle stateStyle(NodeState state);
+// Under maintenance a node that is down gets no circle: it is no alarm.
+StateStyle stateStyle(NodeState state, bool maintenance = false);
 
 // The dark palette of the windows.
 QPalette darkPalette();

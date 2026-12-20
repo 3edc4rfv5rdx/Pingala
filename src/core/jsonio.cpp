@@ -170,6 +170,14 @@ int JsonReader::optionalInteger(const QJsonObject &object, const char *key, cons
                                                : absent;
 }
 
+bool JsonReader::optionalFlag(const QJsonObject &object, const char *key, const QString &where)
+{
+    const QJsonValue value = object.value(QLatin1String(key));
+    if (!value.isUndefined() && !value.isBool())
+        fail(pathOf(where, key), tr("not true or false"));
+    return value.toBool();
+}
+
 QString JsonReader::optionalString(const QJsonObject &object, const char *key,
                                    const QString &where)
 {

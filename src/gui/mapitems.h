@@ -56,6 +56,7 @@ private:
     QRectF m_bounds;
     NodeState m_state;
     bool m_addressShown = false;
+    bool m_maintenance;
 };
 
 // A link between two nodes; it stops short of their drawings.

@@ -41,6 +41,11 @@ QString StateText::name(NodeState state)
     return QString();
 }
 
+QString StateText::maintenance()
+{
+    return tr("maintenance");
+}
+
 QString StateText::milliseconds(double ms)
 {
     return tr("%1 ms").arg(number(ms));

@@ -62,6 +62,8 @@ struct MapNode
     QPointF position;
     QString note;
     NodeLimits limits;
+    // It is being worked on: asked as always, but its failure is no alarm.
+    bool maintenance = false;
 };
 
 // Where a text stands along a line, in percent of the way it can go.
@@ -117,7 +119,7 @@ inline bool operator==(const MapNode &a, const MapNode &b)
 {
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
-           && a.limits == b.limits;
+           && a.limits == b.limits && a.maintenance == b.maintenance;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)

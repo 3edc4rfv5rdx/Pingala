@@ -34,7 +34,7 @@ QPen linePen(const QColor &color, double pixels)
     return pen;
 }
 
-StateStyle stateStyle(NodeState state)
+StateStyle stateStyle(NodeState state, bool maintenance)
 {
     StateStyle style;
     switch (state) {
@@ -65,6 +65,8 @@ StateStyle stateStyle(NodeState state)
         style.color = UNREACHABLE_COLOR;
         break;
     }
+    if (maintenance)
+        style.disc = false;
     return style;
 }
 

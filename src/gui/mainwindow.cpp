@@ -31,6 +31,8 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace netmon {
 
 namespace {
@@ -274,22 +276,55 @@ void MainWindow::editSettings()
     }
 }
 
-void MainWindow::showMenu(const QPointF &position)
+bool MainWindow::isMaintained(const QSet<int> &nodes) const
+{
+    const QList<MapNode> &all = m_editor->map().nodes;
+    return std::all_of(all.cbegin(), all.cend(), [&nodes](const MapNode &node) {
+        return node.maintenance || !nodes.contains(node.id);
+    });
+}
+
+QAction *MainWindow::addMaintenance(QMenu &menu, const QSet<int> &nodes)
+{
+    return menu.addAction(isMaintained(nodes) ? tr("End maintenance") : tr("Start maintenance"));
+}
+
+void MainWindow::showLockedMenu(const QPointF &position)
 {
     QMenu menu(this);
     setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    m_editor->selectForMenu(position, 1 / m_view->currentScale());
+    const QSet<int> nodes = m_editor->selection().nodes;
+    const QAction *maintenance = nullptr;
+    if (nodes.isEmpty()) {
+        m_editor->endMenu(false); // nothing can be done with the rest
+    } else {
+        maintenance = addMaintenance(menu, nodes);
+        menu.addSeparator();
+    }
+    menu.addActions({m_lockAction, m_fitAction});
+    const QAction *chosen = menu.exec(QCursor::pos());
+    m_editor->endMenu(false); // nothing stays selected
+    if (chosen && chosen == maintenance)
+        m_editor->setMaintenance(nodes, !isMaintained(nodes));
+}
+
+void MainWindow::showMenu(const QPointF &position)
+{
     if (m_editor->isLocked()) {
-        menu.addActions({m_lockAction, m_fitAction});
-        menu.exec(QCursor::pos());
+        showLockedMenu(position);
         return;
     }
 
+    QMenu menu(this);
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
     m_editor->selectForMenu(position, 1 / m_view->currentScale());
     const MapSelection &selection = m_editor->selection();
     const bool single = selection.count() == 1;
 
     QAction *edit = nullptr;
     QAction *link = nullptr;
+    QAction *maintenance = nullptr;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
     QAction *addNode = nullptr;
@@ -300,6 +335,8 @@ void MainWindow::showMenu(const QPointF &position)
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
     }
+    if (!selection.nodes.isEmpty())
+        maintenance = addMaintenance(menu, selection.nodes);
     // A link is copied only together with its nodes.
     if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
         duplicate = menu.addAction(tr("Duplicate"));
@@ -323,6 +360,8 @@ void MainWindow::showMenu(const QPointF &position)
         editProperties();
     } else if (chosen && chosen == link) {
         m_editor->startLink();
+    } else if (chosen && chosen == maintenance) {
+        m_editor->setMaintenance(selection.nodes, !isMaintained(selection.nodes));
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
