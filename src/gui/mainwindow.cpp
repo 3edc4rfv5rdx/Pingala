@@ -43,7 +43,7 @@ const char MAP_FILE_SUFFIX[] = ".json";
 // Not allowed in the name of a file on one system or another.
 const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 // Of the tools and the properties: the map is edited on a TV.
-const int EDIT_TEXT_PIXELS = 18;
+const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int BANNER_MARGIN = 10;
 const int TITLE_TEXT_PIXELS = 24;

@@ -16,7 +16,7 @@ namespace netmon {
 
 namespace {
 
-const int PANEL_WIDTH = 320;
+const int PANEL_WIDTH = 240;
 
 // The only element of the set, or 'none' when there is none.
 int onlyOf(const QSet<int> &set, int none)
@@ -153,7 +153,7 @@ void PropertiesPanel::retranslate()
     m_hostLabel->setText(tr("Address"));
     m_kindLabel->setText(tr("Type"));
     m_noteLabel->setText(tr("Note"));
-    m_root->setText(tr("This computer is here"));
+    m_root->setText(tr("This computer"));
     m_linkLabel->setText(tr("Link label"));
     m_areaLabel->setText(tr("Area title"));
     const auto nameKind = [this](NodeKind kind, const QString &name) {

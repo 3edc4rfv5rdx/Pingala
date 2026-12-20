@@ -293,8 +293,8 @@
         <translation>Нотатка</translation>
     </message>
     <message>
-        <source>This computer is here</source>
-        <translation>Цей комп'ютер тут</translation>
+        <source>This computer</source>
+        <translation>Цей комп'ютер</translation>
     </message>
     <message>
         <source>Link label</source>
