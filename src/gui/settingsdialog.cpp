@@ -80,6 +80,9 @@ void SettingsDialog::addSchedule()
     m_screensaver = new QCheckBox(tr("Screensaver"));
     m_screensaver->setChecked(m_schedule.screensaver);
     addRow(QString(), m_screensaver);
+    m_keepScreenOn = new QCheckBox(tr("Keep the screen on in full screen"));
+    m_keepScreenOn->setChecked(m_schedule.keepScreenOn);
+    addRow(QString(), m_keepScreenOn);
 
     QWidget *days = new QWidget;
     QHBoxLayout *daysLayout = new QHBoxLayout(days);
@@ -152,6 +155,7 @@ void SettingsDialog::accept()
         return;
     }
     schedule.screensaver = m_screensaver->isChecked();
+    schedule.keepScreenOn = m_keepScreenOn->isChecked();
     schedule.onlyRoundTheClock = m_onlyRoundTheClock->isChecked();
     schedule.notifyScript = m_notifyScript->text().trimmed();
     schedule.workDays.clear();

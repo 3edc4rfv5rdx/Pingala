@@ -54,6 +54,7 @@ private:
     QLineEdit *m_fallSound;
     QLineEdit *m_riseSound;
     QCheckBox *m_screensaver;
+    QCheckBox *m_keepScreenOn;
     // From Monday on.
     QList<QCheckBox *> m_workDays;
     QWidget *m_workHours;

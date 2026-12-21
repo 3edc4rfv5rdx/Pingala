@@ -1,4 +1,11 @@
 # GUI library: a thin layer over pingala_core. Tests link it too.
+if(WIN32)
+    set(PINGALA_SCREEN_AWAKE screenawake_windows.cpp)
+else()
+    set(PINGALA_SCREEN_AWAKE screenawake_linux.cpp)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    find_package(X11 REQUIRED)
+endif()
 add_library(pingala_gui STATIC
     alarms.h alarms.cpp
     alarmsound.h alarmsound.cpp
@@ -13,6 +20,7 @@ add_library(pingala_gui STATIC
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
     propertiesdialog.h propertiesdialog.cpp
+    screenawake.h screenawake.cpp ${PINGALA_SCREEN_AWAKE}
     screenkeeper.h screenkeeper.cpp
     screensaver.h screensaver.cpp
     settingsdialog.h settingsdialog.cpp
@@ -23,6 +31,9 @@ add_library(pingala_gui STATIC
 )
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia)
+if(NOT WIN32)
+    target_link_libraries(pingala_gui PRIVATE Qt6::DBus X11::X11)
+endif()
 
 # The built-in alarm sounds, made by res/sounds/make_sounds.py.
 qt_add_resources(pingala_gui sounds

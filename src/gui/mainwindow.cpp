@@ -11,6 +11,7 @@
 #include "networkmap.h"
 #include "pictureshift.h"
 #include "propertiesdialog.h"
+#include "screenawake.h"
 #include "screenkeeper.h"
 #include "screensaver.h"
 #include "scriptnotifier.h"
@@ -123,6 +124,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_alarms(new Alarms(this))
     , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
+    , m_screenAwake(ScreenAwake::create())
     , m_notifier(new ScriptNotifier(ScriptNotifier::GATHER_MS, this))
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
@@ -173,6 +175,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_screenKeeper, &ScreenKeeper::workEnded, this, &MainWindow::endWork);
     m_notifier->setScript(m_screenKeeper->schedule().notifyScript);
     connect(m_notifier, &ScriptNotifier::errorChanged, this, &MainWindow::showCondition);
+    connect(m_screenAwake.get(), &ScreenAwake::errorChanged, this, &MainWindow::showCondition);
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
@@ -336,6 +339,7 @@ void MainWindow::editSettings()
     applyAlarmConfig(dialog.alarms());
     AppSettings::setScreenSchedule(dialog.schedule());
     m_screenKeeper->setSchedule(dialog.schedule());
+    keepScreenOn();
     m_notifier->setScript(dialog.schedule().notifyScript);
     m_monitor->setConfig(dialog.config(), watchedMap());
     if (dialog.language() != language) {
@@ -718,14 +722,22 @@ void MainWindow::showScreensaver(bool on)
         m_view->setFocus(); // lost when the map was hidden
 }
 
+void MainWindow::keepScreenOn()
+{
+    m_screenAwake->setOn(isFullScreen() && m_screenKeeper->isWorkTime()
+                         && m_screenKeeper->schedule().keepScreenOn);
+}
+
 void MainWindow::beginWork()
 {
+    keepScreenOn();
     m_monitor->updateMap(watchedMap());
     sumUpNight();
 }
 
 void MainWindow::endWork()
 {
+    keepScreenOn();
     m_summary->hide();
     m_monitor->updateMap(watchedMap());
     m_alarms->startRecord();
@@ -1128,6 +1140,8 @@ void MainWindow::showCondition()
         lines.append(m_notifier->error());
     if (!m_alarms->sound().error().isEmpty())
         lines.append(m_alarms->sound().error());
+    if (!m_screenAwake->error().isEmpty())
+        lines.append(m_screenAwake->error());
     lines.append(m_set.problems());
     const NetworkMap &joined = m_set.joined();
     const QList<QList<int>> sameHost = sameHostNodes(joined);
@@ -1155,8 +1169,10 @@ void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
     // The system may change it too.
-    if (event->type() == QEvent::WindowStateChange)
+    if (event->type() == QEvent::WindowStateChange) {
         m_fullScreenAction->setChecked(isFullScreen());
+        keepScreenOn();
+    }
     if (event->type() != QEvent::LanguageChange)
         return;
     retranslate();

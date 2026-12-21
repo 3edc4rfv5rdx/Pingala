@@ -615,6 +615,10 @@
         <source>Schedule</source>
         <translation>Расписание</translation>
     </message>
+    <message>
+        <source>Keep the screen on in full screen</source>
+        <translation>Не гасить экран в полном экране</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>
@@ -677,6 +681,13 @@
     <message>
         <source>System output</source>
         <translation>Системный</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::ScreenAwake</name>
+    <message>
+        <source>the screen may blank</source>
+        <translation>экран может погаснуть</translation>
     </message>
 </context>
 </TS>

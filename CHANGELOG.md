@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: In full screen and in work hours the screen does not blank, unless the settings say otherwise
 - E: The bottom of the smaller circle of the way back is known where parts are stacked
 - F: The Root switch in Edit is called Main
 - F: A renamed branch takes the first number not taken, and the pills leading to it follow

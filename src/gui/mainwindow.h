@@ -10,6 +10,8 @@
 #include <QMainWindow>
 #include <QString>
 
+#include <memory>
+
 class QAction;
 class QFrame;
 class QLabel;
@@ -23,6 +25,7 @@ class Alarms;
 class MapView;
 class Monitor;
 class PictureShift;
+class ScreenAwake;
 class ScreenKeeper;
 class ScriptNotifier;
 class Screensaver;
@@ -104,6 +107,8 @@ private:
     // Out of work hours: sends what the last review has found.
     void notifyOfNodes(const QHash<int, NodeState> &states);
     void showScreensaver(bool on);
+    // In full screen and in the hours of work, as the settings ask.
+    void keepScreenOn();
     void beginWork();
     void endWork();
     // Gives the alarms again, and says what went wrong since the
@@ -176,6 +181,7 @@ private:
     Monitor *m_monitor;
     Alarms *m_alarms;
     ScreenKeeper *m_screenKeeper;
+    std::unique_ptr<ScreenAwake> m_screenAwake;
     ScriptNotifier *m_notifier;
     PictureShift *m_pictureShift;
     // The file of the map shown, absolute.

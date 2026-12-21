@@ -455,6 +455,7 @@ private slots:
         QCOMPARE(AppSettings::screenSchedule().idleMinutes, 3);
         QCOMPARE(AppSettings::screenSchedule().workDays, (QSet<int>{6, 7}));
         QVERIFY(AppSettings::screenSchedule().screensaver);
+        QVERIFY(AppSettings::screenSchedule().keepScreenOn);
         QVERIFY(!AppSettings::screenSchedule().onlyRoundTheClock);
         QVERIFY(AppSettings::screenSchedule().notifyScript.isEmpty());
         AppSettings::setScreenSchedule(ScreenSchedule());

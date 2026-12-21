@@ -14,6 +14,9 @@ struct ScreenSchedule
 {
     // Off: the map is always there.
     bool screensaver = true;
+    // In full screen and in the hours of work the screen does not blank, nor
+    // does the system's screensaver come; for the whole computer.
+    bool keepScreenOn = true;
     // As in Qt::DayOfWeek: 1 is Monday.
     QSet<int> workDays{1, 2, 3, 4, 5};
     QTime from{7, 30};
