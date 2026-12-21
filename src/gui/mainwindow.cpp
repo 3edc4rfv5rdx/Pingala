@@ -802,7 +802,7 @@ void MainWindow::retranslate()
     m_deleteAction->setText(tr("Delete"));
     m_largerAction->setText(tr("Larger"));
     m_smallerAction->setText(tr("Smaller"));
-    m_mainAction->setText(tr("Root"));
+    m_mainAction->setText(tr("Main"));
 }
 
 void MainWindow::listMaps()

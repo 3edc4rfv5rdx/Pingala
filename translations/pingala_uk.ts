@@ -78,8 +78,8 @@
 <context>
     <name>pingala::MainWindow</name>
     <message>
-        <source>Root</source>
-        <translation>Корінь</translation>
+        <source>Main</source>
+        <translation>Головна</translation>
     </message>
     <message>
         <source>&amp;Fit</source>
