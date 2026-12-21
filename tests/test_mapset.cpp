@@ -237,6 +237,12 @@ private slots:
         // Down itself: what is behind is only unreachable.
         QVERIFY(gatheredState(S::Down, {S::Up}) == S::Down);
         QVERIFY(gatheredState(S::Unknown, {S::Down}) == S::Unknown);
+        // With no address.
+        QVERIFY(gatheredState(S::NotChecked, {}) == S::NotChecked);
+        QVERIFY(gatheredState(S::NotChecked, {S::Up, S::NotChecked}) == S::Up);
+        QVERIFY(gatheredState(S::NotChecked, {S::Up, S::Degraded}) == S::Degraded);
+        QVERIFY(gatheredState(S::NotChecked, {S::Up, S::Down}) == S::Down);
+        QVERIFY(gatheredState(S::LikelyDown, {S::Unreachable}) == S::LikelyDown);
     }
 };
 

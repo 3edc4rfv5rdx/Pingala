@@ -816,7 +816,7 @@ void MainWindow::createBranch()
     // The map at the top of the set becomes a main one.
     const bool isTop = m_set.maps().at(m_shown).parent < 0;
     m_editor->addBranchAtMenu(number, parseMapFileName(path).name, isTop);
-    // Given up before the node has got its address: the branch goes too.
+    // Given up before the node has got its properties: the branch goes too.
     if (!editProperties()) {
         m_editor->undo();
         QFile::remove(path);

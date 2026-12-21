@@ -30,8 +30,9 @@ struct StateCounts
 // nothing of those under maintenance.
 StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &states);
 
-// What a node leading to branches shows: its own state, unless it answers
-// and something behind it is down, or answers badly.
+// What a node leading to branches shows: its own state, unless it answers,
+// or has no address, and something behind it is down, or answers badly; with
+// no address it is up when something behind it is.
 NodeState gatheredState(NodeState own, const QList<NodeState> &behind);
 
 } // namespace pingala

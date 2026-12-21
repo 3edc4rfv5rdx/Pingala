@@ -99,8 +99,6 @@ bool PropertiesDialog::applyNode()
         node.host.clear();
         node.branch = NO_BRANCH;
     }
-    if (node.branch != NO_BRANCH && node.host.isEmpty())
-        return refuse(m_host, tr("empty"));
     node.note = m_note->text().trimmed();
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, node.limits.intervalMs,
                     MS_PER_SECOND)

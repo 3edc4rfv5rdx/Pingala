@@ -35,7 +35,8 @@ StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &stat
 
 NodeState gatheredState(NodeState own, const QList<NodeState> &behind)
 {
-    if (own != NodeState::Up && own != NodeState::Degraded)
+    // One with no address takes the state of what is behind it.
+    if (own != NodeState::Up && own != NodeState::Degraded && own != NodeState::NotChecked)
         return own;
     NodeState gathered = own;
     for (NodeState state : behind) {
@@ -43,6 +44,8 @@ NodeState gatheredState(NodeState own, const QList<NodeState> &behind)
             return NodeState::Down;
         if (state == NodeState::Degraded)
             gathered = NodeState::Degraded;
+        else if (state == NodeState::Up && gathered == NodeState::NotChecked)
+            gathered = NodeState::Up;
     }
     return gathered;
 }

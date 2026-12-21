@@ -72,7 +72,8 @@ struct MapNode
     // Asked out of work hours too, when the others rest.
     bool roundTheClock = false;
     // The number of the branch map this node leads to; such a node is drawn
-    // as a pill, and the editor asks an address of it.
+    // as a pill. With no address it stands for the nodes of the branch the
+    // way back is linked to.
     int branch = NO_BRANCH;
 };
 

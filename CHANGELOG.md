@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A pill may have no address and then stands for the nodes its branch leads on to
 - F: New branches up to 9 get a leading zero in their file names
 - F: Backups of maps are kept in the bak folder beside them
 - F: A pill is half as large, with the time of answer inside it
