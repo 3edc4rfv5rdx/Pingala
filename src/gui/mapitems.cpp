@@ -31,8 +31,9 @@ const int TITLE_SIZE = 20;
 // The gap between the drawing and the text under it, around a text with a
 // background, and between a frame and its title.
 const double TEXT_GAP = 4.0;
-// A link ends this far from the centre of a node of the usual size.
-const double LINK_GAP = DISC_RADIUS + 4.0;
+// A link ends this far from the centre of a node of the usual size: close to
+// the drawing; the circle of a node that is down covers it.
+const double LINK_GAP = ICON_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
 // The pill of a node leading to a branch: at least half as high as the
 // drawings, and half as wide as the circle.
