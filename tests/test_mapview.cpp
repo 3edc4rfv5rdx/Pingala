@@ -125,10 +125,10 @@ private slots:
                 const QImage image = picture(scene, QPointF(0, 0), size);
                 const StateStyle style = stateStyle(state);
                 QVERIFY(pixelsOf(image, style.color) > 0);
-                // Black is not the background: it is only on a circle and
+                // Black is not the background: it is only on a square and
                 // around a question mark.
                 QCOMPARE(pixelsOf(image, QColor(Qt::black)) > 0,
-                         style.disc || style.questionMark);
+                         style.filled || style.questionMark);
                 // A large one, not a few dots.
                 QCOMPARE(pixelsOf(image, color::QUESTION) > 200, style.questionMark);
             }
@@ -151,7 +151,7 @@ private slots:
         };
         const QImage alarm = paint(false);
         const QImage calm = paint(true);
-        // Red lines in place of a red circle, and a wrench.
+        // Red lines in place of a red square, and a wrench.
         QVERIFY(pixelsOf(calm, red) > 0);
         QVERIFY(pixelsOf(calm, red) < pixelsOf(alarm, red) / 2);
         QCOMPARE(pixelsOf(alarm, color::TEXT), 0);
@@ -483,7 +483,7 @@ private slots:
         map.nodes[1].branch = 3;
         map.nodes[1].name = QStringLiteral("A rather long branch");
         const QRectF pill = nodeDrawingRect(map.nodes.at(1));
-        QVERIFY(pill.width() > 2 * DISC_RADIUS);
+        QVERIFY(pill.width() > 2 * SQUARE_HALF);
         MapView view;
         view.resize(1000, 600);
         view.setMap(map);
@@ -495,7 +495,7 @@ private slots:
             QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
                               view.mapFromScene(position));
         };
-        // Past the circle a node would have, still on the pill.
+        // Past the square a node would have, still on the pill.
         click(QPointF(400 + pill.width() / 2 - 5, 0));
         QCOMPARE(doors.count(), 1);
         QCOMPARE(doors.at(0).at(0).toInt(), 2);

@@ -23,8 +23,8 @@ const int NAME_SIZE = 18;
 // Of the name and the time of answer inside a pill.
 const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
-// Between the drawing and the name under it.
-const double NAME_GAP = 2.0;
+// Of the square of a node that is down.
+const double SQUARE_CORNER = 6.0;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
@@ -34,13 +34,13 @@ const int TITLE_SIZE = 20;
 // background, and between a frame and its title.
 const double TEXT_GAP = 4.0;
 // A link ends this far from the centre of a node of the usual size: close to
-// the drawing; the circle of a node that is down covers it.
+// the square of a node that is down.
 const double LINK_GAP = ICON_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
 // The pill of a node leading to a branch: at least half as high as the
-// drawings, and half as wide as the circle.
+// drawings, and half as wide as the square.
 const double PILL_HEIGHT = ICON_RADIUS;
-const double PILL_MIN_WIDTH = DISC_RADIUS;
+const double PILL_MIN_WIDTH = SQUARE_HALF;
 // Lines keep their width on screen at any zoom, so zoomed out they cover more
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
@@ -48,7 +48,7 @@ const double LINE_MARGIN = 16.0;
 // A sign over a drawing has a black edge, which keeps it apart from the lines
 // under it.
 const double SIGN_EDGE = 3.0;
-// How much darker the circle of an alarm is while it is dim.
+// How much darker the square of an alarm is while it is dim.
 const int DIM_PERCENT = 250;
 const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
 // Up and to the right, to leave more of the drawing seen.
@@ -206,7 +206,7 @@ QRectF nodeDrawingRect(const MapNode &node)
 {
     if (node.branch != NO_BRANCH)
         return pillRect(node);
-    return QRectF(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
+    return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
 }
 
 namespace {
@@ -335,10 +335,9 @@ NodeItem::NodeItem(const MapNode &node)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
-        // Right under the drawing; the circle of a node that is down reaches
-        // a little into it.
+        // Right under the square of a node that is down.
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
-        m_nameRect.moveCenter(QPointF(0, ICON_RADIUS + NAME_GAP + m_nameRect.height() / 2));
+        m_nameRect.moveCenter(QPointF(0, SQUARE_HALF + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
         // Over the lower part of the drawing, so that nothing under it moves
         // when it is shown.
@@ -425,7 +424,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     Q_UNUSED(option);
     Q_UNUSED(widget);
     const StateStyle style = stateStyle(m_shown, m_maintenance);
-    const QColor drawing = style.disc ? QColor(Qt::black) : style.color;
+    const QColor drawing = style.filled ? QColor(Qt::black) : style.color;
     const QColor fill = m_dim ? style.color.darker(DIM_PERCENT) : style.color;
     const QColor nameInk = m_roundTheClock ? color::ROUND_THE_CLOCK : color::TEXT;
     // The signs stand at the ends of a pill.
@@ -435,31 +434,27 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (!m_pill.isNull()) {
         // Filled, so that the links under it end at its edge.
         painter->setPen(linePen(style.color, style.linePixels));
-        painter->setBrush(style.disc ? fill : color::BACKGROUND);
+        painter->setBrush(style.filled ? fill : color::BACKGROUND);
         const double corner = m_pill.height() / 2;
         painter->drawRoundedRect(m_pill, corner, corner);
         painter->setFont(pillFont());
-        painter->setPen(style.disc ? QColor(Qt::black) : nameInk);
+        painter->setPen(style.filled ? QColor(Qt::black) : nameInk);
         painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
-        painter->setPen(style.disc ? QColor(Qt::black) : color::TEXT);
+        painter->setPen(style.filled ? QColor(Qt::black) : color::TEXT);
         painter->drawText(m_rttRect, Qt::AlignCenter | Qt::TextSingleLine, m_rtt);
         questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
         maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
     } else {
-        // The patch of the name first: the circle stays round over it.
-        if (!m_name.isEmpty())
-            painter->fillRect(m_nameRect, color::BACKGROUND);
-        if (style.disc) {
+        if (style.filled) {
             painter->setPen(Qt::NoPen);
             painter->setBrush(fill);
-            painter->drawEllipse(QPointF(0, 0), DISC_RADIUS, DISC_RADIUS);
+            const QRectF square(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
+            painter->drawRoundedRect(square, SQUARE_CORNER, SQUARE_CORNER);
         }
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
-        painter->setFont(mapFont(NAME_SIZE, true));
-        painter->setPen(nameInk);
-        painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
+        drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true), nameInk);
     }
     if (style.questionMark)
         drawSign(painter, questionSign().translated(questionShift), color::QUESTION);

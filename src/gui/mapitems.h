@@ -1,6 +1,7 @@
 #pragma once
 
 #include "networkmap.h"
+#include "nodeicons.h"
 #include "nodestate.h"
 #include "statetracker.h"
 
@@ -11,16 +12,17 @@
 
 namespace pingala {
 
-// The filled circle of a node that is down: larger than the plain drawing.
-constexpr double DISC_RADIUS = 42.0;
+// Half of the side of the filled square of a node that is down: the drawing
+// fits into it.
+constexpr double SQUARE_HALF = ICON_RADIUS + 2.0;
 
 // The room the drawing of the node takes around its centre, at the usual size:
-// the circle of a node that is down, or the pill of one leading to a branch.
+// the square of a node that is down, or the pill of one leading to a branch.
 QRectF nodeDrawingRect(const MapNode &node);
 
 // Where things of a map are drawn; 'scale' is that of its drawings and texts.
 // The part of the line between two nodes that is seen; null when they are too
-// close. It stops short of the circle of a node, and at the edge of a pill.
+// close. It stops short of the square of a node, and at the edge of a pill.
 QLineF visibleLink(const NetworkMap &map, const MapLink &link);
 // The same between two nodes that are no pills.
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
@@ -49,7 +51,7 @@ public:
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
     void setAddressShown(bool shown);
-    // The circle of a node that is down is darker, in turn with the bright one.
+    // The square of a node that is down is darker, in turn with the bright one.
     void setDim(bool dim);
 
     QRectF boundingRect() const override { return m_bounds; }

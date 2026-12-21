@@ -42,7 +42,7 @@ signals:
     void pendingChanged();
     // What to lay over the background; transparent for nothing.
     void backgroundChanged(const QColor &color);
-    // The circles of the unacknowledged nodes are to be dim now, or bright.
+    // The squares of the unacknowledged nodes are to be dim now, or bright.
     void blinked(bool dim);
 
 private:

@@ -45,12 +45,12 @@ struct StateStyle
 {
     QColor color;
     double linePixels = LINE_PIXELS;
-    // The drawing is black on a filled circle of 'color'.
-    bool disc = false;
+    // The drawing is black on a filled square of 'color'.
+    bool filled = false;
     // A large one over the drawing.
     bool questionMark = false;
 };
-// Under maintenance a node that is down gets no circle: it is no alarm.
+// Under maintenance a node that is down gets no square: it is no alarm.
 StateStyle stateStyle(NodeState state, bool maintenance = false);
 
 // The dark palette of the windows.

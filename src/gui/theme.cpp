@@ -59,11 +59,11 @@ StateStyle stateStyle(NodeState state, bool maintenance)
         break;
     case NodeState::Down:
         style.color = DOWN_COLOR;
-        style.disc = true;
+        style.filled = true;
         break;
     case NodeState::LikelyDown:
         style.color = DOWN_COLOR;
-        style.disc = true;
+        style.filled = true;
         style.questionMark = true;
         break;
     case NodeState::Unreachable:
@@ -71,7 +71,7 @@ StateStyle stateStyle(NodeState state, bool maintenance)
         break;
     }
     if (maintenance)
-        style.disc = false;
+        style.filled = false;
     return style;
 }
 
