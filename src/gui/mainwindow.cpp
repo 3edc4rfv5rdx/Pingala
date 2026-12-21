@@ -354,10 +354,6 @@ void MainWindow::showSoundMenu()
     AlarmConfig config = m_alarms->config();
     QMenu menu;
     setTextPixels(&menu, EDIT_TEXT_PIXELS);
-    QAction *soundAction = menu.addAction(tr("Sound"));
-    soundAction->setCheckable(true);
-    soundAction->setChecked(config.sound);
-    menu.addSeparator();
     QActionGroup outputGroup(&menu);
     const QList<SoundOutput> outputs = AlarmSound::outputs(config.soundDevice);
     for (const SoundOutput &output : outputs) {
@@ -371,10 +367,7 @@ void MainWindow::showSoundMenu()
         menu.exec(m_soundButton->mapToGlobal(QPoint(0, m_soundButton->height())));
     if (!chosen)
         return;
-    if (chosen == soundAction)
-        config.sound = !config.sound;
-    else
-        config.soundDevice = chosen->data().toString();
+    config.soundDevice = chosen->data().toString();
     applyAlarmConfig(config);
 }
 
@@ -584,7 +577,14 @@ void MainWindow::createOverlays()
     setTextPixels(m_soundButton, OVERLAY_TEXT_PIXELS);
     m_soundButton->setFocusPolicy(Qt::NoFocus);
     m_soundButton->setFixedSize(side, side);
-    connect(m_soundButton, &QPushButton::clicked, this, &MainWindow::showSoundMenu);
+    connect(m_soundButton, &QPushButton::clicked, this, [this] {
+        AlarmConfig config = m_alarms->config();
+        config.sound = !config.sound;
+        applyAlarmConfig(config);
+    });
+    m_soundButton->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_soundButton, &QWidget::customContextMenuRequested, this,
+            &MainWindow::showSoundMenu);
     QWidget *corner = new QWidget;
     QHBoxLayout *layout = new QHBoxLayout(corner);
     layout->setContentsMargins(0, 0, 0, 0);

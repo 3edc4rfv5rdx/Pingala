@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A click on the speaker turns sound on and off; the right button chooses the output
 - F: The speaker of sound off is struck through from edge to edge of its ring
 - E: The test of the settings reads their fields tab by tab
 - N: A speaker button in a ring turns sound on and off and chooses its output; off, its ring is orange

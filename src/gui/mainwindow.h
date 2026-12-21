@@ -125,6 +125,7 @@ private:
     void editSettings();
     // Keeps them, and gives alarms by them.
     void applyAlarmConfig(const AlarmConfig &config);
+    // The outputs to choose from.
     void showSoundMenu();
     // The button says whether alarms are heard.
     void showSound();
@@ -195,8 +196,8 @@ private:
     QAction *m_smallerAction = nullptr;
     // In the corner of the map.
     StatusLine *m_status;
-    // Beside it: whether alarms are heard, and a menu to choose that and the
-    // output.
+    // Beside it: whether alarms are heard; a click turns them on or off, the
+    // right button chooses the output.
     SoundButton *m_soundButton;
     // Beside it too; starts the screensaver.
     QPushButton *m_screensaverButton;
