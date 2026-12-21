@@ -297,7 +297,13 @@ bool MainWindow::editProperties()
 {
     if (!m_hasMap || m_editor->isLocked() || m_editor->selection().count() != 1)
         return false;
-    PropertiesDialog dialog(m_editor, m_monitor->config(), this);
+    // The nodes of this map the dialog knows itself.
+    QHash<QString, QString> taken;
+    for (const MapNode &node : m_set.joined().nodes) {
+        if (!node.host.isEmpty() && m_set.mapOf(node.id) != m_shown)
+            taken.insert(hostKey(node.host), node.name);
+    }
+    PropertiesDialog dialog(m_editor, m_monitor->config(), taken, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     return dialog.exec() == QDialog::Accepted;
 }
@@ -999,6 +1005,15 @@ void MainWindow::showCondition()
     if (!m_notifier->error().isEmpty())
         lines.append(m_notifier->error());
     lines.append(m_set.problems());
+    const NetworkMap &joined = m_set.joined();
+    const QList<QList<int>> sameHost = sameHostNodes(joined);
+    for (const QList<int> &group : sameHost) {
+        QStringList names;
+        for (int id : group)
+            names.append(joined.nodes.at(nodeIndex(joined, id)).name);
+        const QString host = joined.nodes.at(nodeIndex(joined, group.first())).host;
+        lines.append(withPlace(host, tr("the same address at %1").arg(names.join(QStringLiteral(", ")))));
+    }
     m_banner->setText(lines.join(QLatin1Char('\n')));
     m_banner->setVisible(!lines.isEmpty());
 }

@@ -10,9 +10,10 @@
 namespace pingala {
 
 PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &common,
-                                   QWidget *parent)
+                                   const QHash<QString, QString> &taken, QWidget *parent)
     : FormDialog(parent)
     , m_editor(editor)
+    , m_taken(taken)
 {
     const NetworkMap &map = m_editor->map();
     const MapSelection &selection = m_editor->selection();
@@ -99,6 +100,16 @@ bool PropertiesDialog::applyNode()
     if (isUplink) {
         node.host.clear();
         node.branch = NO_BRANCH;
+    }
+    if (!node.host.isEmpty()) {
+        const QString key = hostKey(node.host);
+        QString other = m_taken.value(key);
+        for (const MapNode &each : map.nodes) {
+            if (each.id != node.id && hostKey(each.host) == key)
+                other = each.name;
+        }
+        if (!other.isEmpty())
+            return refuse(m_host, tr("same as %1").arg(other));
     }
     node.note = m_note->text().trimmed();
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, node.limits.intervalMs,

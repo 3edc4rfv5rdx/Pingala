@@ -3,6 +3,8 @@
 #include "formdialog.h"
 #include "statetracker.h"
 
+#include <QHash>
+
 class QCheckBox;
 class QComboBox;
 
@@ -18,8 +20,11 @@ class PropertiesDialog : public FormDialog
 
 public:
     // 'common' are the limits of the settings, shown where the node has none
-    // of its own.
-    PropertiesDialog(MapEditor *editor, const MonitorConfig &common, QWidget *parent = nullptr);
+    // of its own. 'taken': the addresses of the nodes of other maps, as
+    // hostKey() gives them, with the names of those nodes; a node of this map
+    // or of those may not have the address of another.
+    PropertiesDialog(MapEditor *editor, const MonitorConfig &common,
+                     const QHash<QString, QString> &taken = {}, QWidget *parent = nullptr);
 
     void accept() override;
 
@@ -30,6 +35,7 @@ private:
     bool applyNode();
 
     MapEditor *m_editor;
+    QHash<QString, QString> m_taken;
 
     // What the fields belong to: one of these is set.
     int m_nodeId = NO_NODE;

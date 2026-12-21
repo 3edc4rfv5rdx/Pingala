@@ -6,6 +6,7 @@
 #include <QStringList>
 
 #include <climits>
+#include <utility>
 
 namespace pingala {
 
@@ -131,6 +132,31 @@ QHash<int, int> nodeParents(const NetworkMap &map)
         }
     }
     return parents;
+}
+
+QString hostKey(const QString &host)
+{
+    return host.trimmed().toLower();
+}
+
+QList<QList<int>> sameHostNodes(const NetworkMap &map)
+{
+    QStringList order;
+    QHash<QString, QList<int>> byHost;
+    for (const MapNode &node : map.nodes) {
+        if (node.host.isEmpty())
+            continue;
+        const QString key = hostKey(node.host);
+        if (!byHost.contains(key))
+            order.append(key);
+        byHost[key].append(node.id);
+    }
+    QList<QList<int>> groups;
+    for (const QString &key : std::as_const(order)) {
+        if (byHost.value(key).size() > 1)
+            groups.append(byHost.value(key));
+    }
+    return groups;
 }
 
 NetworkMap restingMap(const NetworkMap &map)

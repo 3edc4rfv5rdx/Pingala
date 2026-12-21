@@ -153,6 +153,12 @@ inline bool operator==(const MapLink &a, const MapLink &b)
 // first node takes the root's place.
 QHash<int, int> nodeParents(const NetworkMap &map);
 
+// Addresses as they are compared: "Core.lan" is "core.lan".
+QString hostKey(const QString &host);
+// The nodes that share an address with another, in groups, in the order of
+// the map.
+QList<QList<int>> sameHostNodes(const NetworkMap &map);
+
 // The map to watch while only the round-the-clock nodes are asked: the rest
 // have no address in it, but for those on the way to a round-the-clock one,
 // without which it could not be told what fell.

@@ -258,6 +258,36 @@ private slots:
         QCOMPARE(editor.map().root, 2);
     }
 
+    void refusesSameAddress()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].host = QStringLiteral("Core.lan");
+        MapEditor editor;
+        editor.open(map);
+        click(editor, QPointF(400, 0));
+        const QHash<QString, QString> taken = {{QStringLiteral("10.0.0.9"),
+                                                QStringLiteral("Branch: SW")}};
+        PropertiesDialog dialog(&editor, MonitorConfig(), taken);
+        QLineEdit *host = nullptr;
+        const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
+        for (QLineEdit *field : fields) {
+            if (field->text().isEmpty() && field->placeholderText().isEmpty() && !host)
+                host = field; // the first empty one: the address
+        }
+        QVERIFY(host);
+        host->setText(QStringLiteral(" core.LAN ")); // of this map
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        host->setText(QStringLiteral("10.0.0.9")); // of another map
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        QVERIFY(editor.undoStack().isClean());
+        host->setText(QStringLiteral("10.0.0.2"));
+        dialog.accept();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QCOMPARE(editor.map().nodes.at(1).host, QStringLiteral("10.0.0.2"));
+    }
+
     void menuGivesSelectionBack()
     {
         MapEditor editor;

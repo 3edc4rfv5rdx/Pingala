@@ -245,6 +245,10 @@
         <source>Back</source>
         <translation>Назад</translation>
     </message>
+    <message>
+        <source>the same address at %1</source>
+        <translation>та сама адреса у %1</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -439,6 +443,10 @@
     <message>
         <source>Return</source>
         <translation>Повернення</translation>
+    </message>
+    <message>
+        <source>same as %1</source>
+        <translation>як у %1</translation>
     </message>
 </context>
 <context>

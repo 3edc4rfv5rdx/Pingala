@@ -140,6 +140,21 @@ private slots:
         QCOMPARE(parents.value(3), NO_NODE); // not linked to the root
     }
 
+    void findsSameAddresses()
+    {
+        NetworkMap map;
+        for (const char *host : {"10.0.0.1", "a.lan", "", "10.0.0.2", " A.LAN", "", "10.0.0.1"}) {
+            MapNode node;
+            node.id = int(map.nodes.size()) + 1;
+            node.host = QString::fromLatin1(host);
+            map.nodes.append(node);
+        }
+        const QList<QList<int>> groups = sameHostNodes(map);
+        QCOMPARE(groups.size(), 2); // not the nodes with no address
+        QCOMPARE(groups.at(0), (QList<int>{1, 7}));
+        QCOMPARE(groups.at(1), (QList<int>{2, 5}));
+    }
+
     void reportsUnreadableFile()
     {
         QTemporaryDir folder;
