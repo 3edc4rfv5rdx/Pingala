@@ -65,8 +65,8 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
     addRow(tr("Type"), m_kind);
 
-    // A node with no part and that is none, no pill and no way back; only an
-    // iLO or an interface is a part.
+    // A node that is no part, no pill and no way back; only an iLO or an
+    // interface is a part.
     const NetworkMap &map = m_editor->map();
     bool isWhole = false;
     for (const MapNode &other : map.nodes)
@@ -74,10 +74,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_partOf = new QComboBox;
     m_partOf->addItem(QStringLiteral("—"), NO_NODE);
     for (const MapNode &other : map.nodes) {
-        bool hasPart = false;
-        for (const MapNode &each : map.nodes)
-            hasPart = hasPart || (each.partOf == other.id && each.id != node.id);
-        if (other.id != node.id && other.partOf == NO_NODE && !hasPart
+        if (other.id != node.id && other.partOf == NO_NODE
             && other.branch == NO_BRANCH && other.kind != NodeKind::Uplink)
             m_partOf->addItem(other.name, other.id);
     }

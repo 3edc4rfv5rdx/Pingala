@@ -272,10 +272,6 @@
         <source>a part of a part</source>
         <translation>частина частини</translation>
     </message>
-    <message>
-        <source>a second part</source>
-        <translation>друга частина</translation>
-    </message>
 </context>
 <context>
     <name>pingala::Pinger</name>

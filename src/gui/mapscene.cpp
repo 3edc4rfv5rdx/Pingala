@@ -3,8 +3,6 @@
 #include "mapitems.h"
 #include "theme.h"
 
-#include <QSet>
-
 #include <utility>
 
 namespace pingala {
@@ -46,11 +44,11 @@ void MapScene::setMap(const NetworkMap &map)
         item->setZValue(AREA_LAYER);
         addItem(item);
     }
-    QSet<int> wholes;
+    QHash<int, int> parts; // how many each node has
     for (const MapNode &node : map.nodes)
-        wholes.insert(node.partOf);
+        ++parts[node.partOf];
     for (const MapNode &node : map.nodes) {
-        NodeItem *item = new NodeItem(node, wholes.contains(node.id));
+        NodeItem *item = new NodeItem(node, parts.value(node.id));
         item->setZValue(NODE_LAYER);
         item->setScale(scale);
         item->setAddressShown(m_allAddressesShown);

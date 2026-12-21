@@ -124,8 +124,6 @@ private slots:
             << parts(R"(, "partOf": 2)", "") << QString("nodes[1].partOf");
         QTest::newRow("part of a part")
             << parts(R"(, "partOf": 1)", R"(, "partOf": 2)") << QString("nodes[2].partOf");
-        QTest::newRow("second part")
-            << parts(R"(, "partOf": 1)", R"(, "partOf": 1)") << QString("nodes[2].partOf");
         QTest::newRow("flat area")
             << mapWith(R"("root": 1, "areas": [{"x": 0, "y": 0, "width": 0, "height": 5}])")
             << QString("areas[0].width");

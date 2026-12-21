@@ -67,6 +67,15 @@ private slots:
         moveParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 5));
         QCOMPARE(map.nodes.at(2).position, QPointF(10, below + 5));
 
+        // A second part under the first.
+        NetworkMap stacked = map;
+        stacked.nodes[3].partOf = 1;
+        placeParts(stacked);
+        QCOMPARE(partIndex(stacked, stacked.nodes.at(3)), 1);
+        QCOMPARE(stacked.nodes.at(3).position,
+                 QPointF(10, below + 5 + 2 * PART_HALF_HEIGHT));
+        QCOMPARE(partIndex(stacked, stacked.nodes.at(0)), -1);
+
         // Copied together, the copies are halves of one body; alone, not.
         NetworkMap copied = map;
         const MapSelection both = copyParts(copied, MapSelection{{1, 3}, {}, {}}, QPointF(0, 100));

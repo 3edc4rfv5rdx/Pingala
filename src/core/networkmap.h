@@ -80,11 +80,11 @@ struct MapNode
     // as a pill. With no address it stands for the nodes of the branch the
     // way back is linked to.
     int branch = NO_BRANCH;
-    // The node whose body this one is a half of, as an iLO of its server or
-    // the outer interface of a router: it
-    // stands under it, at partPlace(), and has no texts; NO_NODE for
-    // a node of its own. A node has one such part at most, and a part has
-    // none.
+    // The node whose body this one is a part of, as an iLO of its server or
+    // the outer interface of a router: the parts of a node stand under it
+    // one under another, in the order of the map, at partPlace(), and have
+    // no texts under them; NO_NODE for a node of its own. A part has no
+    // parts.
     int partOf = NO_NODE;
 };
 
@@ -181,13 +181,16 @@ constexpr double PART_HALF_HEIGHT = 12.0;
 double drawingBottom(NodeKind kind);
 // Between the two lines of "====", at the usual size.
 constexpr double PAIR_GAP = 8.0;
-// Where a part of 'whole' stands.
-QPointF partPlace(const NetworkMap &map, const MapNode &whole);
+// Where the part of 'whole' that is 'index'-th from the top stands.
+QPointF partPlace(const NetworkMap &map, const MapNode &whole, int index);
+// Which of the parts of its whole the node is, from the top; -1 when it is no
+// part.
+int partIndex(const NetworkMap &map, const MapNode &part);
 // Puts every part where it stands, within the limits of the coordinates.
 void placeParts(NetworkMap &map);
 // Between the middles of the two nodes of the link. That of a part to the
-// node its whole is linked to as well runs PAIR_GAP beside the link of the
-// whole, to the whole: "====" to the one body.
+// node its whole is linked to as well runs beside the link of the whole, to
+// the whole, PAIR_GAP farther for each part above it: "====" to the one body.
 QLineF linkLine(const NetworkMap &map, const MapLink &link);
 
 // The map to watch while only the round-the-clock nodes are asked: the rest

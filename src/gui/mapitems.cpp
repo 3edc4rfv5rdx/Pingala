@@ -336,7 +336,7 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner)
         area.titleX = qBound(PLACE_RANGE.least, area.titleX, PLACE_RANGE.most);
 }
 
-NodeItem::NodeItem(const MapNode &node, bool hasPart)
+NodeItem::NodeItem(const MapNode &node, int parts)
     : m_icon(nodeIcon(node.kind))
     , m_name(node.name)
     , m_host(node.host)
@@ -375,11 +375,11 @@ NodeItem::NodeItem(const MapNode &node, bool hasPart)
         // That of a node with a part ends where the part begins.
         m_square = drawing;
         const double partTop = drawingBottom(node.kind);
-        if (hasPart)
+        if (parts > 0)
             m_square.setBottom(partTop);
         // Right under the square of a node that is down, or under its part.
         const double bottom =
-            hasPart ? partTop + 2 * PART_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
+            parts > 0 ? partTop + parts * 2 * PART_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, bottom + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());

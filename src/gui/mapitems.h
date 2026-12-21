@@ -40,9 +40,9 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 class NodeItem : public QGraphicsItem
 {
 public:
-    // 'hasPart': another node stands under this one as the lower half of its
-    // body, and the texts go under it.
-    explicit NodeItem(const MapNode &node, bool hasPart = false);
+    // 'parts': how many nodes stand under this one as the lower parts of its
+    // body; the texts go under them.
+    explicit NodeItem(const MapNode &node, int parts = 0);
 
     bool isPart() const { return m_isPart; }
 

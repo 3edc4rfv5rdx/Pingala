@@ -207,20 +207,36 @@ double drawingBottom(NodeKind kind)
     return PART_HALF_HEIGHT;
 }
 
-QPointF partPlace(const NetworkMap &map, const MapNode &whole)
+QPointF partPlace(const NetworkMap &map, const MapNode &whole, int index)
 {
-    const double shift = drawingBottom(whole.kind) + PART_HALF_HEIGHT;
+    const double shift = drawingBottom(whole.kind) + (2 * index + 1) * PART_HALF_HEIGHT;
     return whole.position + QPointF(0, shift * map.itemScale());
+}
+
+int partIndex(const NetworkMap &map, const MapNode &part)
+{
+    if (part.partOf == NO_NODE)
+        return -1;
+    int index = 0;
+    for (const MapNode &node : map.nodes) {
+        if (node.id == part.id)
+            return index;
+        if (node.partOf == part.partOf)
+            ++index;
+    }
+    return -1;
 }
 
 void placeParts(NetworkMap &map)
 {
-    for (MapNode &node : map.nodes) {
-        const MapNode *whole = nodeById(map, node.partOf);
+    QHash<int, int> placed; // parts of each whole so far
+    for (int i = 0; i < int(map.nodes.size()); ++i) {
+        const MapNode *whole = nodeById(map, map.nodes.at(i).partOf);
         if (!whole)
             continue;
-        const QPointF place = partPlace(map, *whole);
-        node.position = QPointF(place.x(), std::min(place.y(), double(MAX_COORDINATE)));
+        const QPointF place = partPlace(map, *whole, placed.value(whole->id)++);
+        map.nodes[i].position =
+            QPointF(place.x(), std::min(place.y(), double(MAX_COORDINATE)));
     }
 }
 
@@ -243,7 +259,8 @@ QLineF linkLine(const NetworkMap &map, const MapLink &link)
         QPointF across(-line.dy() / length, line.dx() / length);
         if (QPointF::dotProduct(across, part.position - whole->position) < 0)
             across = -across;
-        return line.translated(across * (PAIR_GAP * map.itemScale()));
+        const int lines = partIndex(map, part) + 1;
+        return line.translated(across * (lines * PAIR_GAP * map.itemScale()));
     };
     QLineF line = beside(*to, *from);
     if (!line.isNull())
@@ -421,7 +438,6 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
     QHash<int, int> partOf; // by the numbers of the nodes
     for (const MapNode &node : std::as_const(result.nodes))
         partOf.insert(node.id, node.partOf);
-    QSet<int> wholes;
     for (int i = 0; reader.ok() && i < int(result.nodes.size()); ++i) {
         const int whole = result.nodes.at(i).partOf;
         if (whole == NO_NODE)
@@ -432,9 +448,6 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
             reader.fail(where, tr("no such node"));
         else if (whole == result.nodes.at(i).id || partOf.value(whole) != NO_NODE)
             reader.fail(where, tr("a part of a part"));
-        else if (wholes.contains(whole))
-            reader.fail(where, tr("a second part"));
-        wholes.insert(whole);
     }
 
     const QList<QJsonObject> links = reader.optionalObjectList(root, KEY_LINKS, QString());
