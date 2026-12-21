@@ -23,6 +23,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     , m_language(new QComboBox)
 {
     setWindowTitle(tr("Settings"));
+    addPage(tr("Ping"));
     m_language->addItem(tr("System"), QString());
     const QStringList codes = supportedLanguages();
     for (const QString &code : codes)
@@ -43,6 +44,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
                           usual.recoverMs / MS_PER_SECOND);
     m_grace = addNumber(tr("Grace after outage, s"), config.graceMs / MS_PER_SECOND,
                         usual.graceMs / MS_PER_SECOND);
+    addPage(tr("Alarms"));
     m_repeat = addNumber(tr("Repeat alarm, s"), alarms.repeatSeconds,
                          AlarmConfig().repeatSeconds);
     m_flash = new QCheckBox(tr("Flash background"));
@@ -79,6 +81,7 @@ void SettingsDialog::addSound()
 
 void SettingsDialog::addSchedule()
 {
+    addPage(tr("Schedule"));
     m_screensaver = new QCheckBox(tr("Screensaver"));
     m_screensaver->setChecked(m_schedule.screensaver);
     addRow(QString(), m_screensaver);

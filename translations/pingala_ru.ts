@@ -591,6 +591,18 @@
         <source>Built-in</source>
         <translation>Встроенный</translation>
     </message>
+    <message>
+        <source>Ping</source>
+        <translation>Пинг</translation>
+    </message>
+    <message>
+        <source>Alarms</source>
+        <translation>Тревоги</translation>
+    </message>
+    <message>
+        <source>Schedule</source>
+        <translation>Расписание</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>

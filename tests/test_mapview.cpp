@@ -31,6 +31,7 @@
 #include <QPainter>
 #include <QRegularExpression>
 #include <QSignalSpy>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimeEdit>
@@ -412,6 +413,12 @@ private slots:
         dialog.accept(); // one miss alone is never a failure
         QVERIFY(dialog.result() != QDialog::Accepted);
         fields.at(2)->clear(); // the usual one
+        fields.at(8)->setText(QStringLiteral("5"));
+        dialog.accept(); // too often: its page is shown
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        QTabWidget *pages = dialog.findChild<QTabWidget *>();
+        QVERIFY(pages);
+        QCOMPARE(pages->currentWidget()->isAncestorOf(fields.at(8)), true);
         fields.at(8)->setText(QStringLiteral("90"));
         dialog.findChild<QCheckBox *>()->setChecked(false);
         fields.at(9)->setText(QStringLiteral(" down.wav "));

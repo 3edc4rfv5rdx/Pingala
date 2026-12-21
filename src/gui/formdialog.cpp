@@ -8,9 +8,11 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QTabWidget>
 #include <QVBoxLayout>
 
 #include <cmath>
+#include <utility>
 
 namespace pingala {
 
@@ -27,21 +29,38 @@ QString numberText(int value, double scale)
 
 FormDialog::FormDialog(QWidget *parent)
     : QDialog(parent)
+    , m_layout(new QVBoxLayout(this))
     , m_form(new QFormLayout)
+    , m_forms{m_form}
     , m_hint(new QLabel)
 {
-    QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->addLayout(m_form);
+    m_layout->addLayout(m_form);
     QPalette hintPalette = m_hint->palette();
     hintPalette.setColor(QPalette::WindowText, stateStyle(NodeState::Down).color);
     m_hint->setPalette(hintPalette);
     m_hint->hide();
-    layout->addWidget(m_hint);
+    m_layout->addWidget(m_hint);
     QDialogButtonBox *buttons =
         new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(buttons);
+    m_layout->addWidget(buttons);
+}
+
+void FormDialog::addPage(const QString &title)
+{
+    if (!m_tabs) {
+        // The form without a page has no rows yet.
+        m_layout->removeItem(m_form);
+        delete m_form;
+        m_forms.clear();
+        m_tabs = new QTabWidget;
+        m_layout->insertWidget(0, m_tabs);
+    }
+    QWidget *page = new QWidget;
+    m_form = new QFormLayout(page);
+    m_forms.append(m_form);
+    m_tabs->addTab(page, title);
 }
 
 void FormDialog::addRow(const QString &label, QWidget *field)
@@ -87,7 +106,20 @@ bool FormDialog::readNumber(QLineEdit *field, const Range &range, int absent, in
 
 bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
-    const QLabel *label = qobject_cast<QLabel *>(m_form->labelForField(field));
+    const QLabel *label = nullptr;
+    for (const QFormLayout *form : std::as_const(m_forms)) {
+        if (QWidget *found = form->labelForField(field)) {
+            label = qobject_cast<QLabel *>(found);
+            break;
+        }
+    }
+    // The page of the field is shown.
+    if (m_tabs) {
+        for (int i = 0; i < m_tabs->count(); ++i) {
+            if (m_tabs->widget(i)->isAncestorOf(field))
+                m_tabs->setCurrentIndex(i);
+        }
+    }
     m_hint->setText(withPlace(label ? label->text() : QString(), reason));
     m_hint->show();
     field->setFocus();

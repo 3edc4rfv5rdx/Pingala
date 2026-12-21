@@ -7,6 +7,8 @@
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QTabWidget;
+class QVBoxLayout;
 
 namespace pingala {
 
@@ -19,6 +21,9 @@ class FormDialog : public QDialog
 protected:
     explicit FormDialog(QWidget *parent = nullptr);
 
+    // The rows from now on go to a tab of this title; to be called before
+    // the first row, or never.
+    void addPage(const QString &title);
     void addRow(const QString &label, QWidget *field);
     QLineEdit *addField(const QString &label, const QString &text);
     // A number typed in units of which 'scale' make one of the value kept.
@@ -34,7 +39,12 @@ protected:
     bool refuse(QWidget *field, const QString &reason);
 
 private:
+    QVBoxLayout *m_layout;
+    // Null while the dialog has no pages.
+    QTabWidget *m_tabs = nullptr;
+    // That of the rows added now; one for each page.
     QFormLayout *m_form;
+    QList<QFormLayout *> m_forms;
     QLabel *m_hint;
 };
 
