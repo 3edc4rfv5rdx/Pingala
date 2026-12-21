@@ -7,6 +7,8 @@
 #include <QComboBox>
 #include <QLineEdit>
 
+#include <algorithm>
+
 namespace pingala {
 
 PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &common,
@@ -53,6 +55,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Virtual machine"), int(NodeKind::VirtualMachine));
     m_kind->addItem(tr("Backup server"), int(NodeKind::Backup));
     m_kind->addItem(tr("NAS"), int(NodeKind::Nas));
+    m_kind->addItem(tr("iLO"), int(NodeKind::Ilo));
     m_kind->addItem(tr("TV"), int(NodeKind::Tv));
     m_kind->addItem(tr("Internet"), int(NodeKind::Internet));
     m_kind->addItem(tr("Computer"), int(NodeKind::Computer));
@@ -60,6 +63,31 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Return"), int(NodeKind::Uplink));
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
     addRow(tr("Type"), m_kind);
+
+    // A node with no part and that is none, no pill and no way back.
+    const NetworkMap &map = m_editor->map();
+    bool isWhole = false;
+    for (const MapNode &other : map.nodes)
+        isWhole = isWhole || other.partOf == node.id;
+    m_partOf = new QComboBox;
+    m_partOf->addItem(QStringLiteral("—"), NO_NODE);
+    for (const MapNode &other : map.nodes) {
+        bool hasPart = false;
+        for (const MapNode &each : map.nodes)
+            hasPart = hasPart || (each.partOf == other.id && each.id != node.id);
+        if (other.id != node.id && other.partOf == NO_NODE && !hasPart
+            && other.branch == NO_BRANCH && other.kind != NodeKind::Uplink)
+            m_partOf->addItem(other.name, other.id);
+    }
+    m_partOf->setCurrentIndex(std::max(0, m_partOf->findData(node.partOf)));
+    const auto enablePartOf = [this, isWhole] {
+        m_partOf->setEnabled(!isWhole
+                             && m_kind->currentData().toInt() == int(NodeKind::Ilo));
+    };
+    enablePartOf();
+    connect(m_kind, &QComboBox::currentIndexChanged, this, enablePartOf);
+    addRow(tr("Part of"), m_partOf);
+
     m_note = addField(tr("Note"), node.note);
     m_root = new QCheckBox(tr("This computer"));
     m_root->setChecked(isRoot);
@@ -115,6 +143,7 @@ bool PropertiesDialog::applyNode()
         if (!other.isEmpty())
             return refuse(m_host, tr("same as %1").arg(other));
     }
+    node.partOf = m_partOf->isEnabled() ? m_partOf->currentData().toInt() : NO_NODE;
     node.note = m_note->text().trimmed();
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, node.limits.intervalMs,
                     MS_PER_SECOND)

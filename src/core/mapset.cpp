@@ -272,6 +272,7 @@ void MapSet::join()
         // Parents come first, so the door has its number already.
         const int door = i > 0 ? m_maps.at(set.parent).ids.value(set.door) : NO_NODE;
         const int uplink = i > 0 ? uplinkOf(map) : NO_NODE;
+        const int first = int(m_joined.nodes.size());
         for (const MapNode &node : map.nodes) {
             if (node.id == uplink) {
                 set.ids.insert(node.id, door);
@@ -284,6 +285,12 @@ void MapSet::join()
             set.ids.insert(node.id, joined.id);
             m_mapOf.insert(joined.id, i);
             m_joined.nodes.append(joined);
+        }
+        // Numbered now, the nodes of this map can be told their wholes.
+        for (int k = first; k < int(m_joined.nodes.size()); ++k) {
+            int &partOf = m_joined.nodes[k].partOf;
+            if (partOf != NO_NODE)
+                partOf = set.ids.value(partOf, NO_NODE);
         }
         for (const MapLink &link : map.links) {
             MapLink joined = link;

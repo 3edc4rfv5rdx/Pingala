@@ -105,6 +105,11 @@ void removeParts(NetworkMap &map, const MapSelection &parts)
         if (!parts.areas.contains(i))
             areas.append(map.areas.at(i));
     }
+    // A part whose whole is gone stays as a node of its own.
+    for (MapNode &node : nodes) {
+        if (parts.nodes.contains(node.partOf))
+            node.partOf = NO_NODE;
+    }
     map.nodes = nodes;
     map.links = links;
     map.areas = areas;
@@ -129,8 +134,23 @@ MapSelection withContents(const NetworkMap &map, const MapSelection &selection)
     return all;
 }
 
-void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta)
+MapSelection withHalves(const NetworkMap &map, const MapSelection &selection)
 {
+    MapSelection all = selection;
+    for (const MapNode &node : map.nodes) {
+        if (selection.nodes.contains(node.id) && node.partOf != NO_NODE)
+            all.nodes.insert(node.partOf);
+    }
+    for (const MapNode &node : map.nodes) {
+        if (all.nodes.contains(node.partOf))
+            all.nodes.insert(node.id);
+    }
+    return all;
+}
+
+void moveParts(NetworkMap &map, const MapSelection &selected, QPointF delta)
+{
+    const MapSelection parts = withHalves(map, selected);
     // What the coordinates may still change by, in both directions.
     double left = -2.0 * MAX_COORDINATE;
     double right = 2.0 * MAX_COORDINATE;
@@ -177,6 +197,12 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         const int id = addNode(map, copy);
         numbers.insert(node.id, id);
         copies.nodes.insert(id);
+    }
+    // A part copied with its whole is a part of the copy; alone, it is a
+    // node of its own.
+    for (MapNode &node : map.nodes) {
+        if (copies.nodes.contains(node.id))
+            node.partOf = numbers.value(node.partOf, NO_NODE);
     }
     const QList<MapLink> links = map.links;
     for (const MapLink &link : links) {

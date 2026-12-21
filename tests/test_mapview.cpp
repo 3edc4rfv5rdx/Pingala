@@ -48,7 +48,7 @@ const QList<NodeKind> ALL_KINDS = {
     NodeKind::Router, NodeKind::WifiRouter, NodeKind::Switch,   NodeKind::AccessPoint,
     NodeKind::Server, NodeKind::Tv,         NodeKind::Internet, NodeKind::Other,
     NodeKind::Uplink, NodeKind::Computer, NodeKind::Hypervisor, NodeKind::VirtualMachine,
-    NodeKind::Backup, NodeKind::Nas,
+    NodeKind::Backup, NodeKind::Nas, NodeKind::Ilo,
 };
 
 MapNode node(int id, NodeKind kind, const QPointF &position)

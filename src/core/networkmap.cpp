@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QStringList>
 
+#include <algorithm>
 #include <climits>
 #include <utility>
 
@@ -36,6 +37,7 @@ const char KEY_SLOW[] = "slowMs";
 const char KEY_MAINTENANCE[] = "maintenance";
 const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
 const char KEY_BRANCH[] = "branch";
+const char KEY_PART_OF[] = "partOf";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -56,7 +58,7 @@ const QStringList &kindNames()
         QStringLiteral("ap"),       QStringLiteral("server"), QStringLiteral("tv"),
         QStringLiteral("internet"), QStringLiteral("other"),  QStringLiteral("uplink"),
         QStringLiteral("computer"), QStringLiteral("hypervisor"), QStringLiteral("vm"),
-        QStringLiteral("backup"),   QStringLiteral("nas"),
+        QStringLiteral("backup"),   QStringLiteral("nas"),    QStringLiteral("ilo"),
     };
     return names;
 }
@@ -149,6 +151,62 @@ QString hostKey(const QString &host)
     return address != 0 ? QHostAddress(address).toString() : host.trimmed().toLower();
 }
 
+namespace {
+
+const MapNode *nodeById(const NetworkMap &map, int id)
+{
+    for (const MapNode &node : map.nodes) {
+        if (node.id == id)
+            return &node;
+    }
+    return nullptr;
+}
+
+bool areLinked(const NetworkMap &map, int a, int b)
+{
+    for (const MapLink &link : map.links) {
+        if ((link.from == a && link.to == b) || (link.from == b && link.to == a))
+            return true;
+    }
+    return false;
+}
+
+} // namespace
+
+QPointF partPlace(const NetworkMap &map, const MapNode &whole)
+{
+    return whole.position + QPointF(PART_SHIFT * map.itemScale(), 0);
+}
+
+void placeParts(NetworkMap &map)
+{
+    for (MapNode &node : map.nodes) {
+        const MapNode *whole = nodeById(map, node.partOf);
+        if (!whole)
+            continue;
+        const QPointF place = partPlace(map, *whole);
+        node.position = QPointF(std::min(place.x(), double(MAX_COORDINATE)), place.y());
+    }
+}
+
+QLineF linkLine(const NetworkMap &map, const MapLink &link)
+{
+    const MapNode *from = nodeById(map, link.from);
+    const MapNode *to = nodeById(map, link.to);
+    if (!from || !to)
+        return QLineF();
+    // How far the other end moves for the link of 'part' to run beside that
+    // of its whole.
+    const auto besideWhole = [&map](const MapNode &part, int other) {
+        const MapNode *whole = nodeById(map, part.partOf);
+        if (!whole || !areLinked(map, whole->id, other))
+            return QPointF();
+        return part.position - whole->position;
+    };
+    return QLineF(from->position + besideWhole(*to, from->id),
+                  to->position + besideWhole(*from, to->id));
+}
+
 QList<QList<int>> sameHostNodes(const NetworkMap &map)
 {
     QStringList order;
@@ -230,6 +288,7 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         if (node.roundTheClock)
             object.insert(QLatin1String(KEY_ROUND_THE_CLOCK), true);
         putUnusual(object, KEY_BRANCH, node.branch, NO_BRANCH);
+        putUnusual(object, KEY_PART_OF, node.partOf, NO_NODE);
         nodes.append(object);
     }
     QJsonArray links;
@@ -307,8 +366,28 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
         node.branch = reader.optionalInteger(object, KEY_BRANCH, where, 1, INT_MAX, NO_BRANCH);
+        node.partOf = reader.optionalInteger(object, KEY_PART_OF, where, 1, INT_MAX, NO_NODE);
         groups.insert(node.id, node.id);
         result.nodes.append(node);
+    }
+    // Parts, once all the nodes they may name are known.
+    QHash<int, int> partOf; // by the numbers of the nodes
+    for (const MapNode &node : std::as_const(result.nodes))
+        partOf.insert(node.id, node.partOf);
+    QSet<int> wholes;
+    for (int i = 0; reader.ok() && i < int(result.nodes.size()); ++i) {
+        const int whole = result.nodes.at(i).partOf;
+        if (whole == NO_NODE)
+            continue;
+        const QString where =
+            JsonReader::pathOf(JsonReader::pathOf(QLatin1String(KEY_NODES), i), KEY_PART_OF);
+        if (!partOf.contains(whole))
+            reader.fail(where, tr("no such node"));
+        else if (whole == result.nodes.at(i).id || partOf.value(whole) != NO_NODE)
+            reader.fail(where, tr("a part of a part"));
+        else if (wholes.contains(whole))
+            reader.fail(where, tr("a second part"));
+        wholes.insert(whole);
     }
 
     const QList<QJsonObject> links = reader.optionalObjectList(root, KEY_LINKS, QString());
@@ -361,6 +440,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         error = reader.error();
         return false;
     }
+    placeParts(result);
     map = result;
     return true;
 }

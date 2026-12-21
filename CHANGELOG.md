@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: An iLO node can be made the other half of its server, linked alongside it
 - N: New kinds of nodes: hypervisor, virtual machine, backup server and NAS
 - R: The readme tells what the root and the branches are
 - N: The Root switch in Edit marks a map as the root of its branches

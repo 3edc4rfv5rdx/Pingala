@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QHash>
 #include <QJsonObject>
+#include <QLineF>
 #include <QList>
 #include <QPointF>
 #include <QRectF>
@@ -16,7 +17,7 @@ namespace pingala {
 // New kinds go to the end: the file names them by their place here.
 enum class NodeKind {
     Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink, Computer,
-    Hypervisor, VirtualMachine, Backup, Nas
+    Hypervisor, VirtualMachine, Backup, Nas, Ilo
 };
 
 // Node numbers are positive; this one stands for "no node".
@@ -79,6 +80,11 @@ struct MapNode
     // as a pill. With no address it stands for the nodes of the branch the
     // way back is linked to.
     int branch = NO_BRANCH;
+    // The node whose body this one is a half of, as an iLO of its server: it
+    // stands beside it, at partPlace(), and has no texts under it; NO_NODE for
+    // a node of its own. A node has one such part at most, and a part has
+    // none.
+    int partOf = NO_NODE;
 };
 
 // Where a text stands along a line, in percent of the way it can go.
@@ -134,7 +140,8 @@ inline bool operator==(const MapNode &a, const MapNode &b)
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
            && a.limits == b.limits && a.maintenance == b.maintenance
-           && a.roundTheClock == b.roundTheClock && a.branch == b.branch;
+           && a.roundTheClock == b.roundTheClock && a.branch == b.branch
+           && a.partOf == b.partOf;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)
@@ -163,6 +170,17 @@ QString hostKey(const QString &host);
 // The nodes that share an address with another, in groups, in the order of
 // the map.
 QList<QList<int>> sameHostNodes(const NetworkMap &map);
+
+// How far right of the middle of a node the middle of its part stands, at the
+// usual size.
+constexpr double PART_SHIFT = 56.0;
+// Where a part of 'whole' stands.
+QPointF partPlace(const NetworkMap &map, const MapNode &whole);
+// Puts every part where it stands, within the limits of the coordinates.
+void placeParts(NetworkMap &map);
+// Between the middles of the two nodes of the link. That of a part runs
+// alongside the link of its whole to the same node: "====".
+QLineF linkLine(const NetworkMap &map, const MapLink &link);
 
 // The map to watch while only the round-the-clock nodes are asked: the rest
 // have no address in it, but for those on the way to a round-the-clock one,

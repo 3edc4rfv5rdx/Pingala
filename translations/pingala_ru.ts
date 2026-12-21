@@ -268,6 +268,14 @@
         <source>closes a ring</source>
         <translation>замыкает кольцо</translation>
     </message>
+    <message>
+        <source>a part of a part</source>
+        <translation>часть части</translation>
+    </message>
+    <message>
+        <source>a second part</source>
+        <translation>вторая часть</translation>
+    </message>
 </context>
 <context>
     <name>pingala::Pinger</name>
@@ -411,6 +419,14 @@
     <message>
         <source>NAS</source>
         <translation>NAS</translation>
+    </message>
+    <message>
+        <source>iLO</source>
+        <translation>iLO</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Часть узла</translation>
     </message>
     <message>
         <source>Internet</source>

@@ -109,6 +109,21 @@ private slots:
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0,
                  "maintenance": "yes"}]})")
             << QString("nodes[0].maintenance");
+        const auto parts = [](const QByteArray &second, const QByteArray &third) {
+            return QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
+                {"id": 1, "name": "A", "kind": "server", "x": 0, "y": 0},
+                {"id": 2, "name": "B", "kind": "ilo", "x": 0, "y": 0)")
+                   + second + R"(},
+                {"id": 3, "name": "C", "kind": "ilo", "x": 0, "y": 0)" + third + "}]}";
+        };
+        QTest::newRow("part of nothing")
+            << parts(R"(, "partOf": 9)", "") << QString("nodes[1].partOf");
+        QTest::newRow("part of itself")
+            << parts(R"(, "partOf": 2)", "") << QString("nodes[1].partOf");
+        QTest::newRow("part of a part")
+            << parts(R"(, "partOf": 1)", R"(, "partOf": 2)") << QString("nodes[2].partOf");
+        QTest::newRow("second part")
+            << parts(R"(, "partOf": 1)", R"(, "partOf": 1)") << QString("nodes[2].partOf");
         QTest::newRow("flat area")
             << mapWith(R"("root": 1, "areas": [{"x": 0, "y": 0, "width": 0, "height": 5}])")
             << QString("areas[0].width");
@@ -125,6 +140,32 @@ private slots:
         QVERIFY(!error.isEmpty());
         QVERIFY2(error.contains(place), qPrintable(error));
         QCOMPARE(map.root, 77); // left as it was
+    }
+
+    void readsParts()
+    {
+        NetworkMap map;
+        QString error;
+        QVERIFY2(parseMap(R"({"type": "pingala-map", "format": 1, "root": 1,
+                              "itemPercent": 200, "nodes": [
+            {"id": 1, "name": "A", "kind": "server", "x": 10, "y": 20},
+            {"id": 2, "name": "B", "kind": "ilo", "x": 0, "y": 0, "partOf": 1},
+            {"id": 3, "name": "C", "kind": "switch", "x": -100, "y": 50}],
+            "links": [{"from": 1, "to": 3}, {"from": 3, "to": 2}]})",
+                          map, error),
+                 qPrintable(error));
+        QCOMPARE(map.nodes.at(1).partOf, 1);
+        QVERIFY(map.nodes.at(2).kind == NodeKind::Switch);
+        const QPointF shift(2 * PART_SHIFT, 0); // at the size of the map
+        QCOMPARE(map.nodes.at(1).position, QPointF(10, 20) + shift);
+        // "====": alongside the link of the whole.
+        QCOMPARE(linkLine(map, map.links.at(0)), QLineF(10, 20, -100, 50));
+        QCOMPARE(linkLine(map, map.links.at(1)),
+                 QLineF(QPointF(-100, 50) + shift, QPointF(10, 20) + shift));
+        // Without a link of the whole there, a plain line.
+        map.links.removeFirst();
+        QCOMPARE(linkLine(map, map.links.at(0)),
+                 QLineF(QPointF(-100, 50), QPointF(10, 20) + shift));
     }
 
     void findsParents()
@@ -218,7 +259,9 @@ private slots:
         QCOMPARE(map.nodes.at(0).branch, NO_BRANCH);
         map.nodes[0].branch = 23;
         map.nodes[2].kind = NodeKind::Uplink;
-        map.nodes[1].kind = NodeKind::Nas; // the last of the kinds
+        map.nodes[1].kind = NodeKind::Ilo; // the last of the kinds
+        map.nodes[1].partOf = map.nodes.at(0).id;
+        placeParts(map);
         QVERIFY(!map.isMain);
         map.isMain = true;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));

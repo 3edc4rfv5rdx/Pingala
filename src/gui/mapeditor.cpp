@@ -64,11 +64,7 @@ double distanceToLine(const QPointF &point, const QLineF &line)
 
 QLineF lineOf(const NetworkMap &map, const MapLink &link)
 {
-    const int from = nodeIndex(map, link.from);
-    const int to = nodeIndex(map, link.to);
-    if (from < 0 || to < 0)
-        return QLineF();
-    return QLineF(map.nodes.at(from).position, map.nodes.at(to).position);
+    return linkLine(map, link);
 }
 
 } // namespace
@@ -189,12 +185,13 @@ void MapEditor::changeNode(const MapNode &node, bool isRoot)
         return;
     NetworkMap after = m_map;
     after.nodes[index] = node;
+    placeParts(after);
     if (isRoot)
         after.root = node.id;
     // A map has one way back.
     if (node.kind != NodeKind::Uplink)
         m_lastKind = node.kind;
-    if (!(node == m_map.nodes.at(index)) || after.root != m_map.root)
+    if (!(after.nodes == m_map.nodes) || after.root != m_map.root)
         commit(after, m_selection);
 }
 
@@ -232,6 +229,7 @@ void MapEditor::enlargeItems(int steps)
     NetworkMap after = m_map;
     after.itemPercent = qBound(MIN_ITEM_PERCENT, m_map.itemPercent + steps * ITEM_PERCENT_STEP,
                                MAX_ITEM_PERCENT);
+    placeParts(after); // farther off at a larger size
     if (after.itemPercent != m_map.itemPercent)
         commit(after, m_selection);
 }

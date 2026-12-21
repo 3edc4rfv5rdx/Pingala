@@ -36,7 +36,8 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 // The drawing of a node with its name, its note and its time of answer below
 // it, and its address over the lower part of the drawing when that is asked
 // for. A node leading to a branch is a pill with its name and time inside,
-// the address under its note.
+// the address under its note. A part beside its node is a narrow drawing
+// alone.
 class NodeItem : public QGraphicsItem
 {
 public:
@@ -69,6 +70,8 @@ private:
     QString m_rtt;
     // Null for a node that is no pill.
     QRectF m_pill;
+    // Filled when the node is down; null for a pill.
+    QRectF m_square;
     QRectF m_nameRect;
     // Null for a node with no note.
     QRectF m_noteRect;

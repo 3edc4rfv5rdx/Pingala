@@ -162,6 +162,20 @@ QPainterPath nasIcon()
     return path;
 }
 
+// A narrow board with "iLO" on it: the way to manage a server of its own.
+QPainterPath iloIcon()
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-15, -29, 30, 58), CORNER, CORNER);
+    path.addEllipse(QPointF(-9, -8), 1.5, 1.5); // i
+    addLine(path, -9, -3, -9, 9);
+    path.moveTo(-4, -9); // L
+    path.lineTo(-4, 9);
+    path.lineTo(2, 9);
+    path.addEllipse(QPointF(8, 0), 4.5, 9); // O
+    return path;
+}
+
 // A cloud.
 QPainterPath internetIcon()
 {
@@ -252,6 +266,8 @@ QPainterPath nodeIcon(NodeKind kind)
         return backupIcon();
     case NodeKind::Nas:
         return nasIcon();
+    case NodeKind::Ilo:
+        return iloIcon();
     case NodeKind::Other:
         break;
     }

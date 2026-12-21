@@ -52,6 +52,39 @@ private slots:
         QVERIFY(!canLink(map, 1, NO_NODE));
     }
 
+    void keepsHalvesTogether()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[2].partOf = 1; // node 3 beside node 1
+        placeParts(map);
+        QCOMPARE(map.nodes.at(2).position, QPointF(PART_SHIFT, 0));
+        // Either half moves both.
+        moveParts(map, MapSelection{{3}, {}, {}}, QPointF(10, 0));
+        QCOMPARE(map.nodes.at(0).position, QPointF(10, 0));
+        QCOMPARE(map.nodes.at(2).position, QPointF(10 + PART_SHIFT, 0));
+        moveParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 5));
+        QCOMPARE(map.nodes.at(2).position, QPointF(10 + PART_SHIFT, 5));
+
+        // Copied together, the copies are halves of one body; alone, not.
+        NetworkMap copied = map;
+        const MapSelection both = copyParts(copied, MapSelection{{1, 3}, {}, {}}, QPointF(0, 100));
+        int copyOfWhole = NO_NODE;
+        int copyOfPart = NO_NODE;
+        for (int id : both.nodes) {
+            const MapNode &copy = copied.nodes.at(nodeIndex(copied, id));
+            (copy.partOf == NO_NODE ? copyOfWhole : copyOfPart) = id;
+        }
+        QVERIFY(copyOfWhole != NO_NODE && copyOfPart != NO_NODE);
+        QCOMPARE(copied.nodes.at(nodeIndex(copied, copyOfPart)).partOf, copyOfWhole);
+        copied = map;
+        const MapSelection alone = copyParts(copied, MapSelection{{3}, {}, {}}, QPointF(0, 100));
+        QCOMPARE(copied.nodes.at(nodeIndex(copied, *alone.nodes.constBegin())).partOf, NO_NODE);
+
+        // The whole gone, the part is a node of its own.
+        removeParts(map, MapSelection{{1}, {}, {}});
+        QCOMPARE(map.nodes.at(nodeIndex(map, 3)).partOf, NO_NODE);
+    }
+
     void removesParts()
     {
         NetworkMap map = sampleMap();

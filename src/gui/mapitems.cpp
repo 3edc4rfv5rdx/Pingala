@@ -25,6 +25,9 @@ const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
 // Of the square of a node that is down.
 const double SQUARE_CORNER = 6.0;
+// Half of the width of a part beside its node, which leaves a gap between
+// their squares.
+const double PART_HALF = PART_SHIFT - SQUARE_HALF - 2.0;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
@@ -79,7 +82,7 @@ QRectF textSize(const QString &text, const QFont &font)
 void drawText(QPainter *painter, const QRectF &rect, const QString &text, const QFont &font,
               const QColor &ink = color::TEXT)
 {
-    if (text.isEmpty())
+    if (text.isEmpty() || rect.isNull())
         return;
     painter->fillRect(rect, color::BACKGROUND);
     painter->setFont(font);
@@ -206,7 +209,8 @@ QRectF nodeDrawingRect(const MapNode &node)
 {
     if (node.branch != NO_BRANCH)
         return pillRect(node);
-    return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
+    const double half = node.partOf != NO_NODE ? PART_HALF : SQUARE_HALF;
+    return QRectF(-half, -SQUARE_HALF, 2 * half, 2 * SQUARE_HALF);
 }
 
 namespace {
@@ -254,9 +258,9 @@ QLineF visibleLink(const NetworkMap &map, const MapLink &link)
     const MapNode &start = map.nodes.at(from);
     const MapNode &end = map.nodes.at(to);
     const double scale = map.itemScale();
-    return shortened(start.position, end.position,
-                     linkGap(start, end.position - start.position) * scale,
-                     linkGap(end, start.position - end.position) * scale);
+    const QLineF line = linkLine(map, link);
+    return shortened(line.p1(), line.p2(), linkGap(start, line.p2() - line.p1()) * scale,
+                     linkGap(end, line.p1() - line.p2()) * scale);
 }
 
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
@@ -321,7 +325,10 @@ NodeItem::NodeItem(const MapNode &node)
     setPos(node.position);
 
     const QRectF drawing = nodeDrawingRect(node);
-    if (node.branch != NO_BRANCH) {
+    if (node.partOf != NO_NODE) {
+        // Half of the body of another node: its texts are in the tool tip.
+        m_square = drawing;
+    } else if (node.branch != NO_BRANCH) {
         // The name and the time of answer inside, the address under it.
         m_pill = drawing;
         m_nameRect = textSize(m_name, pillFont());
@@ -335,6 +342,7 @@ NodeItem::NodeItem(const MapNode &node)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
+        m_square = drawing;
         // Right under the square of a node that is down.
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, SQUARE_HALF + m_nameRect.height() / 2));
@@ -448,8 +456,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         if (style.filled) {
             painter->setPen(Qt::NoPen);
             painter->setBrush(fill);
-            const QRectF square(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
-            painter->drawRoundedRect(square, SQUARE_CORNER, SQUARE_CORNER);
+            painter->drawRoundedRect(m_square, SQUARE_CORNER, SQUARE_CORNER);
         }
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
@@ -463,7 +470,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, m_noteRect, m_note, mapFont(HOST_SIZE, false));
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
-    if (!m_pill.isNull())
+    if (!m_pill.isNull() || m_rttRect.isNull())
         return;
     // Its patch is as wide as the text of now: m_rttRect would cut a link
     // beside it.

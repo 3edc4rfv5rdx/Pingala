@@ -37,19 +37,25 @@ int addNode(NetworkMap &map, MapNode node);
 bool canLink(const NetworkMap &map, int from, int to);
 
 // Removes the selected parts and the links of the removed nodes. When the
-// root goes, the first node left takes its place.
+// root goes, the first node left takes its place; a part of a node removed
+// is left as a node of its own.
 void removeParts(NetworkMap &map, const MapSelection &parts);
 
 // The selection with all that stands inside its areas: nodes by their middles,
 // other areas when they are inside as a whole.
 MapSelection withContents(const NetworkMap &map, const MapSelection &selection);
 
+// The selection with the other half of each node that has one: the whole of
+// a part, the part of a whole.
+MapSelection withHalves(const NetworkMap &map, const MapSelection &selection);
+
 // Moves the selected nodes and areas together, not beyond the limits of the
-// coordinates.
+// coordinates; a node and its part go together.
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 
 // Adds copies of the selected nodes, the links between them and the selected
-// areas, shifted by 'delta'; returns the copies. A copy leads to no branch,
+// areas, shifted by 'delta'; returns the copies. A part copied without its
+// node is a node of its own. A copy leads to no branch,
 // and of an IPv4 address it keeps all but the last number: "10.0.0."; of a
 // name, nothing.
 // A copy whose original is linked towards the root to a node not copied is
