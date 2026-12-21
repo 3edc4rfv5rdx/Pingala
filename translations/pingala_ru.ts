@@ -573,4 +573,11 @@
         <translation>ведут дважды</translation>
     </message>
 </context>
+<context>
+    <name>pingala::MapView</name>
+    <message>
+        <source>Fit</source>
+        <translation>Вписать</translation>
+    </message>
+</context>
 </TS>

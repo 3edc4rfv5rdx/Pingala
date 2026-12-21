@@ -72,8 +72,10 @@ MapView::MapView(QWidget *parent)
     font.setPixelSize(TITLE_TEXT_PIXELS);
     font.setBold(true);
     m_title->setFont(font);
-    // What is under it can still be clicked.
-    m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
+    // A click on it fits the map.
+    m_title->setCursor(Qt::PointingHandCursor);
+    m_title->installEventFilter(this);
+    m_title->setToolTip(tr("Fit"));
 
     m_overlays->setRowStretch(1, 1);
     placeOverlays();
@@ -96,6 +98,18 @@ void MapView::setMap(const NetworkMap &map)
     hideInfo();
     m_scene->setMap(map);
     fitMap();
+}
+
+bool MapView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_title && event->type() == QEvent::MouseButtonRelease
+        && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        fitMap();
+        return true;
+    }
+    if (watched == m_title && event->type() == QEvent::LanguageChange)
+        m_title->setToolTip(tr("Fit"));
+    return QGraphicsView::eventFilter(watched, event);
 }
 
 void MapView::refreshInfo()

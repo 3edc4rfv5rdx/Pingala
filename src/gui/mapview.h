@@ -76,6 +76,8 @@ signals:
     void doorClicked(int id);
 
 protected:
+    // The title fits the map when it is clicked.
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;

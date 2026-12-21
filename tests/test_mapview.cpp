@@ -566,6 +566,18 @@ private slots:
         QCOMPARE(menu.count(), 0);
         QTest::mouseClick(view.viewport(), Qt::RightButton, Qt::NoModifier, from);
         QCOMPARE(menu.count(), 1);
+
+        // The name of the map fits it again.
+        view.setTitle(QStringLiteral("Title"));
+        QLabel *title = nullptr;
+        const QList<QLabel *> labels = view.findChildren<QLabel *>();
+        for (QLabel *label : labels) {
+            if (label->text() == QStringLiteral("Title"))
+                title = label;
+        }
+        QVERIFY(title);
+        QTest::mouseClick(title, Qt::LeftButton);
+        QVERIFY(view.isFitted());
     }
 
     void fitsMapToWindow()

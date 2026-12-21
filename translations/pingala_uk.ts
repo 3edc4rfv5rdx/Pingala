@@ -573,4 +573,11 @@
         <translation>ведуть двічі</translation>
     </message>
 </context>
+<context>
+    <name>pingala::MapView</name>
+    <message>
+        <source>Fit</source>
+        <translation>Вписати</translation>
+    </message>
+</context>
 </TS>
