@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A new branch takes the first number not taken, not one past the largest
 - F: The circle of the way back is smaller, its name and links close to it
 - N: Rename in the main menu renames the map shown, and the nodes leading to it that bore its name
 - F: A click on the speaker turns sound on and off; the right button chooses the output

@@ -37,8 +37,8 @@ QString renamedMapFileName(const QString &path, const QString &name);
 // of that map. False when none did.
 bool renameDoors(NetworkMap &map, int branch, bool isBranchOfIt, const QString &from,
                  const QString &to);
-// The number a new branch in the folder gets: one past the largest there,
-// in the names of the files or in the nodes leading to branches.
+// The number a new branch in the folder gets: the first one not taken, in the
+// names of the files or by the nodes leading to branches.
 int nextBranchNumber(const QString &folder);
 
 // One map of a set.

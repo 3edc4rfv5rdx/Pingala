@@ -101,19 +101,22 @@ bool renameDoors(NetworkMap &map, int branch, bool isBranchOfIt, const QString &
 
 int nextBranchNumber(const QString &folder)
 {
-    int largest = NO_BRANCH;
+    QSet<int> taken;
     const QStringList paths = mapFilesIn(folder);
     for (const QString &path : paths) {
-        largest = std::max(largest, parseMapFileName(path).branch);
+        taken.insert(parseMapFileName(path).branch);
         // A node may still lead to a branch whose file is gone.
         NetworkMap map;
         QString error;
         if (!MapFile::read(path, map, error))
             continue;
         for (const MapNode &node : std::as_const(map.nodes))
-            largest = std::max(largest, node.branch);
+            taken.insert(node.branch);
     }
-    return largest + 1;
+    int number = NO_BRANCH + 1;
+    while (taken.contains(number))
+        ++number;
+    return number;
 }
 
 bool MapSet::load(const QString &path, QString &error)
