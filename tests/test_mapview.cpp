@@ -109,6 +109,21 @@ class TestMapView : public QObject
     Q_OBJECT
 
 private slots:
+    void linksOpenTheFramesTheyCross()
+    {
+        const QRectF frame(0, 0, 100, 50);
+        // In at the left, out at the right.
+        QCOMPARE(frameCrossings(frame, QLineF(-10, 20, 110, 20)),
+                 (QList<QPointF>{QPointF(100, 20), QPointF(0, 20)}));
+        // From inside out through the top.
+        QCOMPARE(frameCrossings(frame, QLineF(50, 25, 50, -25)), QList<QPointF>{QPointF(50, 0)});
+        // All inside, and all outside.
+        QVERIFY(frameCrossings(frame, QLineF(10, 10, 90, 40)).isEmpty());
+        QVERIFY(frameCrossings(frame, QLineF(-10, -10, -10, 60)).isEmpty());
+        // Through a corner: one opening, not two.
+        QCOMPARE(frameCrossings(frame, QLineF(-10, -10, 10, 10)), QList<QPointF>{QPointF(0, 0)});
+    }
+
     void initTestCase()
     {
         // Settings written here never reach the user's own.

@@ -29,6 +29,8 @@ QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
 // Null when there is no text.
 QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
 QRectF areaTitleRect(const MapArea &area, double scale);
+// Where 'line' crosses the edges of 'frame'.
+QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line);
 // Put the text as near as it can stand to where its left top corner is wanted.
 void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner);
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
@@ -121,11 +123,12 @@ private:
 };
 
 // A titled frame around a group of nodes.
-// The frame of an area; its title is an item of its own, drawn over the links.
+// The frame of an area, open where the links in 'lines' cross it; its title is
+// an item of its own, drawn over the links.
 class AreaItem : public QGraphicsItem
 {
 public:
-    explicit AreaItem(const MapArea &area);
+    AreaItem(const MapArea &area, const QList<QLineF> &lines, double scale);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -134,6 +137,8 @@ public:
 private:
     QRectF m_frame;
     QRectF m_bounds;
+    // What is drawn: the bounds without a circle round each crossing.
+    QPainterPath m_clip;
 };
 
 // The title of an area, on a patch of the background: a link under it is cut.

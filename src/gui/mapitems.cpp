@@ -41,6 +41,8 @@ const double TEXT_GAP = 4.0;
 // the square of a node that is down.
 const double LINK_GAP = ICON_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
+// The radius of the opening in the frame of an area where a link crosses it.
+const double FRAME_GAP = 8.0;
 // The pill of a node leading to a branch: at least half as high as the
 // drawings, and half as wide as the square.
 const double PILL_HEIGHT = ICON_RADIUS;
@@ -560,16 +562,42 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, m_labelRect, m_label, m_labelFont);
 }
 
-AreaItem::AreaItem(const MapArea &area)
+QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line)
+{
+    const QList<QLineF> edges = {QLineF(frame.topLeft(), frame.topRight()),
+                                 QLineF(frame.topRight(), frame.bottomRight()),
+                                 QLineF(frame.bottomRight(), frame.bottomLeft()),
+                                 QLineF(frame.bottomLeft(), frame.topLeft())};
+    QList<QPointF> result;
+    for (const QLineF &edge : edges) {
+        QPointF point;
+        if (line.intersects(edge, &point) == QLineF::BoundedIntersection
+            && !result.contains(point))
+            result.append(point);
+    }
+    return result;
+}
+
+AreaItem::AreaItem(const MapArea &area, const QList<QLineF> &lines, double scale)
     : m_frame(area.rect)
     , m_bounds(m_frame.adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
 {
+    m_clip.addRect(m_bounds);
+    const double gap = FRAME_GAP * scale;
+    QPainterPath holes;
+    for (const QLineF &line : lines) {
+        for (const QPointF &point : frameCrossings(m_frame, line))
+            holes.addEllipse(point, gap, gap);
+    }
+    if (!holes.isEmpty())
+        m_clip = m_clip.subtracted(holes);
 }
 
 void AreaItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
 {
     Q_UNUSED(option);
     Q_UNUSED(widget);
+    painter->setClipPath(m_clip, Qt::IntersectClip);
     painter->setPen(linePen(color::AREA, LINE_PIXELS));
     painter->setBrush(Qt::NoBrush);
     painter->drawRoundedRect(m_frame, AREA_CORNER, AREA_CORNER);

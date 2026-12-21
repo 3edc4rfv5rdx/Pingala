@@ -41,8 +41,14 @@ void MapScene::setMap(const NetworkMap &map)
     m_doors.clear();
 
     const double scale = map.itemScale();
+    QList<QLineF> lines;
+    for (const MapLink &link : map.links) {
+        const QLineF line = visibleLink(map, link);
+        if (!line.isNull())
+            lines.append(line);
+    }
     for (const MapArea &area : map.areas) {
-        AreaItem *frame = new AreaItem(area);
+        AreaItem *frame = new AreaItem(area, lines, scale);
         frame->setZValue(AREA_LAYER);
         addItem(frame);
         AreaTitleItem *title = new AreaTitleItem(area, scale);
