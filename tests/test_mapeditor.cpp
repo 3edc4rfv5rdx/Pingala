@@ -100,7 +100,9 @@ private slots:
     {
         MapEditor editor;
         editor.open(sampleMap());
-        const QPointF beside(60, 0); // outside a node of the usual size
+        // Outside a node of the usual size, away from its link: the handle
+        // at the end of a link selected would take the press.
+        const QPointF beside(-60, 0);
         click(editor, beside);
         QVERIFY(editor.selection().nodes.isEmpty());
         editor.enlargeItems(4);
