@@ -21,6 +21,7 @@
 #include "statetext.h"
 #include "statusline.h"
 #include "theme.h"
+#include "updater.h"
 #include "version.h"
 
 #include <QAction>
@@ -43,6 +44,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPalette>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
@@ -132,6 +134,8 @@ MainWindow::MainWindow(QWidget *parent)
     , m_screenAwake(ScreenAwake::create())
     , m_notifier(new ScriptNotifier(ScriptNotifier::GATHER_MS, this))
     , m_pictureShift(new PictureShift(this))
+    , m_updater(new Updater(this))
+    , m_updateLabel(new QLabel)
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
     , m_soundButton(new SoundButton)
@@ -193,6 +197,13 @@ MainWindow::MainWindow(QWidget *parent)
         resize(DEFAULT_WINDOW_SIZE);
     HistoryFiles::prune(AppSettings::historyFolder(), QDate::currentDate());
     writeProgramEvent(HistoryEvent::Kind::Started);
+
+    QFont dialogFont = font();
+    dialogFont.setPixelSize(EDIT_TEXT_PIXELS);
+    m_updater->setDialogFont(dialogFont);
+    connect(m_updater, &Updater::availableChanged, this, &MainWindow::showAvailableUpdate);
+    connect(m_updater, &Updater::restartAsked, this, &MainWindow::restartWith);
+    m_updater->startChecking();
 }
 
 MainWindow::~MainWindow()
@@ -372,6 +383,43 @@ void MainWindow::showAbout()
                      tr("License"));
     QMessageBox box(QMessageBox::NoIcon, aboutTitle(), text, QMessageBox::Ok, this);
     box.setTextFormat(Qt::RichText);
+    const QPushButton *check = box.addButton(Updater::checkNowTitle(), QMessageBox::ActionRole);
+    setTextPixels(&box, EDIT_TEXT_PIXELS);
+    box.exec();
+    if (box.clickedButton() == check)
+        m_updater->checkNow(this);
+}
+
+void MainWindow::showAvailableUpdate()
+{
+    const QString version = m_updater->available();
+    m_updateLabel->setText(version.isEmpty() ? QString()
+                                             : tr("Version %1 is available").arg(version));
+    m_updateLabel->setVisible(!version.isEmpty());
+}
+
+void MainWindow::restartWith(const QString &program)
+{
+    // Closing the window would end the program before it is known whether
+    // the new build starts.
+    const bool quitOnLast = QGuiApplication::quitOnLastWindowClosed();
+    QGuiApplication::setQuitOnLastWindowClosed(false);
+    const bool fullScreen = isFullScreen();
+    if (!close()) {
+        QGuiApplication::setQuitOnLastWindowClosed(quitOnLast);
+        return;
+    }
+    const QStringList arguments =
+        fullScreen ? QStringList{QStringLiteral("--fullscreen")} : QStringList();
+    if (QProcess::startDetached(program, arguments)) {
+        QCoreApplication::quit();
+        return;
+    }
+    QGuiApplication::setQuitOnLastWindowClosed(quitOnLast);
+    show();
+    writeProgramEvent(HistoryEvent::Kind::Started); // its stop was written
+    QMessageBox box(QMessageBox::Warning, Updater::checkNowTitle(),
+                    Updater::cannotStartText(program), QMessageBox::Ok, this);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
     box.exec();
 }
@@ -640,6 +688,11 @@ void MainWindow::createOverlays()
     layout->addWidget(m_lockButton);
     m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
     m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
+    // Asks nothing: the update itself is in About.
+    setTextPixels(m_updateLabel, MESSAGE_TEXT_PIXELS);
+    m_updateLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_updateLabel->hide();
+    m_view->addOverlay(m_updateLabel, Qt::AlignBottom | Qt::AlignLeft);
     connect(m_lockButton, &QPushButton::clicked, this, [this] { lockMap(true); });
 
     m_summary->setFrameShape(QFrame::StyledPanel);

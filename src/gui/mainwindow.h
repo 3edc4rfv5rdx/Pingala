@@ -32,6 +32,7 @@ class ScriptNotifier;
 class Screensaver;
 class SoundButton;
 class StatusLine;
+class Updater;
 
 class MainWindow : public QMainWindow
 {
@@ -145,6 +146,9 @@ private:
     void showHistory();
     static QString aboutTitle();
     void showAbout();
+    // Closes, and starts the new build at 'program' in place of this one.
+    void restartWith(const QString &program);
+    void showAvailableUpdate();
     // Keeps them, and gives alarms by them.
     void applyAlarmConfig(const AlarmConfig &config);
     // The outputs to choose from.
@@ -194,6 +198,9 @@ private:
     std::unique_ptr<ScreenAwake> m_screenAwake;
     ScriptNotifier *m_notifier;
     PictureShift *m_pictureShift;
+    Updater *m_updater;
+    // In the corner of the map while a newer build is there.
+    QLabel *m_updateLabel;
     // The file of the map shown, absolute.
     QString m_path;
     // That file could be read: its map is in the editor.

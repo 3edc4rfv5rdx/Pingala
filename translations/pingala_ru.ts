@@ -289,6 +289,10 @@
         <source>Build date</source>
         <translation>Дата сборки</translation>
     </message>
+    <message>
+        <source>Version %1 is available</source>
+        <translation>Доступна версия %1</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -813,6 +817,81 @@
     <message>
         <source>Program stopped</source>
         <translation>Программа остановлена</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::Updater</name>
+    <message>
+        <source>Check for updates</source>
+        <translation>Проверить обновления</translation>
+    </message>
+    <message>
+        <source>Update server unreachable</source>
+        <translation>Сервер обновлений недоступен</translation>
+    </message>
+    <message>
+        <source>No update information in the newest release</source>
+        <translation>В последнем выпуске нет сведений об обновлении</translation>
+    </message>
+    <message>
+        <source>You are on the latest version</source>
+        <translation>Установлена последняя версия</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Есть обновление</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Версия</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Установлена</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Cannot write next to %1</source>
+        <translation>Нельзя записать рядом с %1</translation>
+    </message>
+    <message>
+        <source>Cannot start %1</source>
+        <translation>Не удаётся запустить %1</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Загрузка</translation>
+    </message>
+    <message>
+        <source>Download failed</source>
+        <translation>Ошибка загрузки</translation>
+    </message>
+    <message>
+        <source>Download was corrupted</source>
+        <translation>Файл загружен с ошибкой</translation>
+    </message>
+    <message>
+        <source>Version %1 is installed</source>
+        <translation>Версия %1 установлена</translation>
+    </message>
+    <message>
+        <source>Restart now</source>
+        <translation>Перезапустить сейчас</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Перезапустить</translation>
     </message>
 </context>
 </TS>

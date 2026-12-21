@@ -29,9 +29,11 @@ add_library(pingala_gui STATIC
     statusline.h statusline.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
+    updater.h updater.cpp
 )
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia)
+target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia
+                      PRIVATE Qt6::Network)
 if(NOT WIN32)
     target_link_libraries(pingala_gui PRIVATE Qt6::DBus X11::X11)
 endif()

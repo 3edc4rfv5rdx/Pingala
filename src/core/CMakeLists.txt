@@ -9,6 +9,7 @@ add_library(pingala_core STATIC
     nodestate.h nodestate.cpp
     screenschedule.h screenschedule.cpp
     statetracker.h statetracker.cpp
+    updatecheck.h updatecheck.cpp
     version.h version.cpp
 )
 target_include_directories(pingala_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

@@ -289,6 +289,10 @@
         <source>Build date</source>
         <translation>Дата збірки</translation>
     </message>
+    <message>
+        <source>Version %1 is available</source>
+        <translation>Доступна версія %1</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -813,6 +817,81 @@
     <message>
         <source>Program stopped</source>
         <translation>Програму зупинено</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::Updater</name>
+    <message>
+        <source>Check for updates</source>
+        <translation>Перевірити оновлення</translation>
+    </message>
+    <message>
+        <source>Update server unreachable</source>
+        <translation>Сервер оновлень недоступний</translation>
+    </message>
+    <message>
+        <source>No update information in the newest release</source>
+        <translation>В останньому випуску немає відомостей про оновлення</translation>
+    </message>
+    <message>
+        <source>You are on the latest version</source>
+        <translation>Встановлено останню версію</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Є оновлення</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Версія</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Встановлена</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Пізніше</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Оновити</translation>
+    </message>
+    <message>
+        <source>Cannot write next to %1</source>
+        <translation>Неможливо записати поруч із %1</translation>
+    </message>
+    <message>
+        <source>Cannot start %1</source>
+        <translation>Не вдається запустити %1</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Завантаження</translation>
+    </message>
+    <message>
+        <source>Download failed</source>
+        <translation>Помилка завантаження</translation>
+    </message>
+    <message>
+        <source>Download was corrupted</source>
+        <translation>Файл завантажено з помилкою</translation>
+    </message>
+    <message>
+        <source>Version %1 is installed</source>
+        <translation>Версію %1 встановлено</translation>
+    </message>
+    <message>
+        <source>Restart now</source>
+        <translation>Перезапустити зараз</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Перезапустити</translation>
     </message>
 </context>
 </TS>
