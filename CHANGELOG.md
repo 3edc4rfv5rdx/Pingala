@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: About in the main menu tells the version and the license
 - E: The test of the history window tells its two tables apart by their columns
 - N: History in the main menu lists the nodes that went down with their downtime, and the events of a period
 - N: Every change of the state of a node, and the start and stop of the program, go to the history

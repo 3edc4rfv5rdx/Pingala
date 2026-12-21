@@ -273,6 +273,18 @@
         <source>&amp;History</source>
         <translation>Ис&amp;тория</translation>
     </message>
+    <message>
+        <source>About %1</source>
+        <translation>О программе %1</translation>
+    </message>
+    <message>
+        <source>A network map that stays on the screen and pings its nodes</source>
+        <translation>Карта сети, которая всегда на экране и пингует свои узлы</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Лицензия</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

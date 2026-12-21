@@ -21,6 +21,7 @@
 #include "statetext.h"
 #include "statusline.h"
 #include "theme.h"
+#include "version.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -354,6 +355,24 @@ void MainWindow::editSettings()
     }
 }
 
+QString MainWindow::aboutTitle()
+{
+    return tr("About %1").arg(QCoreApplication::applicationName());
+}
+
+void MainWindow::showAbout()
+{
+    const QString text =
+        QStringLiteral("<h3>%1 %2</h3><p>%3.</p><p>%4: GPL-3.0-or-later</p>")
+            .arg(QCoreApplication::applicationName(), QLatin1String(appVersion()),
+                 tr("A network map that stays on the screen and pings its nodes"),
+                 tr("License"));
+    QMessageBox box(QMessageBox::NoIcon, aboutTitle(), text, QMessageBox::Ok, this);
+    box.setTextFormat(Qt::RichText);
+    setTextPixels(&box, EDIT_TEXT_PIXELS);
+    box.exec();
+}
+
 void MainWindow::showHistory()
 {
     HistoryDialog dialog(AppSettings::historyFolder(), this);
@@ -566,6 +585,7 @@ void MainWindow::createMenus()
     m_historyAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHistory);
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
+    m_aboutAction = m_mainMenu->addAction(QString(), this, &MainWindow::showAbout);
     m_quitAction = m_mainMenu->addAction(QString(), this, &QWidget::close);
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
@@ -867,6 +887,7 @@ void MainWindow::retranslate()
     m_quitAction->setText(tr("&Quit"));
     m_settingsAction->setText(tr("&Settings"));
     m_historyAction->setText(tr("&History"));
+    m_aboutAction->setText(aboutTitle());
 
     m_undoAction->setText(tr("Undo"));
     m_redoAction->setText(tr("Redo"));

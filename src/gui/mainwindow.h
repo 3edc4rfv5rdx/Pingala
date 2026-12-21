@@ -143,6 +143,8 @@ private:
     bool editProperties();
     void editSettings();
     void showHistory();
+    static QString aboutTitle();
+    void showAbout();
     // Keeps them, and gives alarms by them.
     void applyAlarmConfig(const AlarmConfig &config);
     // The outputs to choose from.
@@ -245,6 +247,7 @@ private:
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
     QAction *m_historyAction = nullptr;
+    QAction *m_aboutAction = nullptr;
     QAction *m_acknowledgeAction = nullptr;
 };
 
