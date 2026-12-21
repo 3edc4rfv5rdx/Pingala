@@ -109,6 +109,35 @@ class TestMapView : public QObject
     Q_OBJECT
 
 private slots:
+    void linksGoingByAreasAreTold()
+    {
+        NetworkMap map;
+        MapNode a;
+        a.id = 1;
+        a.position = QPointF(-500, 0);
+        MapNode b = a;
+        b.id = 2;
+        b.position = QPointF(500, 0);
+        MapNode c = a;
+        c.id = 3;
+        c.position = QPointF(0, 10);
+        map.nodes = {a, b, c};
+        MapArea middle;
+        middle.rect = QRectF(-100, -100, 200, 200);
+        MapArea aside;
+        aside.rect = QRectF(-100, 300, 200, 200);
+        map.areas = {middle, aside};
+        const MapLink across{1, 2};
+        const MapLink into{1, 3};
+        // Through the middle with no end in it; the area aside is not touched.
+        QCOMPARE(passedAreas(map, across, QLineF(a.position, b.position)),
+                 QList<QRectF>{middle.rect});
+        // Into the middle: it is a link of that area.
+        QVERIFY(passedAreas(map, into, QLineF(a.position, c.position)).isEmpty());
+        // A link too short to be seen.
+        QVERIFY(passedAreas(map, across, QLineF()).isEmpty());
+    }
+
     void linksOpenTheFramesTheyCross()
     {
         const QRectF frame(0, 0, 100, 50);

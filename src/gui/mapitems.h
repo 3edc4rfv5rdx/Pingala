@@ -31,6 +31,9 @@ QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
 QRectF areaTitleRect(const MapArea &area, double scale);
 // Where 'line' crosses the edges of 'frame'.
 QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line);
+// The areas 'visible', the seen part of 'link', goes through with neither of
+// its nodes inside.
+QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link, const QLineF &visible);
 // Put the text as near as it can stand to where its left top corner is wanted.
 void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner);
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
@@ -102,8 +105,10 @@ private:
 class LinkItem : public QGraphicsItem
 {
 public:
-    // 'visible' as visibleLink() gives it.
-    LinkItem(const QLineF &visible, const MapLink &link, double scale);
+    // 'visible' as visibleLink() gives it; inside the areas of 'passed' it is
+    // dashed, as it only goes by.
+    LinkItem(const QLineF &visible, const MapLink &link, double scale,
+             const QList<QRectF> &passed = {});
 
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.
@@ -119,10 +124,11 @@ private:
     QFont m_labelFont;
     QRectF m_labelRect;
     QRectF m_bounds;
+    // Empty when it passes no area.
+    QPainterPath m_passed;
     NodeState m_state = NodeState::Unknown;
 };
 
-// A titled frame around a group of nodes.
 // The frame of an area, open where the links in 'lines' cross it; its title is
 // an item of its own, drawn over the links.
 class AreaItem : public QGraphicsItem

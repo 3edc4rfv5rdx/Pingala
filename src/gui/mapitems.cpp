@@ -529,11 +529,14 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 
-LinkItem::LinkItem(const QLineF &visible, const MapLink &link, double scale)
+LinkItem::LinkItem(const QLineF &visible, const MapLink &link, double scale,
+                   const QList<QRectF> &passed)
     : m_line(visible)
     , m_label(link.label)
     , m_labelFont(labelFont(scale))
 {
+    for (const QRectF &rect : passed)
+        m_passed.addRect(rect);
     if (!m_line.isNull()) {
         m_labelRect = linkLabelRect(link, m_line, scale);
         m_bounds = (QRectF(m_line.p1(), m_line.p2()).normalized()
@@ -557,8 +560,25 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_line.isNull())
         return;
     const StateStyle style = stateStyle(m_state);
-    painter->setPen(linePen(style.color, style.linePixels));
-    painter->drawLine(m_line);
+    QPen pen = linePen(style.color, style.linePixels);
+    if (m_passed.isEmpty()) {
+        painter->setPen(pen);
+        painter->drawLine(m_line);
+    } else {
+        QPainterPath outside;
+        outside.addRect(m_bounds);
+        painter->save();
+        painter->setClipPath(outside.subtracted(m_passed), Qt::IntersectClip);
+        painter->setPen(pen);
+        painter->drawLine(m_line);
+        painter->restore();
+        painter->save();
+        painter->setClipPath(m_passed, Qt::IntersectClip);
+        pen.setStyle(Qt::DashLine);
+        painter->setPen(pen);
+        painter->drawLine(m_line);
+        painter->restore();
+    }
     drawText(painter, m_labelRect, m_label, m_labelFont);
 }
 
@@ -574,6 +594,29 @@ QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line)
         if (line.intersects(edge, &point) == QLineF::BoundedIntersection
             && !result.contains(point))
             result.append(point);
+    }
+    return result;
+}
+
+QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link, const QLineF &visible)
+{
+    QList<QRectF> result;
+    if (visible.isNull())
+        return result;
+    const MapNode *from = nullptr;
+    const MapNode *to = nullptr;
+    for (const MapNode &node : map.nodes) {
+        if (node.id == link.from)
+            from = &node;
+        else if (node.id == link.to)
+            to = &node;
+    }
+    if (from == nullptr || to == nullptr)
+        return result;
+    for (const MapArea &area : map.areas) {
+        if (!area.rect.contains(from->position) && !area.rect.contains(to->position)
+            && !frameCrossings(area.rect, visible).isEmpty())
+            result.append(area.rect);
     }
     return result;
 }
