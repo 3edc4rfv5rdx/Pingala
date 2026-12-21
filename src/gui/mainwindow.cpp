@@ -747,9 +747,10 @@ void MainWindow::listMaps()
     if (!paths.contains(m_path) && QFileInfo(m_path).isFile())
         paths.append(m_path);
     for (const QString &path : paths) {
+        // The whole name of the file: a branch and a map may share theirs.
         // "&" alone would mark a shortcut letter.
         QAction *action = m_mapListMenu->addAction(
-            mapName(path).replace(QLatin1Char('&'), QLatin1String("&&")));
+            QFileInfo(path).completeBaseName().replace(QLatin1Char('&'), QLatin1String("&&")));
         action->setCheckable(true);
         action->setChecked(path == m_path);
         connect(action, &QAction::triggered, this, [this, path] { chooseMap(path); });
