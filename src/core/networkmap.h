@@ -81,7 +81,7 @@ struct MapNode
     // way back is linked to.
     int branch = NO_BRANCH;
     // The node whose body this one is a half of, as an iLO of its server: it
-    // stands beside it, at partPlace(), and has no texts under it; NO_NODE for
+    // stands under it, at partPlace(), and has no texts; NO_NODE for
     // a node of its own. A node has one such part at most, and a part has
     // none.
     int partOf = NO_NODE;
@@ -171,15 +171,18 @@ QString hostKey(const QString &host);
 // the map.
 QList<QList<int>> sameHostNodes(const NetworkMap &map);
 
-// How far right of the middle of a node the middle of its part stands, at the
-// usual size.
-constexpr double PART_SHIFT = 56.0;
+// How far below the middle of a node the middle of its part stands, at the
+// usual size: the texts of the node go under the part.
+constexpr double PART_SHIFT = 52.0;
+// Between the two lines of "====", at the usual size.
+constexpr double PAIR_GAP = 8.0;
 // Where a part of 'whole' stands.
 QPointF partPlace(const NetworkMap &map, const MapNode &whole);
 // Puts every part where it stands, within the limits of the coordinates.
 void placeParts(NetworkMap &map);
-// Between the middles of the two nodes of the link. That of a part runs
-// alongside the link of its whole to the same node: "====".
+// Between the middles of the two nodes of the link. That of a part to the
+// node its whole is linked to as well runs PAIR_GAP beside the link of the
+// whole, to the whole: "====" to the one body.
 QLineF linkLine(const NetworkMap &map, const MapLink &link);
 
 // The map to watch while only the round-the-clock nodes are asked: the rest

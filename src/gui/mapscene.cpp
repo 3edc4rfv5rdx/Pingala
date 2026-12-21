@@ -3,6 +3,8 @@
 #include "mapitems.h"
 #include "theme.h"
 
+#include <QSet>
+
 #include <utility>
 
 namespace pingala {
@@ -44,8 +46,11 @@ void MapScene::setMap(const NetworkMap &map)
         item->setZValue(AREA_LAYER);
         addItem(item);
     }
+    QSet<int> wholes;
+    for (const MapNode &node : map.nodes)
+        wholes.insert(node.partOf);
     for (const MapNode &node : map.nodes) {
-        NodeItem *item = new NodeItem(node);
+        NodeItem *item = new NodeItem(node, wholes.contains(node.id));
         item->setZValue(NODE_LAYER);
         item->setScale(scale);
         item->setAddressShown(m_allAddressesShown);
@@ -105,9 +110,13 @@ void MapScene::setAllAddressesShown(bool shown)
 
 int MapScene::nodeAt(const QPointF &position) const
 {
-    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
-        if (it.value()->sceneBoundingRect().contains(position))
-            return it.key();
+    // A part first: the texts of its whole go round it.
+    for (const bool parts : {true, false}) {
+        for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+            if (it.value()->isPart() == parts
+                && it.value()->sceneBoundingRect().contains(position))
+                return it.key();
+        }
     }
     return NO_NODE;
 }

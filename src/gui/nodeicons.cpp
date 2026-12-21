@@ -162,17 +162,17 @@ QPainterPath nasIcon()
     return path;
 }
 
-// A narrow board with "iLO" on it: the way to manage a server of its own.
+// A low board with "iLO" on it: the way to manage a server of its own.
 QPainterPath iloIcon()
 {
     QPainterPath path;
-    path.addRoundedRect(QRectF(-15, -29, 30, 58), CORNER, CORNER);
-    path.addEllipse(QPointF(-9, -8), 1.5, 1.5); // i
-    addLine(path, -9, -3, -9, 9);
-    path.moveTo(-4, -9); // L
-    path.lineTo(-4, 9);
-    path.lineTo(2, 9);
-    path.addEllipse(QPointF(8, 0), 4.5, 9); // O
+    path.addRoundedRect(QRectF(-26, -12, 52, 24), CORNER, CORNER);
+    path.addEllipse(QPointF(-11, -5), 1.5, 1.5); // i
+    addLine(path, -11, -1, -11, 7);
+    path.moveTo(-5, -7); // L
+    path.lineTo(-5, 7);
+    path.lineTo(2, 7);
+    path.addEllipse(QPointF(11, 0), 5, 7); // O
     return path;
 }
 

@@ -36,12 +36,15 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 // The drawing of a node with its name, its note and its time of answer below
 // it, and its address over the lower part of the drawing when that is asked
 // for. A node leading to a branch is a pill with its name and time inside,
-// the address under its note. A part beside its node is a narrow drawing
-// alone.
+// the address under its note. A part under its node is a low drawing alone.
 class NodeItem : public QGraphicsItem
 {
 public:
-    explicit NodeItem(const MapNode &node);
+    // 'hasPart': another node stands under this one as the lower half of its
+    // body, and the texts go under it.
+    explicit NodeItem(const MapNode &node, bool hasPart = false);
+
+    bool isPart() const { return m_isPart; }
 
     // Its own state, told in the tool tip.
     NodeState state() const { return m_state; }
@@ -88,6 +91,7 @@ private:
     bool m_maintenance;
     bool m_roundTheClock;
     bool m_dim = false;
+    bool m_isPart = false;
 };
 
 // A link between two nodes; it stops short of their drawings.

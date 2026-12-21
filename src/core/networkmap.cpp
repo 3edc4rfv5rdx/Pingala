@@ -175,7 +175,7 @@ bool areLinked(const NetworkMap &map, int a, int b)
 
 QPointF partPlace(const NetworkMap &map, const MapNode &whole)
 {
-    return whole.position + QPointF(PART_SHIFT * map.itemScale(), 0);
+    return whole.position + QPointF(0, PART_SHIFT * map.itemScale());
 }
 
 void placeParts(NetworkMap &map)
@@ -185,7 +185,7 @@ void placeParts(NetworkMap &map)
         if (!whole)
             continue;
         const QPointF place = partPlace(map, *whole);
-        node.position = QPointF(std::min(place.x(), double(MAX_COORDINATE)), place.y());
+        node.position = QPointF(place.x(), std::min(place.y(), double(MAX_COORDINATE)));
     }
 }
 
@@ -195,16 +195,28 @@ QLineF linkLine(const NetworkMap &map, const MapLink &link)
     const MapNode *to = nodeById(map, link.to);
     if (!from || !to)
         return QLineF();
-    // How far the other end moves for the link of 'part' to run beside that
-    // of its whole.
-    const auto besideWhole = [&map](const MapNode &part, int other) {
+    // The link of a part to where its whole is linked: beside that of the
+    // whole, on the side of the part.
+    const auto beside = [&map](const MapNode &part, const MapNode &other) {
         const MapNode *whole = nodeById(map, part.partOf);
-        if (!whole || !areLinked(map, whole->id, other))
-            return QPointF();
-        return part.position - whole->position;
+        if (!whole || !areLinked(map, whole->id, other.id))
+            return QLineF();
+        const QLineF line(other.position, whole->position);
+        const double length = line.length();
+        if (length <= 0)
+            return QLineF();
+        QPointF across(-line.dy() / length, line.dx() / length);
+        if (QPointF::dotProduct(across, part.position - whole->position) < 0)
+            across = -across;
+        return line.translated(across * (PAIR_GAP * map.itemScale()));
     };
-    return QLineF(from->position + besideWhole(*to, from->id),
-                  to->position + besideWhole(*from, to->id));
+    QLineF line = beside(*to, *from);
+    if (!line.isNull())
+        return line;
+    line = beside(*from, *to);
+    if (!line.isNull())
+        return QLineF(line.p2(), line.p1());
+    return QLineF(from->position, to->position);
 }
 
 QList<QList<int>> sameHostNodes(const NetworkMap &map)

@@ -25,7 +25,7 @@ const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
 // Of the square of a node that is down.
 const double SQUARE_CORNER = 6.0;
-// Half of the width of a part beside its node, which leaves a gap between
+// Half of the height of a part under its node, which leaves a gap between
 // their squares.
 const double PART_HALF = PART_SHIFT - SQUARE_HALF - 2.0;
 // Room is left for a time of answer this long.
@@ -209,8 +209,9 @@ QRectF nodeDrawingRect(const MapNode &node)
 {
     if (node.branch != NO_BRANCH)
         return pillRect(node);
-    const double half = node.partOf != NO_NODE ? PART_HALF : SQUARE_HALF;
-    return QRectF(-half, -SQUARE_HALF, 2 * half, 2 * SQUARE_HALF);
+    if (node.partOf != NO_NODE)
+        return QRectF(-SQUARE_HALF, -PART_HALF, 2 * SQUARE_HALF, 2 * PART_HALF);
+    return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
 }
 
 namespace {
@@ -312,7 +313,7 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner)
         area.titleX = qBound(PLACE_RANGE.least, area.titleX, PLACE_RANGE.most);
 }
 
-NodeItem::NodeItem(const MapNode &node)
+NodeItem::NodeItem(const MapNode &node, bool hasPart)
     : m_icon(nodeIcon(node.kind))
     , m_name(node.name)
     , m_host(node.host)
@@ -328,6 +329,7 @@ NodeItem::NodeItem(const MapNode &node)
     if (node.partOf != NO_NODE) {
         // Half of the body of another node: its texts are in the tool tip.
         m_square = drawing;
+        m_isPart = true;
     } else if (node.branch != NO_BRANCH) {
         // The name and the time of answer inside, the address under it.
         m_pill = drawing;
@@ -343,9 +345,10 @@ NodeItem::NodeItem(const MapNode &node)
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
         m_square = drawing;
-        // Right under the square of a node that is down.
+        // Right under the square of a node that is down, or under its part.
+        const double bottom = hasPart ? PART_SHIFT + PART_HALF : SQUARE_HALF;
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
-        m_nameRect.moveCenter(QPointF(0, SQUARE_HALF + m_nameRect.height() / 2));
+        m_nameRect.moveCenter(QPointF(0, bottom + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
         // Over the lower part of the drawing, so that nothing under it moves
         // when it is shown.

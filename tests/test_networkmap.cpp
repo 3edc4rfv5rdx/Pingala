@@ -5,6 +5,8 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <cmath>
+
 using namespace pingala;
 
 namespace {
@@ -156,16 +158,21 @@ private slots:
                  qPrintable(error));
         QCOMPARE(map.nodes.at(1).partOf, 1);
         QVERIFY(map.nodes.at(2).kind == NodeKind::Switch);
-        const QPointF shift(2 * PART_SHIFT, 0); // at the size of the map
-        QCOMPARE(map.nodes.at(1).position, QPointF(10, 20) + shift);
-        // "====": alongside the link of the whole.
-        QCOMPARE(linkLine(map, map.links.at(0)), QLineF(10, 20, -100, 50));
-        QCOMPARE(linkLine(map, map.links.at(1)),
-                 QLineF(QPointF(-100, 50) + shift, QPointF(10, 20) + shift));
-        // Without a link of the whole there, a plain line.
+        // At the size of the map.
+        const QPointF part = QPointF(10, 20) + QPointF(0, 2 * PART_SHIFT);
+        QCOMPARE(map.nodes.at(1).position, part);
+        // "====": beside the link of the whole, to the whole, on the side of
+        // the part.
+        const QLineF whole(10, 20, -100, 50);
+        QCOMPARE(linkLine(map, map.links.at(0)), whole);
+        const QLineF pair = linkLine(map, map.links.at(1)); // from the switch
+        QCOMPARE(pair.p2() - pair.p1(), whole.p1() - whole.p2()); // parallel
+        const QPointF apart = pair.p2() - whole.p1();
+        QVERIFY(std::abs(std::hypot(apart.x(), apart.y()) - 2 * PAIR_GAP) < 1e-9);
+        QVERIFY(apart.y() > 0); // towards the part
+        // Without a link of the whole there, a plain line to the part.
         map.links.removeFirst();
-        QCOMPARE(linkLine(map, map.links.at(0)),
-                 QLineF(QPointF(-100, 50), QPointF(10, 20) + shift));
+        QCOMPARE(linkLine(map, map.links.at(0)), QLineF(QPointF(-100, 50), part));
     }
 
     void findsParents()

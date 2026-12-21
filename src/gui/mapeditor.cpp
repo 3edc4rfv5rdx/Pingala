@@ -245,10 +245,14 @@ void MapEditor::setMain(bool main)
 
 int MapEditor::nodeAt(const QPointF &position) const
 {
-    // The last one is drawn on top.
-    for (int i = int(m_map.nodes.size()) - 1; i >= 0; --i) {
-        if (nodeRect(m_map.nodes.at(i), m_map.itemScale()).contains(position))
-            return m_map.nodes.at(i).id;
+    // The last one is drawn on top; a part goes first, under its whole.
+    for (const bool parts : {true, false}) {
+        for (int i = int(m_map.nodes.size()) - 1; i >= 0; --i) {
+            const MapNode &node = m_map.nodes.at(i);
+            if ((node.partOf != NO_NODE) == parts
+                && nodeRect(node, m_map.itemScale()).contains(position))
+                return node.id;
+        }
     }
     return NO_NODE;
 }
