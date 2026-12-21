@@ -56,6 +56,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Backup server"), int(NodeKind::Backup));
     m_kind->addItem(tr("NAS"), int(NodeKind::Nas));
     m_kind->addItem(tr("iLO"), int(NodeKind::Ilo));
+    m_kind->addItem(tr("Interface"), int(NodeKind::Interface));
     m_kind->addItem(tr("TV"), int(NodeKind::Tv));
     m_kind->addItem(tr("Internet"), int(NodeKind::Internet));
     m_kind->addItem(tr("Computer"), int(NodeKind::Computer));
@@ -64,7 +65,8 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
     addRow(tr("Type"), m_kind);
 
-    // A node with no part and that is none, no pill and no way back.
+    // A node with no part and that is none, no pill and no way back; only an
+    // iLO or an interface is a part.
     const NetworkMap &map = m_editor->map();
     bool isWhole = false;
     for (const MapNode &other : map.nodes)
@@ -81,8 +83,9 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     }
     m_partOf->setCurrentIndex(std::max(0, m_partOf->findData(node.partOf)));
     const auto enablePartOf = [this, isWhole] {
+        const int kind = m_kind->currentData().toInt();
         m_partOf->setEnabled(!isWhole
-                             && m_kind->currentData().toInt() == int(NodeKind::Ilo));
+                             && (kind == int(NodeKind::Ilo) || kind == int(NodeKind::Interface)));
     };
     enablePartOf();
     connect(m_kind, &QComboBox::currentIndexChanged, this, enablePartOf);

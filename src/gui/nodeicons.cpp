@@ -165,9 +165,7 @@ QPainterPath nasIcon()
 // A low board with "iLO" on it: the way to manage a server of its own.
 QPainterPath iloIcon()
 {
-    QPainterPath path;
-    // As wide as a server, so that the two make one body.
-    path.addRoundedRect(QRectF(-17, -ILO_HALF_HEIGHT, 34, 2 * ILO_HALF_HEIGHT), CORNER, CORNER);
+    QPainterPath path = boardIcon(BOARD_HALF_WIDTH);
     path.addEllipse(QPointF(-10, -5), 1.5, 1.5); // i
     addLine(path, -10, -1, -10, 7);
     path.moveTo(-5, -7); // L
@@ -238,6 +236,15 @@ QPainterPath uplinkIcon()
 
 } // namespace
 
+QPainterPath boardIcon(double halfWidth)
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-halfWidth, -PART_HALF_HEIGHT, 2 * halfWidth,
+                               2 * PART_HALF_HEIGHT),
+                        CORNER, CORNER);
+    return path;
+}
+
 QPainterPath nodeIcon(NodeKind kind)
 {
     switch (kind) {
@@ -269,6 +276,8 @@ QPainterPath nodeIcon(NodeKind kind)
         return nasIcon();
     case NodeKind::Ilo:
         return iloIcon();
+    case NodeKind::Interface:
+        return boardIcon(BOARD_HALF_WIDTH); // its name is written on it
     case NodeKind::Other:
         break;
     }

@@ -68,6 +68,8 @@ private:
 
     QPainterPath m_icon;
     QString m_name;
+    // Written on the board of an interface.
+    QString m_boardText;
     QString m_host;
     QString m_note;
     QString m_rtt;

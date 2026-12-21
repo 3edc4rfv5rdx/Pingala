@@ -48,7 +48,7 @@ private:
     QLineEdit *m_name = nullptr;
     QLineEdit *m_host = nullptr;
     QComboBox *m_kind = nullptr;
-    // The node this one is a half of; only an iLO is one.
+    // The node this one is a half of; only an iLO or an interface is one.
     QComboBox *m_partOf = nullptr;
     QLineEdit *m_note = nullptr;
     QCheckBox *m_root = nullptr;

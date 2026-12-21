@@ -425,6 +425,10 @@
         <translation>iLO</translation>
     </message>
     <message>
+        <source>Interface</source>
+        <translation>Інтерфейс</translation>
+    </message>
+    <message>
         <source>Part of</source>
         <translation>Частина вузла</translation>
     </message>

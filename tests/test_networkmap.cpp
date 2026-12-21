@@ -159,7 +159,8 @@ private slots:
         QCOMPARE(map.nodes.at(1).partOf, 1);
         QVERIFY(map.nodes.at(2).kind == NodeKind::Switch);
         // At the size of the map.
-        const QPointF part = QPointF(10, 20) + QPointF(0, 2 * PART_SHIFT);
+        const QPointF part =
+            QPointF(10, 20) + QPointF(0, 2 * (drawingBottom(NodeKind::Server) + PART_HALF_HEIGHT));
         QCOMPARE(map.nodes.at(1).position, part);
         // "====": beside the link of the whole, to the whole, on the side of
         // the part.

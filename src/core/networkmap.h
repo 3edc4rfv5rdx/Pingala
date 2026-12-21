@@ -17,7 +17,7 @@ namespace pingala {
 // New kinds go to the end: the file names them by their place here.
 enum class NodeKind {
     Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink, Computer,
-    Hypervisor, VirtualMachine, Backup, Nas, Ilo
+    Hypervisor, VirtualMachine, Backup, Nas, Ilo, Interface
 };
 
 // Node numbers are positive; this one stands for "no node".
@@ -80,7 +80,8 @@ struct MapNode
     // as a pill. With no address it stands for the nodes of the branch the
     // way back is linked to.
     int branch = NO_BRANCH;
-    // The node whose body this one is a half of, as an iLO of its server: it
+    // The node whose body this one is a half of, as an iLO of its server or
+    // the outer interface of a router: it
     // stands under it, at partPlace(), and has no texts; NO_NODE for
     // a node of its own. A node has one such part at most, and a part has
     // none.
@@ -171,11 +172,13 @@ QString hostKey(const QString &host);
 // the map.
 QList<QList<int>> sameHostNodes(const NetworkMap &map);
 
-// How far below the middle of a node the middle of its part stands, at the
-// usual size: the board of an iLO, 24 high, right under the bottom of the
-// drawing of a server, 29 below its middle. The texts of the node go under
-// the part.
-constexpr double PART_SHIFT = 41.0;
+// Half of the height of the board an iLO or an interface is drawn as; as a
+// part it stands right under the drawing of its whole, and the texts of the
+// whole go under it.
+constexpr double PART_HALF_HEIGHT = 12.0;
+// How far below its middle the drawing of a node of this kind ends, at the
+// usual size; nodeicons.cpp draws them so, and a test holds the two together.
+double drawingBottom(NodeKind kind);
 // Between the two lines of "====", at the usual size.
 constexpr double PAIR_GAP = 8.0;
 // Where a part of 'whole' stands.

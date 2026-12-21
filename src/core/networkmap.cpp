@@ -59,6 +59,7 @@ const QStringList &kindNames()
         QStringLiteral("internet"), QStringLiteral("other"),  QStringLiteral("uplink"),
         QStringLiteral("computer"), QStringLiteral("hypervisor"), QStringLiteral("vm"),
         QStringLiteral("backup"),   QStringLiteral("nas"),    QStringLiteral("ilo"),
+        QStringLiteral("interface"),
     };
     return names;
 }
@@ -173,9 +174,43 @@ bool areLinked(const NetworkMap &map, int a, int b)
 
 } // namespace
 
+double drawingBottom(NodeKind kind)
+{
+    switch (kind) {
+    case NodeKind::Router:
+    case NodeKind::Uplink:
+        return 32;
+    case NodeKind::WifiRouter:
+        return 20;
+    case NodeKind::Switch:
+        return 17;
+    case NodeKind::AccessPoint:
+    case NodeKind::Tv:
+        return 19;
+    case NodeKind::Server:
+    case NodeKind::Hypervisor:
+    case NodeKind::Backup:
+        return 29;
+    case NodeKind::Internet:
+    case NodeKind::Other:
+        return 18;
+    case NodeKind::Computer:
+        return 16;
+    case NodeKind::VirtualMachine:
+        return 22;
+    case NodeKind::Nas:
+        return 24;
+    case NodeKind::Ilo:
+    case NodeKind::Interface:
+        break;
+    }
+    return PART_HALF_HEIGHT;
+}
+
 QPointF partPlace(const NetworkMap &map, const MapNode &whole)
 {
-    return whole.position + QPointF(0, PART_SHIFT * map.itemScale());
+    const double shift = drawingBottom(whole.kind) + PART_HALF_HEIGHT;
+    return whole.position + QPointF(0, shift * map.itemScale());
 }
 
 void placeParts(NetworkMap &map)

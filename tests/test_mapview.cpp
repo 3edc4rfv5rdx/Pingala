@@ -38,6 +38,7 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 using namespace pingala;
@@ -48,7 +49,7 @@ const QList<NodeKind> ALL_KINDS = {
     NodeKind::Router, NodeKind::WifiRouter, NodeKind::Switch,   NodeKind::AccessPoint,
     NodeKind::Server, NodeKind::Tv,         NodeKind::Internet, NodeKind::Other,
     NodeKind::Uplink, NodeKind::Computer, NodeKind::Hypervisor, NodeKind::VirtualMachine,
-    NodeKind::Backup, NodeKind::Nas, NodeKind::Ilo,
+    NodeKind::Backup, NodeKind::Nas, NodeKind::Ilo, NodeKind::Interface,
 };
 
 MapNode node(int id, NodeKind kind, const QPointF &position)
@@ -274,6 +275,12 @@ private slots:
         QVERIFY(!isBright(0));
         scene.setDim(false);
         QVERIFY(isBright(0));
+    }
+
+    void partsStandRightUnderDrawings()
+    {
+        for (NodeKind kind : ALL_KINDS)
+            QVERIFY(std::abs(nodeIcon(kind).boundingRect().bottom() - drawingBottom(kind)) < 0.5);
     }
 
     void iconsFitTheirCircle()

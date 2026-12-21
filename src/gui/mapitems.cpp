@@ -25,9 +25,8 @@ const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
 // Of the square of a node that is down.
 const double SQUARE_CORNER = 6.0;
-// Where the square of a node with a part ends and that of the part begins,
-// below the middle of the node: the bottom of its drawing.
-const double PART_TOP = PART_SHIFT - ILO_HALF_HEIGHT;
+// Between the name on a board and its sides.
+const double BOARD_PADDING = 6.0;
 // Below the drawing of a part, as around other drawings.
 const double PART_MARGIN = SQUARE_HALF - ICON_RADIUS;
 // Room is left for a time of answer this long.
@@ -205,15 +204,36 @@ QLineF labelWay(const QLineF &visible, const QSizeF &label)
     return QLineF(visible.pointAt(share), visible.pointAt(1 - share));
 }
 
+// Drawn as a board: a part, or an interface even alone.
+bool isBoard(const MapNode &node)
+{
+    return node.partOf != NO_NODE || node.kind == NodeKind::Interface;
+}
+
+QFont boardFont()
+{
+    return mapFont(HOST_SIZE, true);
+}
+
+// As wide as a server, or as the name written on it needs.
+double boardHalfWidth(const MapNode &node)
+{
+    if (node.kind != NodeKind::Interface)
+        return BOARD_HALF_WIDTH;
+    const double text = textSize(node.name, boardFont()).width() / 2;
+    return std::max(BOARD_HALF_WIDTH, text + BOARD_PADDING);
+}
+
 } // namespace
 
 QRectF nodeDrawingRect(const MapNode &node)
 {
     if (node.branch != NO_BRANCH)
         return pillRect(node);
-    if (node.partOf != NO_NODE)
-        return QRectF(-SQUARE_HALF, -ILO_HALF_HEIGHT, 2 * SQUARE_HALF,
-                      2 * ILO_HALF_HEIGHT + PART_MARGIN);
+    if (isBoard(node)) {
+        const double half = std::max(SQUARE_HALF, boardHalfWidth(node) + PART_MARGIN);
+        return QRectF(-half, -PART_HALF_HEIGHT, 2 * half, 2 * PART_HALF_HEIGHT + PART_MARGIN);
+    }
     return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
 }
 
@@ -329,10 +349,15 @@ NodeItem::NodeItem(const MapNode &node, bool hasPart)
     setPos(node.position);
 
     const QRectF drawing = nodeDrawingRect(node);
-    if (node.partOf != NO_NODE) {
-        // Half of the body of another node: its texts are in the tool tip.
+    if (isBoard(node)) {
+        // Half of the body of another node, or an interface alone: the name
+        // of an interface is on the board, the rest in the tool tip.
         m_square = drawing;
-        m_isPart = true;
+        m_isPart = node.partOf != NO_NODE;
+        if (node.kind == NodeKind::Interface) {
+            m_icon = boardIcon(boardHalfWidth(node));
+            m_boardText = m_name;
+        }
     } else if (node.branch != NO_BRANCH) {
         // The name and the time of answer inside, the address under it.
         m_pill = drawing;
@@ -349,11 +374,12 @@ NodeItem::NodeItem(const MapNode &node, bool hasPart)
     } else {
         // That of a node with a part ends where the part begins.
         m_square = drawing;
+        const double partTop = drawingBottom(node.kind);
         if (hasPart)
-            m_square.setBottom(PART_TOP);
+            m_square.setBottom(partTop);
         // Right under the square of a node that is down, or under its part.
         const double bottom =
-            hasPart ? PART_SHIFT + ILO_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
+            hasPart ? partTop + 2 * PART_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, bottom + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
@@ -471,6 +497,12 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
+        if (!m_boardText.isEmpty()) {
+            painter->setFont(boardFont());
+            painter->setPen(drawing);
+            painter->drawText(m_icon.boundingRect(), Qt::AlignCenter | Qt::TextSingleLine,
+                              m_boardText);
+        }
         drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true), nameInk);
     }
     if (style.questionMark)

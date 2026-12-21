@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: An interface node, a board with its name, can be the other half of any node
 - F: The iLO board joins the bottom of its server, as wide as it
 - F: The link to a pill with no address is green while anything in the branch answers
 - F: The window of a node opened by a click has a frame

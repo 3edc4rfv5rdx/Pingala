@@ -57,13 +57,15 @@ private slots:
         NetworkMap map = sampleMap();
         map.nodes[2].partOf = 1; // node 3 beside node 1
         placeParts(map);
-        QCOMPARE(map.nodes.at(2).position, QPointF(0, PART_SHIFT));
+        // Right under the drawing of the whole.
+        const double below = drawingBottom(map.nodes.at(0).kind) + PART_HALF_HEIGHT;
+        QCOMPARE(map.nodes.at(2).position, QPointF(0, below));
         // Either half moves both.
         moveParts(map, MapSelection{{3}, {}, {}}, QPointF(10, 0));
         QCOMPARE(map.nodes.at(0).position, QPointF(10, 0));
-        QCOMPARE(map.nodes.at(2).position, QPointF(10, PART_SHIFT));
+        QCOMPARE(map.nodes.at(2).position, QPointF(10, below));
         moveParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 5));
-        QCOMPARE(map.nodes.at(2).position, QPointF(10, PART_SHIFT + 5));
+        QCOMPARE(map.nodes.at(2).position, QPointF(10, below + 5));
 
         // Copied together, the copies are halves of one body; alone, not.
         NetworkMap copied = map;
