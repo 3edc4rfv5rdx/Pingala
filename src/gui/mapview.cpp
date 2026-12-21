@@ -5,6 +5,7 @@
 #include "pictureshift.h"
 
 #include <QApplication>
+#include <QCursor>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -250,7 +251,12 @@ void MapView::wheelEvent(QWheelEvent *event)
     if (qFuzzyCompare(target, current))
         return;
     m_fitted = false;
+    // What is under the pointer comes to the middle, and the pointer with it.
+    const QPointF under = mapToScene(event->position().toPoint());
     scale(target / current, target / current);
+    centerOn(under);
+    scrollBy(-m_shift);
+    QCursor::setPos(viewport()->mapToGlobal(mapFromScene(under)));
     placeInfo();
 }
 
