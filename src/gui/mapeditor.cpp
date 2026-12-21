@@ -296,8 +296,7 @@ QRectF MapEditor::labelRect(const MapSelection &part) const
     const double scale = m_map.itemScale();
     if (!part.links.isEmpty()) {
         const MapLink &link = m_map.links.at(*part.links.constBegin());
-        const QLineF line = lineOf(m_map, link);
-        return linkLabelRect(link, visibleLink(line.p1(), line.p2(), scale), scale);
+        return linkLabelRect(link, visibleLink(m_map, link), scale);
     }
     return areaTitleRect(m_map.areas.at(*part.areas.constBegin()), scale);
 }
@@ -307,8 +306,7 @@ void MapEditor::moveLabel(NetworkMap &map, const QPointF &corner) const
     const double scale = map.itemScale();
     if (!m_grabbed.links.isEmpty()) {
         MapLink &link = map.links[*m_grabbed.links.constBegin()];
-        const QLineF line = lineOf(map, link);
-        placeLinkLabel(link, visibleLink(line.p1(), line.p2(), scale), scale, corner);
+        placeLinkLabel(link, visibleLink(map, link), scale, corner);
     } else {
         placeAreaTitle(map.areas[*m_grabbed.areas.constBegin()], scale, corner);
     }
@@ -335,8 +333,7 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
             }
         }
     } else if (m_selection.count() == 1 && !m_selection.links.isEmpty()) {
-        const QLineF line = lineOf(map, map.links.at(*m_selection.links.constBegin()));
-        const QLineF visible = visibleLink(line.p1(), line.p2(), map.itemScale());
+        const QLineF visible = visibleLink(map, map.links.at(*m_selection.links.constBegin()));
         if (!visible.isNull())
             points = {visible.p1(), visible.p2()};
     }

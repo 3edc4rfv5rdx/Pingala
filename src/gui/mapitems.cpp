@@ -1,5 +1,6 @@
 #include "mapitems.h"
 
+#include "mapedit.h"
 #include "nodeicons.h"
 #include "statetext.h"
 #include "theme.h"
@@ -205,14 +206,59 @@ QRectF nodeDrawingRect(const MapNode &node)
     return QRectF(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
 }
 
-QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
+namespace {
+
+// How far from the centre of the node a link going off in 'direction' begins,
+// at the usual size: on the edge of a pill.
+double linkGap(const MapNode &node, const QPointF &direction)
 {
-    const double gap = LINK_GAP * scale;
+    if (node.branch == NO_BRANCH)
+        return LINK_GAP;
+    const QRectF pill = pillRect(node);
+    const double radius = pill.height() / 2;
+    // Half of the straight part between the round ends.
+    const double straight = pill.width() / 2 - radius;
+    const double length = std::hypot(direction.x(), direction.y());
+    if (length <= 0)
+        return 0;
+    const double across = std::abs(direction.x()) / length;
+    const double up = std::abs(direction.y()) / length;
+    if (up > 0 && across * radius / up <= straight)
+        return radius / up;
+    // Through the round end, a circle around (straight, 0).
+    const double along = across * straight;
+    return along + std::sqrt(along * along - straight * straight + radius * radius);
+}
+
+// The line between the two points without 'fromGap' and 'toGap' at its ends.
+QLineF shortened(const QPointF &from, const QPointF &to, double fromGap, double toGap)
+{
     const QLineF whole(from, to);
     const double length = whole.length();
-    if (length <= 2 * gap)
+    if (length <= fromGap + toGap)
         return QLineF();
-    return QLineF(whole.pointAt(gap / length), whole.pointAt(1 - gap / length));
+    return QLineF(whole.pointAt(fromGap / length), whole.pointAt(1 - toGap / length));
+}
+
+} // namespace
+
+QLineF visibleLink(const NetworkMap &map, const MapLink &link)
+{
+    const int from = nodeIndex(map, link.from);
+    const int to = nodeIndex(map, link.to);
+    if (from < 0 || to < 0)
+        return QLineF();
+    const MapNode &start = map.nodes.at(from);
+    const MapNode &end = map.nodes.at(to);
+    const double scale = map.itemScale();
+    return shortened(start.position, end.position,
+                     linkGap(start, end.position - start.position) * scale,
+                     linkGap(end, start.position - end.position) * scale);
+}
+
+QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
+{
+    return shortened(from, to, LINK_GAP * scale, LINK_GAP * scale);
 }
 
 QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale)
@@ -410,8 +456,8 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 
-LinkItem::LinkItem(const QPointF &from, const QPointF &to, const MapLink &link, double scale)
-    : m_line(visibleLink(from, to, scale))
+LinkItem::LinkItem(const QLineF &visible, const MapLink &link, double scale)
+    : m_line(visible)
     , m_label(link.label)
     , m_labelFont(labelFont(scale))
 {

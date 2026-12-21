@@ -20,7 +20,9 @@ QRectF nodeDrawingRect(const MapNode &node);
 
 // Where things of a map are drawn; 'scale' is that of its drawings and texts.
 // The part of the line between two nodes that is seen; null when they are too
-// close.
+// close. It stops short of the circle of a node, and at the edge of a pill.
+QLineF visibleLink(const NetworkMap &map, const MapLink &link);
+// The same between two nodes that are no pills.
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
 // Null when there is no text.
 QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
@@ -81,7 +83,8 @@ private:
 class LinkItem : public QGraphicsItem
 {
 public:
-    LinkItem(const QPointF &from, const QPointF &to, const MapLink &link, double scale);
+    // 'visible' as visibleLink() gives it.
+    LinkItem(const QLineF &visible, const MapLink &link, double scale);
 
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.

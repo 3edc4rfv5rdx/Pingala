@@ -484,6 +484,29 @@ private slots:
         QVERIFY(scene->isAddressShown(1));
     }
 
+    void linkReachesEdgeOfPill()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[1].branch = 3;
+        const QRectF pill = nodeDrawingRect(map.nodes.at(1));
+        const QPointF center = map.nodes.at(1).position;
+        // From the side: to the round end.
+        QLineF visible = visibleLink(map, map.links.at(0));
+        QVERIFY(qAbs(visible.p1().x() - (center.x() + pill.left())) < 1e-9);
+        // The plain node keeps its gap.
+        QVERIFY(qAbs(visible.p2().x() - visibleLink(center, QPointF(0, 0), 1.0).p2().x())
+                < 1e-9);
+        // From above: to the straight side.
+        map.nodes[0].position = center + QPointF(0, -300);
+        visible = visibleLink(map, map.links.at(0));
+        QVERIFY(qAbs(visible.p1().y() - (center.y() + pill.top())) < 1e-9);
+        QVERIFY(qAbs(visible.p1().x() - center.x()) < 1e-9);
+        // Larger drawings, longer gaps.
+        map.itemPercent = 200;
+        visible = visibleLink(map, map.links.at(0));
+        QVERIFY(qAbs(visible.p1().y() - (center.y() + 2 * pill.top())) < 1e-9);
+    }
+
     void pillGathersButLinkKeepsOwnState()
     {
         NetworkMap map = sampleMap();
