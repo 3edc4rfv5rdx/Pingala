@@ -285,6 +285,10 @@
         <source>License</source>
         <translation>Лицензия</translation>
     </message>
+    <message>
+        <source>Built on %1</source>
+        <translation>Собрано %1</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

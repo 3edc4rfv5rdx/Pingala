@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: About tells the date of the build
 - N: The Files tab of the settings shows where the settings, maps and history are, and opens the folder
 - N: About in the main menu tells the version and the license
 - E: The test of the history window tells its two tables apart by their columns

@@ -17,4 +17,4 @@ target_link_libraries(pingala_core PUBLIC Qt6::Core PRIVATE Qt6::Network)
 # Given to this file alone: the version changes with every build, and would
 # compile the whole target again.
 set_property(SOURCE version.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-    PINGALA_VERSION="${PROJECT_VERSION}")
+    PINGALA_VERSION="${PROJECT_VERSION}" PINGALA_BUILD_DATE="${PINGALA_BUILD_DATE}")

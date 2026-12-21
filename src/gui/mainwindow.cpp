@@ -362,11 +362,14 @@ QString MainWindow::aboutTitle()
 
 void MainWindow::showAbout()
 {
-    const QString text =
-        QStringLiteral("<h3>%1 %2</h3><p>%3.</p><p>%4: GPL-3.0-or-later</p>")
-            .arg(QCoreApplication::applicationName(), QLatin1String(appVersion()),
-                 tr("A network map that stays on the screen and pings its nodes"),
-                 tr("License"));
+    QString text = QStringLiteral("<h3>%1 %2</h3>")
+                       .arg(QCoreApplication::applicationName(), QLatin1String(appVersion()));
+    const QString buildDate = QLatin1String(appBuildDate());
+    if (!buildDate.isEmpty())
+        text += QStringLiteral("<p>%1</p>").arg(tr("Built on %1").arg(buildDate));
+    text += QStringLiteral("<p>%1.</p><p>%2: GPL-3.0-or-later</p>")
+                .arg(tr("A network map that stays on the screen and pings its nodes"),
+                     tr("License"));
     QMessageBox box(QMessageBox::NoIcon, aboutTitle(), text, QMessageBox::Ok, this);
     box.setTextFormat(Qt::RichText);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
