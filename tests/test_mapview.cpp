@@ -388,8 +388,13 @@ private slots:
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"));
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
-        // In the order of the dialog: interval, timeout, misses and so on.
-        const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
+        // In the order of the dialog: interval, timeout, misses and so on. A
+        // page added is put first among the children, so they go page by page.
+        QTabWidget *pages = dialog.findChild<QTabWidget *>();
+        QVERIFY(pages);
+        QList<QLineEdit *> fields;
+        for (int i = 0; i < pages->count(); ++i)
+            fields += pages->widget(i)->findChildren<QLineEdit *>();
         QCOMPARE(fields.size(), 15); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("10"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
@@ -405,11 +410,9 @@ private slots:
         fields.at(8)->setText(QStringLiteral("5"));
         dialog.accept(); // too often: its page is shown
         QVERIFY(dialog.result() != QDialog::Accepted);
-        QTabWidget *pages = dialog.findChild<QTabWidget *>();
-        QVERIFY(pages);
         QCOMPARE(pages->currentWidget()->isAncestorOf(fields.at(8)), true);
         fields.at(8)->setText(QStringLiteral("90"));
-        dialog.findChild<QCheckBox *>()->setChecked(false);
+        pages->widget(1)->findChild<QCheckBox *>()->setChecked(false); // the flashes
         fields.at(9)->setText(QStringLiteral(" down.wav "));
         fields.at(13)->setText(QStringLiteral("3"));
         QCOMPARE(fields.at(14)->text(), QStringLiteral("/etc/SendTelega.sh"));
