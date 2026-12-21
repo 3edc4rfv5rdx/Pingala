@@ -178,8 +178,9 @@ double drawingBottom(NodeKind kind)
 {
     switch (kind) {
     case NodeKind::Router:
-    case NodeKind::Uplink:
         return 32;
+    case NodeKind::Uplink:
+        return 20; // UPLINK_RADIUS
     case NodeKind::WifiRouter:
         return 20;
     case NodeKind::Switch:
