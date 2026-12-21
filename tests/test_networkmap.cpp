@@ -142,17 +142,34 @@ private slots:
 
     void findsSameAddresses()
     {
-        NetworkMap map;
-        for (const char *host : {"10.0.0.1", "a.lan", "", "10.0.0.2", " A.LAN", "", "10.0.0.1"}) {
-            MapNode node;
-            node.id = int(map.nodes.size()) + 1;
-            node.host = QString::fromLatin1(host);
-            map.nodes.append(node);
-        }
-        const QList<QList<int>> groups = sameHostNodes(map);
+        const auto mapOf = [](const QStringList &hosts) {
+            NetworkMap map;
+            for (const QString &host : hosts) {
+                MapNode node;
+                node.id = int(map.nodes.size()) + 1;
+                node.host = host;
+                map.nodes.append(node);
+            }
+            return map;
+        };
+        QList<QList<int>> groups = sameHostNodes(
+            mapOf({"10.0.0.1", "a.lan", "", "10.0.0.2", " A.LAN", "", "10.0.0.1"}));
         QCOMPARE(groups.size(), 2); // not the nodes with no address
         QCOMPARE(groups.at(0), (QList<int>{1, 7}));
         QCOMPARE(groups.at(1), (QList<int>{2, 5}));
+        QCOMPARE(ipv4Of(QStringLiteral("a.lan")), 0u);
+        QCOMPARE(ipv4Of(QStringLiteral(" 10.0.0.1 ")), 0x0A000001u);
+
+        // An address written otherwise is the one it is pinged as.
+        const quint32 address = ipv4Of(QStringLiteral("010.0.0.1"));
+        QVERIFY(address != 0);
+        const QString plain = QStringLiteral("%1.%2.%3.%4")
+                                  .arg(address >> 24)
+                                  .arg((address >> 16) & 0xFF)
+                                  .arg((address >> 8) & 0xFF)
+                                  .arg(address & 0xFF);
+        groups = sameHostNodes(mapOf({"010.0.0.1", plain}));
+        QCOMPARE(groups, (QList<QList<int>>{{1, 2}}));
     }
 
     void reportsUnreadableFile()

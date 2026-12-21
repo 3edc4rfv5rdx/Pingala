@@ -2,6 +2,8 @@
 
 #include "jsonio.h"
 
+#include <QHostAddress>
+
 #include <QSet>
 #include <QStringList>
 
@@ -134,9 +136,16 @@ QHash<int, int> nodeParents(const NetworkMap &map)
     return parents;
 }
 
+quint32 ipv4Of(const QString &host)
+{
+    const QHostAddress address(host.trimmed());
+    return address.protocol() == QAbstractSocket::IPv4Protocol ? address.toIPv4Address() : 0;
+}
+
 QString hostKey(const QString &host)
 {
-    return host.trimmed().toLower();
+    const quint32 address = ipv4Of(host);
+    return address != 0 ? QHostAddress(address).toString() : host.trimmed().toLower();
 }
 
 QList<QList<int>> sameHostNodes(const NetworkMap &map)

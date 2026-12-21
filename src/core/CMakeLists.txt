@@ -11,7 +11,8 @@ add_library(pingala_core STATIC
     version.h version.cpp
 )
 target_include_directories(pingala_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(pingala_core PUBLIC Qt6::Core)
+# Network: addresses are read as the pinging reads them.
+target_link_libraries(pingala_core PUBLIC Qt6::Core PRIVATE Qt6::Network)
 # Given to this file alone: the version changes with every build, and would
 # compile the whole target again.
 set_property(SOURCE version.cpp APPEND PROPERTY COMPILE_DEFINITIONS

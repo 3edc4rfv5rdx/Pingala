@@ -22,12 +22,6 @@ const int RESOLVE_MS = 60000;
 // program hung.
 const int HOLD_UP_MS = 5000;
 
-quint32 addressFromText(const QString &text)
-{
-    const QHostAddress address(text);
-    return address.protocol() == QAbstractSocket::IPv4Protocol ? address.toIPv4Address() : 0;
-}
-
 } // namespace
 
 Monitor::Monitor(const MonitorConfig &config, std::unique_ptr<Pinger> pinger, QObject *parent)
@@ -87,7 +81,7 @@ void Monitor::takeTargets(const NetworkMap &map)
         Target target;
         target.id = node.id;
         target.host = node.host;
-        target.address = addressFromText(node.host);
+        target.address = ipv4Of(node.host);
         target.intervalMs = config.intervalMs;
         target.timeoutMs = config.timeoutMs;
         target.dueAt = now + qint64(config.intervalMs) * i / count;
@@ -149,7 +143,7 @@ void Monitor::resolveNames()
 {
     for (int i = 0; i < int(m_targets.size()); ++i) {
         const QString host = m_targets.at(i).host;
-        if (addressFromText(host) != 0)
+        if (ipv4Of(host) != 0)
             continue;
         const int mapNumber = m_mapNumber;
         QHostInfo::lookupHost(host, this, [this, i, mapNumber](const QHostInfo &info) {

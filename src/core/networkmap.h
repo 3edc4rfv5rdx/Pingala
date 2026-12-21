@@ -153,7 +153,11 @@ inline bool operator==(const MapLink &a, const MapLink &b)
 // first node takes the root's place.
 QHash<int, int> nodeParents(const NetworkMap &map);
 
-// Addresses as they are compared: "Core.lan" is "core.lan".
+// The IPv4 address the text stands for, read as it is pinged; 0 when it is
+// a name or no IPv4 address.
+quint32 ipv4Of(const QString &host);
+// Addresses as they are compared: "Core.lan" is "core.lan", and an IPv4
+// address is one however it is written.
 QString hostKey(const QString &host);
 // The nodes that share an address with another, in groups, in the order of
 // the map.

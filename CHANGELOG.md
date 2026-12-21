@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Addresses are compared as they are pinged, however they are written
 - E: A new branch never takes the number a pill still leads to
 - E: The list of maps shows the numbers of branches, so that no two read alike
 - E: A duplicate has no address, so that no address is doubled
