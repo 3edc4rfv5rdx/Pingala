@@ -23,6 +23,8 @@ const int NAME_SIZE = 18;
 // Of the name and the time of answer inside a pill.
 const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
+// Between the drawing and the name under it.
+const double NAME_GAP = 2.0;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
@@ -333,9 +335,10 @@ NodeItem::NodeItem(const MapNode &node)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
-        // Right under the circle of a node that is down.
+        // Right under the drawing; the circle of a node that is down reaches
+        // a little into it.
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
-        m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + m_nameRect.height() / 2));
+        m_nameRect.moveCenter(QPointF(0, ICON_RADIUS + NAME_GAP + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
         // Over the lower part of the drawing, so that nothing under it moves
         // when it is shown.
@@ -443,6 +446,9 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
         maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
     } else {
+        // The patch of the name first: the circle stays round over it.
+        if (!m_name.isEmpty())
+            painter->fillRect(m_nameRect, color::BACKGROUND);
         if (style.disc) {
             painter->setPen(Qt::NoPen);
             painter->setBrush(fill);
@@ -451,7 +457,9 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
-        drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true), nameInk);
+        painter->setFont(mapFont(NAME_SIZE, true));
+        painter->setPen(nameInk);
+        painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
     }
     if (style.questionMark)
         drawSign(painter, questionSign().translated(questionShift), color::QUESTION);
