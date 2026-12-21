@@ -536,7 +536,7 @@ private slots:
         MapScene scene;
         scene.setMap(map);
         const QColor red = stateStyle(NodeState::Down).color;
-        scene.setNodeState(2, NodeState::Up, NodeState::Down);
+        scene.setNodeState(2, NodeState::Up, NodeState::Down, NodeState::Up);
         QVERIFY(pixelsOf(picture(scene, QPointF(400, 0), 40), red) > 0);
         QCOMPARE(pixelsOf(picture(scene, QPointF(200, 0), 20), red), 0);
     }

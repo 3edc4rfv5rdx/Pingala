@@ -234,6 +234,11 @@ private slots:
     {
         using S = NodeState;
         QVERIFY(gatheredState(S::Up, {S::Up, S::Unreachable}) == S::Up);
+        // The link: its own, or with no address up when anything answers.
+        QVERIFY(linkState(S::Up, {S::Down}) == S::Up);
+        QVERIFY(linkState(S::NotChecked, {S::Down, S::Degraded}) == S::Up);
+        QVERIFY(linkState(S::NotChecked, {S::Down}) == S::NotChecked);
+        QVERIFY(linkState(S::LikelyDown, {S::Up}) == S::LikelyDown);
         QVERIFY(gatheredState(S::Up, {S::Degraded, S::Up}) == S::Degraded);
         QVERIFY(gatheredState(S::Up, {S::Degraded, S::LikelyDown}) == S::Down);
         QVERIFY(gatheredState(S::Degraded, {S::Down}) == S::Down);

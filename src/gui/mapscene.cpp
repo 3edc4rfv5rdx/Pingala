@@ -93,12 +93,12 @@ void MapScene::showBlinking()
         it.value()->setDim(m_dim && m_blinking.contains(it.key()));
 }
 
-void MapScene::setNodeState(int id, NodeState state, NodeState shown)
+void MapScene::setNodeState(int id, NodeState state, NodeState shown, NodeState linkShown)
 {
     if (NodeItem *node = m_nodes.value(id))
         node->setState(state, shown);
     if (LinkItem *link = m_links.value(id))
-        link->setState(state);
+        link->setState(linkShown);
 }
 
 void MapScene::setAllAddressesShown(bool shown)

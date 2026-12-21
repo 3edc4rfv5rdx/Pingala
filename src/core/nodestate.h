@@ -34,5 +34,9 @@ StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &stat
 // or has no address, and something behind it is down, or answers badly; with
 // no address it is up when something behind it is.
 NodeState gatheredState(NodeState own, const QList<NodeState> &behind);
+// What the link to such a node shows: its own state, as what falls deep
+// behind it is no matter of the line; with no address it is up when
+// something behind it answers.
+NodeState linkState(NodeState own, const QList<NodeState> &behind);
 
 } // namespace pingala

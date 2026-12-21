@@ -50,4 +50,15 @@ NodeState gatheredState(NodeState own, const QList<NodeState> &behind)
     return gathered;
 }
 
+NodeState linkState(NodeState own, const QList<NodeState> &behind)
+{
+    if (own != NodeState::NotChecked)
+        return own;
+    for (NodeState state : behind) {
+        if (state == NodeState::Up || state == NodeState::Degraded)
+            return NodeState::Up;
+    }
+    return own;
+}
+
 } // namespace pingala

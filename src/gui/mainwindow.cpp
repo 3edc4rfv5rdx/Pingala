@@ -890,7 +890,7 @@ void MainWindow::showStates()
         QList<NodeState> states;
         for (int each : behind)
             states.append(m_monitor->state(each));
-        scene->setNodeState(id, own, gatheredState(own, states));
+        scene->setNodeState(id, own, gatheredState(own, states), linkState(own, states));
     }
 }
 

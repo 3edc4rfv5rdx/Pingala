@@ -26,10 +26,14 @@ public:
     void setMap(const NetworkMap &map);
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
-    void setNodeState(int id, pingala::NodeState state) { setNodeState(id, state, state); }
+    void setNodeState(int id, pingala::NodeState state)
+    {
+        setNodeState(id, state, state, state);
+    }
     // The same for a node shown otherwise than its own state says, as a pill
-    // is; the link keeps the node's own.
-    void setNodeState(int id, pingala::NodeState state, pingala::NodeState shown);
+    // is, with its link in the state 'link'.
+    void setNodeState(int id, pingala::NodeState state, pingala::NodeState shown,
+                      pingala::NodeState link);
 
     void setNodeStats(int id, const NodeStats &stats);
     QList<int> nodeIds() const { return m_nodes.keys(); }
