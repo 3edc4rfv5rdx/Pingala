@@ -28,7 +28,10 @@ public:
     void updateMap(const NetworkMap &map);
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
-    void setNodeState(int id, pingala::NodeState state);
+    void setNodeState(int id, pingala::NodeState state) { setNodeState(id, state, state); }
+    // The same for a node shown otherwise than its own state says, as a pill
+    // is; the link keeps the node's own.
+    void setNodeState(int id, pingala::NodeState state, pingala::NodeState shown);
 
     void setNodeStats(int id, const NodeStats &stats);
     QList<int> nodeIds() const { return m_nodes.keys(); }
@@ -48,6 +51,11 @@ public:
         return m_allAddressesShown || m_shownAddresses.contains(id);
     }
 
+    // The nodes a click on which leads to another map; until the next map.
+    void setDoors(const QSet<int> &ids) { m_doors = ids; }
+    // The door drawn at 'position'; NO_NODE when there is none.
+    int doorAt(const QPointF &position) const;
+
     // The part of the scene the map takes; empty for an empty map.
     QRectF contentRect() const { return m_contentRect; }
 
@@ -59,6 +67,7 @@ private:
     QHash<int, LinkItem *> m_links;
     QSet<int> m_shownAddresses;
     bool m_allAddressesShown = false;
+    QSet<int> m_doors;
     QSet<int> m_blinking;
     bool m_dim = false;
     QRectF m_contentRect;

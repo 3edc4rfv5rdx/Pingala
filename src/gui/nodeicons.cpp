@@ -129,6 +129,19 @@ QPainterPath otherIcon()
     return path;
 }
 
+// A circle with two chevrons pointing left: the way back.
+QPainterPath uplinkIcon()
+{
+    QPainterPath path;
+    path.addEllipse(QPointF(0, 0), 32, 32);
+    for (double tip : {-17.0, 1.0}) {
+        path.moveTo(tip + 14, -14);
+        path.lineTo(tip, 0);
+        path.lineTo(tip + 14, 14);
+    }
+    return path;
+}
+
 } // namespace
 
 QPainterPath nodeIcon(NodeKind kind)
@@ -148,6 +161,8 @@ QPainterPath nodeIcon(NodeKind kind)
         return internetIcon();
     case NodeKind::Tv:
         return tvIcon();
+    case NodeKind::Uplink:
+        return uplinkIcon();
     case NodeKind::Other:
         break;
     }

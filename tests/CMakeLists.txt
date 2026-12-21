@@ -55,6 +55,7 @@ endfunction()
 
 pingala_add_test(test_networkmap)
 pingala_add_test(test_mapedit)
+pingala_add_test(test_mapset)
 pingala_add_test(test_statetracker)
 pingala_add_test(test_alarmtracker)
 pingala_add_test(test_screenschedule)

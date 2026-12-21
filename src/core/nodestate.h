@@ -3,6 +3,7 @@
 #include "networkmap.h"
 
 #include <QHash>
+#include <QList>
 
 namespace pingala {
 
@@ -28,5 +29,9 @@ struct StateCounts
 // Counts what is an alarm as down: not the nodes behind one that is down, and
 // nothing of those under maintenance.
 StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &states);
+
+// What a node leading to branches shows: its own state, unless it answers
+// and something behind it is down, or answers badly.
+NodeState gatheredState(NodeState own, const QList<NodeState> &behind);
 
 } // namespace pingala

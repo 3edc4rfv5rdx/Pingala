@@ -3,6 +3,7 @@ add_library(pingala_core STATIC
     alarmtracker.h alarmtracker.cpp
     jsonio.h jsonio.cpp
     mapedit.h mapedit.cpp
+    mapset.h mapset.cpp
     networkmap.h networkmap.cpp
     nodestate.h nodestate.cpp
     screenschedule.h screenschedule.cpp

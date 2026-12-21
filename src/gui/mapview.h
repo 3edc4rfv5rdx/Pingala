@@ -15,7 +15,8 @@ class MapScene;
 
 // Shows the map. It is kept fitted to the window until the user zooms it or
 // drags it with the right or the middle button; fitMap() fits it again. A
-// click on a node shows its address, and another one hides it.
+// click on a node shows its address, and another one hides it; on a door of
+// the scene it goes to another map instead.
 class MapView : public QGraphicsView
 {
     Q_OBJECT
@@ -62,6 +63,8 @@ public slots:
 signals:
     // A click of the right button, at this place of the map.
     void menuWanted(const QPointF &position);
+    // A click on a locked map, on a node that leads to another map.
+    void doorClicked(int id);
 
 protected:
     void wheelEvent(QWheelEvent *event) override;
@@ -82,6 +85,8 @@ private:
     void placeTitle();
     void placeOverlays();
     void scrollBy(const QPoint &pixels);
+    // A left click on a locked map.
+    void clickAt(const QPointF &position);
 
     MapScene *m_scene;
     QLabel *m_title;

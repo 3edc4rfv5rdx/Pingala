@@ -33,4 +33,18 @@ StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &stat
     return counts;
 }
 
+NodeState gatheredState(NodeState own, const QList<NodeState> &behind)
+{
+    if (own != NodeState::Up && own != NodeState::Degraded)
+        return own;
+    NodeState gathered = own;
+    for (NodeState state : behind) {
+        if (state == NodeState::Down || state == NodeState::LikelyDown)
+            return NodeState::Down;
+        if (state == NodeState::Degraded)
+            gathered = NodeState::Degraded;
+    }
+    return gathered;
+}
+
 } // namespace pingala

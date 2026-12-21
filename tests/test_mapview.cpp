@@ -46,6 +46,7 @@ namespace {
 const QList<NodeKind> ALL_KINDS = {
     NodeKind::Router, NodeKind::WifiRouter, NodeKind::Switch,   NodeKind::AccessPoint,
     NodeKind::Server, NodeKind::Tv,         NodeKind::Internet, NodeKind::Other,
+    NodeKind::Uplink,
 };
 
 MapNode node(int id, NodeKind kind, const QPointF &position)
@@ -454,6 +455,46 @@ private slots:
         QVERIFY(!scene->isAddressShown(1));
     }
 
+    void pillIsDoor()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[1].branch = 3;
+        map.nodes[1].name = QStringLiteral("A rather long branch");
+        const QRectF pill = nodeDrawingRect(map.nodes.at(1));
+        QVERIFY(pill.width() > 2 * DISC_RADIUS);
+        MapView view;
+        view.resize(1000, 600);
+        view.setMap(map);
+        view.show();
+        MapScene *scene = view.mapScene();
+        scene->setDoors({2});
+        QSignalSpy doors(&view, &MapView::doorClicked);
+        const auto click = [&view](const QPointF &position) {
+            QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view.mapFromScene(position));
+        };
+        // Past the circle a node would have, still on the pill.
+        click(QPointF(400 + pill.width() / 2 - 5, 0));
+        QCOMPARE(doors.count(), 1);
+        QCOMPARE(doors.at(0).at(0).toInt(), 2);
+        QVERIFY(!scene->isAddressShown(2));
+        click(QPointF(0, 0)); // no door
+        QCOMPARE(doors.count(), 1);
+        QVERIFY(scene->isAddressShown(1));
+    }
+
+    void pillGathersButLinkKeepsOwnState()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[1].branch = 3;
+        MapScene scene;
+        scene.setMap(map);
+        const QColor red = stateStyle(NodeState::Down).color;
+        scene.setNodeState(2, NodeState::Up, NodeState::Down);
+        QVERIFY(pixelsOf(picture(scene, QPointF(400, 0), 40), red) > 0);
+        QCOMPARE(pixelsOf(picture(scene, QPointF(200, 0), 20), red), 0);
+    }
+
     void dragsMapWithRightButtonOnly()
     {
         MapView view;
@@ -610,6 +651,43 @@ private slots:
         QVERIFY(window.close()); // nothing to ask
         QVERIFY(QFile::remove(path));
         QVERIFY(QFile::remove(backup));
+    }
+
+    void goesThroughDoors()
+    {
+        QTemporaryDir folder;
+        NetworkMap main = sampleMap();
+        for (MapNode &node : main.nodes)
+            node.host.clear(); // nothing is pinged here
+        main.isMain = true;
+        main.nodes[1].branch = 5;
+        NetworkMap branch = sampleMap();
+        for (MapNode &node : branch.nodes)
+            node.host.clear();
+        branch.nodes[0].kind = NodeKind::Uplink;
+        QString error;
+        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
+        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
+        QVERIFY2(MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error),
+                 qPrintable(error));
+        MainWindow window;
+        window.openMap(mainPath);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        QVERIFY(view);
+        const auto click = [view](const QPointF &position) {
+            QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view->mapFromScene(position));
+        };
+        QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+        click(QPointF(400, 0)); // the pill
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        click(QPointF(400, 0)); // a node of the branch: its address
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        QVERIFY(view->mapScene()->isAddressShown(2));
+        click(QPointF(0, 0)); // the way back
+        QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+        QVERIFY(window.close());
     }
 
     void menuIsBehindOneButton()

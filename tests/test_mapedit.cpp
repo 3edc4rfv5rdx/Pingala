@@ -125,6 +125,16 @@ private slots:
         QCOMPARE(map.areas.at(1).rect, QRectF(0, 100, 50, 50));
         QCOMPARE(map.nodes.at(1).position, QPointF(100, 0));
     }
+
+    void copyLeadsToNoBranch()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].branch = 7;
+        const MapSelection copies = copyParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 100));
+        const int copy = *copies.nodes.constBegin();
+        QCOMPARE(map.nodes.at(nodeIndex(map, copy)).branch, NO_BRANCH);
+        QCOMPARE(map.nodes.at(0).branch, 7);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMapEdit)

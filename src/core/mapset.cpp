@@ -1,0 +1,292 @@
+#include "mapset.h"
+
+#include "jsonio.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QSet>
+
+#include <algorithm>
+#include <utility>
+
+namespace pingala {
+
+const char MAP_FILE_FILTER[] = "*.json";
+const char MAP_FILE_SUFFIX[] = ".json";
+
+namespace {
+
+// "23.Filial8": the number, the point, the name.
+const char BRANCH_NAME_PATTERN[] = R"(^(\d+)\.(.+)$)";
+
+// Paths are compared in one form.
+QString absolute(const QString &path)
+{
+    return QFileInfo(path).absoluteFilePath();
+}
+
+// The node of a branch that the node leading to it stands for.
+int uplinkOf(const NetworkMap &map)
+{
+    for (const MapNode &node : map.nodes) {
+        if (node.kind == NodeKind::Uplink)
+            return node.id;
+    }
+    return NO_NODE;
+}
+
+} // namespace
+
+QStringList mapFilesIn(const QString &folder)
+{
+    const QDir dir(folder);
+    QStringList paths;
+    const QStringList names = dir.entryList({QLatin1String(MAP_FILE_FILTER)}, QDir::Files,
+                                            QDir::Name | QDir::IgnoreCase);
+    for (const QString &name : names)
+        paths.append(dir.absoluteFilePath(name));
+    return paths;
+}
+
+MapFileName parseMapFileName(const QString &path)
+{
+    MapFileName result;
+    result.name = QFileInfo(path).completeBaseName();
+    static const QRegularExpression pattern(QLatin1String(BRANCH_NAME_PATTERN));
+    const QRegularExpressionMatch match = pattern.match(result.name);
+    if (!match.hasMatch())
+        return result;
+    bool ok = false;
+    const int number = match.captured(1).toInt(&ok);
+    if (ok && number > NO_BRANCH) {
+        result.branch = number;
+        result.name = match.captured(2);
+    }
+    return result;
+}
+
+QString branchFileName(int branch, const QString &name)
+{
+    return QString::number(branch) + QLatin1Char('.') + name + QLatin1String(MAP_FILE_SUFFIX);
+}
+
+int nextBranchNumber(const QString &folder)
+{
+    int largest = NO_BRANCH;
+    const QStringList paths = mapFilesIn(folder);
+    for (const QString &path : paths)
+        largest = std::max(largest, parseMapFileName(path).branch);
+    return largest + 1;
+}
+
+bool MapSet::load(const QString &path, QString &error)
+{
+    return build(path, nullptr, error);
+}
+
+void MapSet::load(const QString &path, const NetworkMap &map)
+{
+    QString error;
+    build(path, &map, error);
+}
+
+int MapSet::indexOf(const QString &path) const
+{
+    const QString wanted = absolute(path);
+    for (int i = 0; i < int(m_maps.size()); ++i) {
+        if (m_maps.at(i).path == wanted)
+            return i;
+    }
+    return -1;
+}
+
+int MapSet::joinedId(int index, int node) const
+{
+    if (index < 0 || index >= int(m_maps.size()))
+        return NO_NODE;
+    return m_maps.at(index).ids.value(node, NO_NODE);
+}
+
+int MapSet::branchAt(int index, int node) const
+{
+    for (int i = 0; i < int(m_maps.size()); ++i) {
+        if (m_maps.at(i).parent == index && m_maps.at(i).door == node)
+            return i;
+    }
+    return -1;
+}
+
+QList<int> MapSet::behind(int index, int node) const
+{
+    QList<int> ids;
+    const int first = branchAt(index, node);
+    if (first < 0)
+        return ids;
+    // Children come after their parents in the list.
+    QSet<int> under = {first};
+    for (int i = first; i < int(m_maps.size()); ++i) {
+        const SetMap &branch = m_maps.at(i);
+        if (!under.contains(i)) {
+            if (!under.contains(branch.parent))
+                continue;
+            under.insert(i);
+        }
+        const int uplink = uplinkOf(branch.map);
+        for (const MapNode &each : branch.map.nodes) {
+            if (each.id != uplink && !each.maintenance)
+                ids.append(branch.ids.value(each.id));
+        }
+    }
+    return ids;
+}
+
+bool MapSet::build(const QString &asGiven, const NetworkMap *given, QString &error)
+{
+    const QString path = absolute(asGiven);
+    QStringList paths = mapFilesIn(QFileInfo(path).absolutePath());
+    if (!paths.contains(path))
+        paths.prepend(path);
+
+    QHash<QString, Read> read;
+    QHash<int, QStringList> branches;
+    for (const QString &each : paths) {
+        Read &file = read[each];
+        if (given && each == path) {
+            file.ok = true;
+            file.map = *given;
+        } else {
+            file.ok = MapFile::read(each, file.map, file.error);
+        }
+        const int branch = parseMapFileName(each).branch;
+        if (branch != NO_BRANCH)
+            branches[branch].append(each);
+    }
+
+    m_maps.clear();
+    m_problems.clear();
+    if (!read.value(path).ok) {
+        error = read.value(path).error;
+        join();
+        return false;
+    }
+
+    // The first main map that leads to this one is at the top.
+    QString top = path;
+    for (const QString &each : std::as_const(paths)) {
+        const Read &file = read.value(each);
+        if (!file.ok || !file.map.isMain)
+            continue;
+        QStringList ignored;
+        const QList<SetMap> tree = treeOf(each, read, branches, ignored);
+        const bool leads = std::any_of(tree.cbegin(), tree.cend(),
+                                       [&path](const SetMap &map) { return map.path == path; });
+        if (leads) {
+            top = each;
+            break;
+        }
+    }
+    m_maps = treeOf(top, read, branches, m_problems);
+    join();
+    return true;
+}
+
+QList<SetMap> MapSet::treeOf(const QString &top, const QHash<QString, Read> &read,
+                             const QHash<int, QStringList> &branches,
+                             QStringList &problems) const
+{
+    QList<SetMap> tree;
+    SetMap first;
+    first.path = top;
+    first.fileName = parseMapFileName(top);
+    first.map = read.value(top).map;
+    tree.append(first);
+    QSet<QString> taken = {top};
+    for (int i = 0; i < int(tree.size()); ++i) {
+        // Copied: the list grows.
+        const QList<MapNode> nodes = tree.at(i).map.nodes;
+        for (const MapNode &node : nodes) {
+            if (node.branch == NO_BRANCH)
+                continue;
+            const QString number = QString::number(node.branch);
+            const QStringList files = branches.value(node.branch);
+            if (files.isEmpty()) {
+                problems.append(withPlace(number, tr("no such map")));
+                continue;
+            }
+            if (files.size() > 1)
+                problems.append(withPlace(number, tr("several maps")));
+            const QString &path = files.first();
+            if (taken.contains(path)) {
+                problems.append(withPlace(number, tr("led to twice")));
+                continue;
+            }
+            const Read &file = read.value(path);
+            if (!file.ok) {
+                problems.append(file.error);
+                continue;
+            }
+            taken.insert(path);
+            SetMap branch;
+            branch.path = path;
+            branch.fileName = parseMapFileName(path);
+            branch.map = file.map;
+            branch.parent = i;
+            branch.door = node.id;
+            tree.append(branch);
+        }
+    }
+    return tree;
+}
+
+int MapSet::registered(const QString &path, int node)
+{
+    QHash<int, int> &ids = m_registry[path];
+    auto it = ids.find(node);
+    if (it == ids.end())
+        it = ids.insert(node, ++m_lastId);
+    return it.value();
+}
+
+void MapSet::join()
+{
+    m_joined = NetworkMap();
+    m_mapOf.clear();
+    for (int i = 0; i < int(m_maps.size()); ++i) {
+        SetMap &set = m_maps[i];
+        const NetworkMap &map = set.map;
+        set.ids.clear();
+        // Parents come first, so the door has its number already.
+        const int door = i > 0 ? m_maps.at(set.parent).ids.value(set.door) : NO_NODE;
+        const int uplink = i > 0 ? uplinkOf(map) : NO_NODE;
+        for (const MapNode &node : map.nodes) {
+            if (node.id == uplink) {
+                set.ids.insert(node.id, door);
+                continue;
+            }
+            MapNode joined = node;
+            joined.id = registered(set.path, node.id);
+            if (i > 0)
+                joined.name = withPlace(set.fileName.name, node.name);
+            set.ids.insert(node.id, joined.id);
+            m_mapOf.insert(joined.id, i);
+            m_joined.nodes.append(joined);
+        }
+        for (const MapLink &link : map.links) {
+            MapLink joined = link;
+            joined.from = set.ids.value(link.from);
+            joined.to = set.ids.value(link.to);
+            m_joined.links.append(joined);
+        }
+        if (i > 0 && uplink == NO_NODE && !map.nodes.isEmpty()) {
+            MapLink hanging;
+            hanging.from = door;
+            hanging.to = set.ids.value(map.root);
+            m_joined.links.append(hanging);
+        }
+    }
+    if (!m_maps.isEmpty())
+        m_joined.root = m_maps.first().ids.value(m_maps.first().map.root, NO_NODE);
+}
+
+} // namespace pingala

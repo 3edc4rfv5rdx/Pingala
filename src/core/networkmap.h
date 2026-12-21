@@ -11,10 +11,15 @@
 namespace pingala {
 
 // What a node is; it decides the drawing on the map.
-enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other };
+// Uplink: the way back to the map that leads to this one, drawn as a circle
+// with "<<"; it has no address of its own.
+enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink };
 
 // Node numbers are positive; this one stands for "no node".
 constexpr int NO_NODE = 0;
+// Branch numbers, those at the start of the names of their files, are
+// positive too; this one stands for "no branch".
+constexpr int NO_BRANCH = 0;
 
 // Positions and sizes beyond this are a mistake in the file.
 constexpr int MAX_COORDINATE = 100000;
@@ -66,6 +71,9 @@ struct MapNode
     bool maintenance = false;
     // Asked out of work hours too, when the others rest.
     bool roundTheClock = false;
+    // The number of the branch map this node leads to; such a node is drawn
+    // as a pill, and the editor asks an address of it.
+    int branch = NO_BRANCH;
 };
 
 // Where a text stands along a line, in percent of the way it can go.
@@ -100,6 +108,8 @@ struct NetworkMap
 {
     // The node this computer is connected to; NO_NODE only in an empty map.
     int root = NO_NODE;
+    // The map at the top of its branches: they are watched with it.
+    bool isMain = false;
     int itemPercent = USUAL_ITEM_PERCENT;
     QList<MapNode> nodes;
     QList<MapLink> links;
@@ -119,7 +129,7 @@ inline bool operator==(const MapNode &a, const MapNode &b)
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
            && a.limits == b.limits && a.maintenance == b.maintenance
-           && a.roundTheClock == b.roundTheClock;
+           && a.roundTheClock == b.roundTheClock && a.branch == b.branch;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)

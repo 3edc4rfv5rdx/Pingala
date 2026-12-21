@@ -35,6 +35,7 @@ void MapScene::setMap(const NetworkMap &map)
     m_nodes.clear();
     m_links.clear();
     m_shownAddresses.clear();
+    m_doors.clear();
 
     const double scale = map.itemScale();
     for (const MapArea &area : map.areas) {
@@ -98,10 +99,10 @@ void MapScene::showBlinking()
         it.value()->setDim(m_dim && m_blinking.contains(it.key()));
 }
 
-void MapScene::setNodeState(int id, NodeState state)
+void MapScene::setNodeState(int id, NodeState state, NodeState shown)
 {
     if (NodeItem *node = m_nodes.value(id))
-        node->setState(state);
+        node->setState(state, shown);
     if (LinkItem *link = m_links.value(id))
         link->setState(state);
 }
@@ -111,6 +112,16 @@ void MapScene::setAllAddressesShown(bool shown)
     m_allAddressesShown = shown;
     for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
         it.value()->setAddressShown(isAddressShown(it.key()));
+}
+
+int MapScene::doorAt(const QPointF &position) const
+{
+    for (int id : m_doors) {
+        const NodeItem *node = m_nodes.value(id);
+        if (node && node->sceneBoundingRect().contains(position))
+            return id;
+    }
+    return NO_NODE;
 }
 
 void MapScene::toggleAddressAt(const QPointF &position)

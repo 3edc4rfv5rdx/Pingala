@@ -49,7 +49,7 @@ MapSelection withContents(const NetworkMap &map, const MapSelection &selection);
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 
 // Adds copies of the selected nodes, the links between them and the selected
-// areas, shifted by 'delta'; returns the copies.
+// areas, shifted by 'delta'; returns the copies. A copy leads to no branch.
 MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF &delta);
 
 } // namespace pingala

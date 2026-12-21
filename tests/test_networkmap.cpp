@@ -182,10 +182,16 @@ private slots:
         map.nodes[1].maintenance = true;
         QVERIFY(!map.nodes.at(1).roundTheClock);
         map.nodes[1].roundTheClock = true;
+        QCOMPARE(map.nodes.at(0).branch, NO_BRANCH);
+        map.nodes[0].branch = 23;
+        map.nodes[2].kind = NodeKind::Uplink;
+        QVERIFY(!map.isMain);
+        map.isMain = true;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
         NetworkMap again;
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));
         QCOMPARE(again.root, 2);
+        QVERIFY(again.isMain);
         QCOMPARE(again.itemPercent, 150);
         QVERIFY(again.nodes == map.nodes);
         QVERIFY(again.areas == map.areas);

@@ -233,6 +233,18 @@
         <source>Always</source>
         <translation>Постоянно</translation>
     </message>
+    <message>
+        <source>New branch</source>
+        <translation>Новый филиал</translation>
+    </message>
+    <message>
+        <source>Open branch</source>
+        <translation>Открыть филиал</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -420,6 +432,10 @@
         <source>empty</source>
         <translation>пусто</translation>
     </message>
+    <message>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
 </context>
 <context>
     <name>pingala::SettingsDialog</name>
@@ -528,6 +544,21 @@
     <message>
         <source>the message was not sent</source>
         <translation>сообщение не отправлено</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::MapSet</name>
+    <message>
+        <source>no such map</source>
+        <translation>нет такой карты</translation>
+    </message>
+    <message>
+        <source>several maps</source>
+        <translation>несколько карт</translation>
+    </message>
+    <message>
+        <source>led to twice</source>
+        <translation>ведут дважды</translation>
     </message>
 </context>
 </TS>

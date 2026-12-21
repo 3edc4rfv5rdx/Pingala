@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mapeditor.h"
+#include "mapset.h"
 #include "networkmap.h"
 #include "nodestate.h"
 
@@ -34,7 +35,8 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
-    // Shows the map of this file, or in its place what is wrong with it.
+    // Shows the map of this file, or in its place what is wrong with it, and
+    // watches it with its set.
     void openMap(const QString &path);
     // Shows the map chosen last, or the first one in the maps folder.
     void openCurrentMap();
@@ -58,11 +60,34 @@ private:
 
     // Asks for a name and makes an empty map.
     void createMap();
+    // Asks for a name and makes a map of 'number' in its file name: an
+    // empty one, or a branch with its way back. Returns the path; empty when
+    // the user has given up or the file could not be written, which is told.
+    QString createMapFile(const QString &title, int number);
+    // A new branch of the map shown, and the node leading to it where the
+    // menu was opened.
+    void createBranch();
+    // Shows another map of the set; 'automatic': not because the user asked.
+    void goToMap(int index, bool automatic);
+    // Puts the map of the set in m_shown into the editor and the view.
+    void showSetMap();
+    // The map of the set a click on the node of the map shown leads to; -1
+    // when none.
+    int doorTarget(int id) const;
+    void showDoors();
+    // The nodes of the map shown that are among these nodes of the joined
+    // map, or have one of them behind them.
+    QSet<int> shownOf(const QSet<int> &joinedIds) const;
+    // Shows the map where something has just gone down; brings back the top
+    // one when all is well again in the map shown for that.
+    void followFalls();
+    // Whether something in the map of the set, or behind it, is down.
+    bool isDownIn(int index) const;
     // Nothing of a locked map can be changed but the marks of nodes.
     void lockMap(bool locked);
     // Buttons over the map.
     void createOverlays();
-    // Of the nodes of the map, by number.
+    // Of the nodes of the joined map, by number.
     QHash<int, NodeState> nodeStates() const;
     // Looks whether the states of now are an alarm.
     void reviewAlarms();
@@ -107,11 +132,14 @@ private:
         QAction *roundTheClock = nullptr;
     };
     NodeMarks addMarks(QMenu &menu, const QSet<int> &nodes);
+    // The item that goes to the map the one node leads to; null when it
+    // leads nowhere.
+    QAction *addDoor(QMenu &menu, const QSet<int> &nodes);
     // Does nothing when another item was chosen, or none.
     void applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes);
     // All of these nodes have it.
     bool haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const;
-    // The map of the editor as the monitor is to know it now.
+    // The joined map of the set as the monitor is to know it now.
     NetworkMap watchedMap() const;
     // Gives every node drawn the state known now.
     void showStates();
@@ -134,10 +162,15 @@ private:
     ScreenKeeper *m_screenKeeper;
     ScriptNotifier *m_notifier;
     PictureShift *m_pictureShift;
-    // The file last given to openMap().
+    // The file of the map shown, absolute.
     QString m_path;
     // That file could be read: its map is in the editor.
     bool m_hasMap = false;
+    // The maps watched, and which of them is shown; -1 for none.
+    MapSet m_set;
+    int m_shown = -1;
+    // It was shown by followFalls().
+    bool m_autoShown = false;
     bool m_backedUp = false;
     // Why the map is not saved; empty when it is.
     QString m_saveError;

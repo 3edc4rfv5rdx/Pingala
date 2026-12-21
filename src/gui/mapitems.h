@@ -14,6 +14,10 @@ namespace pingala {
 // The filled circle of a node that is down: larger than the plain drawing.
 constexpr double DISC_RADIUS = 42.0;
 
+// The room the drawing of the node takes around its centre, at the usual size:
+// the circle of a node that is down, or the pill of one leading to a branch.
+QRectF nodeDrawingRect(const MapNode &node);
+
 // Where things of a map are drawn; 'scale' is that of its drawings and texts.
 // The part of the line between two nodes that is seen; null when they are too
 // close.
@@ -26,14 +30,19 @@ void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QP
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 
 // The drawing of a node with its name and time of answer below it, and between
-// them its address when that is asked for.
+// them its address when that is asked for. A node leading to a branch is a
+// pill with its name inside.
 class NodeItem : public QGraphicsItem
 {
 public:
     explicit NodeItem(const MapNode &node);
 
+    // Its own state, told in the tool tip.
     NodeState state() const { return m_state; }
-    void setState(NodeState state);
+    // What it is drawn as: its own state, or for a pill what it gathers from
+    // the branch behind it.
+    NodeState shownState() const { return m_shown; }
+    void setState(NodeState state, NodeState shown);
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
     void setAddressShown(bool shown);
@@ -50,13 +59,18 @@ private:
     QString m_host;
     QString m_note;
     QString m_rtt;
+    // Null for a node that is no pill.
+    QRectF m_pill;
     QRectF m_nameRect;
+    // Where the texts under the drawing begin while no address is shown.
+    double m_textTop = 0;
     QRectF m_hostRect;
     // The most room the time of answer takes, below the address; null for a
     // node with no address.
     QRectF m_rttRect;
     QRectF m_bounds;
     NodeState m_state;
+    NodeState m_shown;
     bool m_addressShown = false;
     bool m_maintenance;
     bool m_roundTheClock;

@@ -19,10 +19,12 @@
 #include "theme.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDir>
 #include <QEvent>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -49,8 +51,6 @@ namespace {
 
 const QSize DEFAULT_WINDOW_SIZE(1280, 720);
 const int MESSAGE_MARGIN = 40;
-const char MAP_FILE_FILTER[] = "*.json";
-const char MAP_FILE_SUFFIX[] = ".json";
 // Not allowed in the name of a file on one system or another.
 const char WRONG_NAME_PATTERN[] = R"(^\.|[/\\:*?"<>|])";
 // Of the menu and the properties: the map is edited on a TV.
@@ -71,18 +71,18 @@ const int STATS_INTERVAL_MS = 1000;
 // The maps in the maps folder, by name.
 QStringList mapFiles()
 {
-    const QDir folder(AppSettings::mapsFolder());
-    QStringList paths;
-    const QStringList names =
-        folder.entryList({QLatin1String(MAP_FILE_FILTER)}, QDir::Files, QDir::Name | QDir::IgnoreCase);
-    for (const QString &name : names)
-        paths.append(folder.filePath(name));
-    return paths;
+    return mapFilesIn(AppSettings::mapsFolder());
 }
 
+// The name of the map that is shown; that of a branch without its number.
 QString mapName(const QString &path)
 {
-    return QFileInfo(path).completeBaseName();
+    return parseMapFileName(path).name;
+}
+
+bool isDown(NodeState state)
+{
+    return state == NodeState::Down || state == NodeState::LikelyDown;
 }
 
 void setTextPixels(QWidget *widget, int pixels)
@@ -152,7 +152,8 @@ MainWindow::MainWindow(QWidget *parent)
     createMenus();
     createMenuButton();
 
-    connect(m_monitor, &Monitor::stateChanged, m_view->mapScene(), &MapScene::setNodeState);
+    connect(m_view, &MapView::doorClicked, this,
+            [this](int id) { goToMap(doorTarget(id), false); });
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
     connect(m_monitor, &Monitor::reported, this, &MainWindow::reviewAlarms);
     connect(m_alarms, &Alarms::pendingChanged, this, &MainWindow::showAlarms);
@@ -325,7 +326,7 @@ NetworkMap MainWindow::watchedMap() const
 {
     const bool rests =
         !m_screenKeeper->isWorkTime() && m_screenKeeper->schedule().onlyRoundTheClock;
-    return rests ? restingMap(m_editor->map()) : m_editor->map();
+    return rests ? restingMap(m_set.joined()) : m_set.joined();
 }
 
 bool MainWindow::haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const
@@ -366,15 +367,19 @@ void MainWindow::showLockedMenu(const QPointF &position)
     m_editor->selectForMenu(position, 1 / m_view->currentScale());
     const QSet<int> nodes = m_editor->selection().nodes;
     NodeMarks marks;
+    QAction *door = nullptr;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
+        door = addDoor(menu, nodes);
         marks = addMarks(menu, nodes);
         menu.addSeparator();
     }
     menu.addActions({m_lockAction, m_fitAction});
     const QAction *chosen = menu.exec(QCursor::pos());
     m_editor->endMenu(false); // nothing stays selected
+    if (chosen && chosen == door)
+        goToMap(doorTarget(*nodes.constBegin()), false);
     applyMark(marks, chosen, nodes);
 }
 
@@ -391,13 +396,16 @@ void MainWindow::showMenu(const QPointF &position)
     const MapSelection &selection = m_editor->selection();
     const bool single = selection.count() == 1;
 
+    QAction *door = nullptr;
     QAction *edit = nullptr;
     QAction *link = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
     QAction *addNode = nullptr;
+    QAction *addBranch = nullptr;
     QAction *addArea = nullptr;
+    door = addDoor(menu, selection.nodes);
     if (single)
         edit = menu.addAction(tr("Edit"));
     if (single && !selection.nodes.isEmpty()) {
@@ -417,6 +425,7 @@ void MainWindow::showMenu(const QPointF &position)
         addNode = menu.addAction(tr("New node"));
     }
     if (selection.isEmpty()) {
+        addBranch = menu.addAction(tr("New branch"));
         addArea = menu.addAction(tr("New area"));
         menu.addSeparator();
         menu.addActions({m_undoAction, m_redoAction});
@@ -425,6 +434,13 @@ void MainWindow::showMenu(const QPointF &position)
     }
 
     const QAction *chosen = menu.exec(QCursor::pos());
+    // Copied: going to another map ends the menu.
+    const QSet<int> nodes = selection.nodes;
+    if (chosen && chosen == door) {
+        m_editor->endMenu(false);
+        goToMap(doorTarget(*nodes.constBegin()), false);
+        return;
+    }
     if (chosen && chosen == edit) {
         editProperties();
     } else if (chosen && chosen == link) {
@@ -433,6 +449,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
         removeSelected();
+    } else if (chosen && chosen == addBranch) {
+        createBranch();
     } else if (chosen && (chosen == addNode || chosen == addArea)) {
         if (chosen == addNode)
             m_editor->addNodeAtMenu();
@@ -442,7 +460,7 @@ void MainWindow::showMenu(const QPointF &position)
         if (!editProperties())
             m_editor->undo();
     }
-    applyMark(marks, chosen, selection.nodes);
+    applyMark(marks, chosen, nodes);
     m_editor->endMenu(chosen != nullptr);
 }
 
@@ -533,7 +551,7 @@ void MainWindow::createOverlays()
 QHash<int, NodeState> MainWindow::nodeStates() const
 {
     QHash<int, NodeState> states;
-    for (const MapNode &node : m_editor->map().nodes)
+    for (const MapNode &node : m_set.joined().nodes)
         states.insert(node.id, m_monitor->state(node.id));
     return states;
 }
@@ -543,9 +561,42 @@ void MainWindow::reviewAlarms()
     const QHash<int, NodeState> states = nodeStates();
     // What rests gives no alarm, and nothing is to be known of it.
     m_alarms->update(watchedMap(), states, m_monitor->isOnline());
-    m_status->setCounts(countStates(m_editor->map(), states));
+    m_status->setCounts(countStates(m_set.joined(), states));
     if (!m_screenKeeper->isWorkTime())
         notifyOfNodes(states);
+    showStates();
+    followFalls();
+}
+
+void MainWindow::followFalls()
+{
+    // Not under the hands of the user, nor away from a map not saved.
+    if (m_shown < 0 || !m_editor->isLocked() || !m_saveError.isEmpty()
+        || QApplication::activeModalWidget() || QApplication::activePopupWidget())
+        return;
+    const QSet<int> &fallen = m_alarms->tracker().newlyFallen();
+    int target = -1;
+    for (int id : fallen) {
+        const int index = m_set.mapOf(id);
+        // What falls in the map shown is seen already.
+        if (index == m_shown)
+            return;
+        target = std::max(target, index);
+    }
+    if (target >= 0)
+        goToMap(target, target > 0);
+    else if (m_autoShown && !isDownIn(m_shown))
+        goToMap(0, false);
+}
+
+bool MainWindow::isDownIn(int index) const
+{
+    if (index <= 0)
+        return false;
+    const SetMap &shown = m_set.maps().at(index);
+    const QList<int> ids = m_set.behind(shown.parent, shown.door);
+    return std::any_of(ids.cbegin(), ids.cend(),
+                       [this](int id) { return isDown(m_monitor->state(id)); });
 }
 
 void MainWindow::notifyOfNodes(const QHash<int, NodeState> &states)
@@ -553,7 +604,7 @@ void MainWindow::notifyOfNodes(const QHash<int, NodeState> &states)
     const QSet<int> changed =
         m_alarms->tracker().newlyFallen() + m_alarms->tracker().newlyRisen();
     const QString time = QTime::currentTime().toString(QLatin1String(MESSAGE_TIME_FORMAT));
-    for (const MapNode &node : m_editor->map().nodes) {
+    for (const MapNode &node : m_set.joined().nodes) {
         if (!changed.contains(node.id))
             continue;
         QStringList parts = {time, node.name, node.host};
@@ -572,7 +623,22 @@ void MainWindow::showAlarms()
     m_acknowledgeAction->setEnabled(pending);
     m_acknowledgeButton->setVisible(pending);
     m_view->setFrameColor(m_alarms->frameColor());
-    m_view->mapScene()->setBlinking(m_alarms->unacknowledged());
+    m_view->mapScene()->setBlinking(shownOf(m_alarms->unacknowledged()));
+}
+
+QSet<int> MainWindow::shownOf(const QSet<int> &joinedIds) const
+{
+    QSet<int> ids;
+    for (const MapNode &node : m_editor->map().nodes) {
+        const QList<int> behind = m_set.behind(m_shown, node.id);
+        const bool has =
+            joinedIds.contains(m_set.joinedId(m_shown, node.id))
+            || std::any_of(behind.cbegin(), behind.cend(),
+                           [&joinedIds](int id) { return joinedIds.contains(id); });
+        if (has)
+            ids.insert(node.id);
+    }
+    return ids;
 }
 
 void MainWindow::showScreensaver(bool on)
@@ -601,7 +667,7 @@ void MainWindow::sumUpNight()
     const QSet<int> down = m_alarms->unacknowledged();
     QStringList downNames;
     QStringList recoveredNames;
-    for (const MapNode &node : m_editor->map().nodes) {
+    for (const MapNode &node : m_set.joined().nodes) {
         const QString name = node.name.isEmpty() ? node.host : node.name;
         if (down.contains(node.id))
             downNames.append(name);
@@ -702,23 +768,59 @@ void MainWindow::chooseMap(const QString &path)
 
 void MainWindow::createMap()
 {
-    const QString name = QInputDialog::getText(this, tr("New map"), tr("Name")).trimmed();
-    if (name.isEmpty())
+    const QString path = createMapFile(tr("New map"), NO_BRANCH);
+    if (path.isEmpty())
         return;
-    const QString path =
-        QDir(AppSettings::mapsFolder()).filePath(name + QLatin1String(MAP_FILE_SUFFIX));
+    chooseMap(path);
+    if (m_path == path)
+        lockMap(false); // there is all to be drawn yet
+}
+
+QString MainWindow::createMapFile(const QString &title, int number)
+{
+    const QString name = QInputDialog::getText(this, title, tr("Name")).trimmed();
+    if (name.isEmpty())
+        return QString();
+    const bool isBranch = number != NO_BRANCH;
+    // A branch stands beside the map leading to it.
+    const QString folder =
+        isBranch ? QFileInfo(m_path).absolutePath() : AppSettings::mapsFolder();
+    const QString path = QDir(folder).absoluteFilePath(
+        isBranch ? branchFileName(number, name) : name + QLatin1String(MAP_FILE_SUFFIX));
+    NetworkMap map;
+    if (isBranch) {
+        MapNode back;
+        back.kind = NodeKind::Uplink;
+        back.name = mapName(m_path);
+        addNode(map, back);
+    }
     QString error;
     if (name.contains(QRegularExpression(QLatin1String(WRONG_NAME_PATTERN))))
         error = withPlace(name, tr("wrong name"));
     else if (QFileInfo::exists(path))
         error = withPlace(name, tr("already exists"));
-    else if (MapFile::write(path, NetworkMap(), error)) {
-        chooseMap(path);
-        if (m_path == path)
-            lockMap(false); // there is all to be drawn yet
+    else if (MapFile::write(path, map, error))
+        return path;
+    QMessageBox::warning(this, title, error);
+    return QString();
+}
+
+void MainWindow::createBranch()
+{
+    if (m_shown < 0)
         return;
+    const int number = nextBranchNumber(QFileInfo(m_path).absolutePath());
+    const QString path = createMapFile(tr("New branch"), number);
+    if (path.isEmpty())
+        return;
+    // The map at the top of the set becomes a main one.
+    const bool isTop = m_set.maps().at(m_shown).parent < 0;
+    m_editor->addBranchAtMenu(number, parseMapFileName(path).name, isTop);
+    // Given up before the node has got its address: the branch goes too.
+    if (!editProperties()) {
+        m_editor->undo();
+        QFile::remove(path);
     }
-    QMessageBox::warning(this, tr("New map"), error);
 }
 
 bool MainWindow::saveMap()
@@ -743,6 +845,9 @@ bool MainWindow::leaveMap()
 
 void MainWindow::takeEditedMap()
 {
+    // A branch may have come or gone with the step.
+    m_set.load(m_path, m_editor->map());
+    m_shown = m_set.indexOf(m_path);
     m_monitor->updateMap(watchedMap());
     reviewAlarms(); // maintenance changes no state
     drawEditedMap();
@@ -752,6 +857,7 @@ void MainWindow::takeEditedMap()
 void MainWindow::drawEditedMap()
 {
     m_view->mapScene()->updateMap(m_editor->shownMap());
+    showDoors();
     showStates();
     showTitle();
     showStats();
@@ -761,8 +867,84 @@ void MainWindow::showStates()
 {
     MapScene *scene = m_view->mapScene();
     const QList<int> ids = scene->nodeIds();
-    for (int id : ids)
-        scene->setNodeState(id, m_monitor->state(id));
+    for (int id : ids) {
+        const NodeState own = m_monitor->state(m_set.joinedId(m_shown, id));
+        const QList<int> behind = m_set.behind(m_shown, id);
+        QList<NodeState> states;
+        for (int each : behind)
+            states.append(m_monitor->state(each));
+        scene->setNodeState(id, own, gatheredState(own, states));
+    }
+}
+
+int MainWindow::doorTarget(int id) const
+{
+    const int branch = m_set.branchAt(m_shown, id);
+    if (branch >= 0)
+        return branch;
+    const NetworkMap &map = m_editor->map();
+    const int index = nodeIndex(map, id);
+    if (index < 0 || map.nodes.at(index).kind != NodeKind::Uplink || m_shown < 0)
+        return -1;
+    return m_set.maps().at(m_shown).parent;
+}
+
+void MainWindow::showDoors()
+{
+    QSet<int> doors;
+    for (const MapNode &node : m_editor->map().nodes) {
+        if (doorTarget(node.id) >= 0)
+            doors.insert(node.id);
+    }
+    m_view->mapScene()->setDoors(doors);
+}
+
+QAction *MainWindow::addDoor(QMenu &menu, const QSet<int> &nodes)
+{
+    if (nodes.size() != 1)
+        return nullptr;
+    const int id = *nodes.constBegin();
+    const int target = doorTarget(id);
+    if (target < 0)
+        return nullptr;
+    QAction *door = menu.addAction(m_set.branchAt(m_shown, id) == target ? tr("Open branch")
+                                                                         : tr("Back"));
+    menu.addSeparator();
+    return door;
+}
+
+void MainWindow::goToMap(int index, bool automatic)
+{
+    if (index < 0 || index >= int(m_set.maps().size()))
+        return;
+    if (index == m_shown) {
+        m_autoShown = m_autoShown && automatic;
+        return;
+    }
+    if (!leaveMap())
+        return;
+    m_path = m_set.maps().at(index).path;
+    m_shown = index;
+    m_autoShown = automatic;
+    m_backedUp = false;
+    m_saveError.clear();
+    showSetMap();
+}
+
+void MainWindow::showSetMap()
+{
+    const NetworkMap map = m_shown >= 0 ? m_set.maps().at(m_shown).map : NetworkMap();
+    setWindowTitle(QFileInfo(m_path).isFile() ? mapName(m_path) + QStringLiteral(" - Pingala")
+                                              : QStringLiteral("Pingala"));
+    m_editor->open(map);
+    m_view->setMap(map);
+    showDoors();
+    showStates(); // what rests is not merely unknown
+    showAlarms();
+    showTitle();
+    showStats();
+    showCondition();
+    enableEditActions();
 }
 
 void MainWindow::showTitle()
@@ -785,32 +967,23 @@ void MainWindow::openCurrentMap()
 
 void MainWindow::openMap(const QString &path)
 {
-    m_path = path;
-    m_hasMap = false;
+    m_path = QFileInfo(path).absoluteFilePath();
     m_backedUp = false;
     m_saveError.clear();
-    NetworkMap map;
     QString error;
-    const bool isFile = QFileInfo(path).isFile();
-    if (!isFile)
+    m_hasMap = m_set.load(m_path, error);
+    if (!QFileInfo(m_path).isFile())
         error = withPlace(path, tr("no map"));
-    else
-        m_hasMap = MapFile::read(path, map, error);
-    setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - Pingala") : QStringLiteral("Pingala"));
+    m_shown = m_set.indexOf(m_path);
+    m_autoShown = false;
 
-    m_editor->open(map);
     m_alarms->reset();
     m_summary->hide();
     m_monitor->setMap(watchedMap());
-    m_view->setMap(map);
-    showStates(); // what rests is not merely unknown
-    m_status->setCounts(countStates(map, nodeStates()));
-    showTitle();
-    showStats();
-    showCondition();
+    m_status->setCounts(countStates(m_set.joined(), nodeStates()));
+    showSetMap();
     m_message->setText(error);
     m_pages->setCurrentWidget(m_hasMap ? static_cast<QWidget *>(m_view) : m_message);
-    enableEditActions();
 }
 
 void MainWindow::showCondition()
@@ -824,6 +997,7 @@ void MainWindow::showCondition()
         lines.append(tr("No network"));
     if (!m_notifier->error().isEmpty())
         lines.append(m_notifier->error());
+    lines.append(m_set.problems());
     m_banner->setText(lines.join(QLatin1Char('\n')));
     m_banner->setVisible(!lines.isEmpty());
 }
@@ -833,7 +1007,7 @@ void MainWindow::showStats()
     MapScene *scene = m_view->mapScene();
     const QList<int> ids = scene->nodeIds();
     for (int id : ids)
-        scene->setNodeStats(id, m_monitor->stats(id));
+        scene->setNodeStats(id, m_monitor->stats(m_set.joinedId(m_shown, id)));
 }
 
 void MainWindow::changeEvent(QEvent *event)

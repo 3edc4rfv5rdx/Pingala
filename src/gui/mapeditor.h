@@ -53,6 +53,9 @@ public:
     void endMenu(bool chosen);
     // Add a new one where the menu was opened.
     void addNodeAtMenu();
+    // A node leading to the branch; the map becomes a main one with it when
+    // 'makeMain' says so.
+    void addBranchAtMenu(int branch, const QString &name, bool makeMain);
     void addAreaAtMenu();
     // Draws a link from the selected node after the pointer; the next click
     // on a node puts it there.

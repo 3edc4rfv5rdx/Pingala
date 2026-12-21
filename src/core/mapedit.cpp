@@ -160,7 +160,10 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
     for (const MapNode &node : nodes) {
         if (!parts.nodes.contains(node.id))
             continue;
-        const int id = addNode(map, node);
+        // A branch has one way to it.
+        MapNode copy = node;
+        copy.branch = NO_BRANCH;
+        const int id = addNode(map, copy);
         numbers.insert(node.id, id);
         copies.nodes.insert(id);
     }

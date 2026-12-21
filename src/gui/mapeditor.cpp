@@ -34,11 +34,12 @@ const QPointF COPY_SHIFT(2 * MapEditor::GRID_STEP, 2 * MapEditor::GRID_STEP);
 const int ITEM_PERCENT_STEP = 25;
 
 // What a press on the node falls into; 'scale' is that of the map's items.
-QRectF nodeRect(const QPointF &center, double scale)
+QRectF nodeRect(const MapNode &node, double scale)
 {
-    const double radius = DISC_RADIUS * scale;
-    return QRectF(center.x() - radius, center.y() - radius, 2 * radius,
-                  2 * radius + NODE_TEXT_HEIGHT * scale);
+    const QRectF drawing = nodeDrawingRect(node);
+    const QRectF scaled(drawing.topLeft() * scale,
+                        QSizeF(drawing.width(), drawing.height() + NODE_TEXT_HEIGHT) * scale);
+    return scaled.translated(node.position);
 }
 
 double onGrid(double value)
@@ -190,7 +191,9 @@ void MapEditor::changeNode(const MapNode &node, bool isRoot)
     after.nodes[index] = node;
     if (isRoot)
         after.root = node.id;
-    m_lastKind = node.kind;
+    // A map has one way back.
+    if (node.kind != NodeKind::Uplink)
+        m_lastKind = node.kind;
     if (!(node == m_map.nodes.at(index)) || after.root != m_map.root)
         commit(after, m_selection);
 }
@@ -237,7 +240,7 @@ int MapEditor::nodeAt(const QPointF &position) const
 {
     // The last one is drawn on top.
     for (int i = int(m_map.nodes.size()) - 1; i >= 0; --i) {
-        if (nodeRect(m_map.nodes.at(i).position, m_map.itemScale()).contains(position))
+        if (nodeRect(m_map.nodes.at(i), m_map.itemScale()).contains(position))
             return m_map.nodes.at(i).id;
     }
     return NO_NODE;
@@ -650,6 +653,20 @@ void MapEditor::addNodeAtMenu()
     commit(after, selection);
 }
 
+void MapEditor::addBranchAtMenu(int branch, const QString &name, bool makeMain)
+{
+    NetworkMap after = m_map;
+    after.isMain = after.isMain || makeMain;
+    MapNode node;
+    node.kind = NodeKind::Router;
+    node.position = onGrid(m_menuAt);
+    node.name = name;
+    node.branch = branch;
+    MapSelection selection;
+    selection.nodes.insert(addNode(after, node));
+    commit(after, selection);
+}
+
 void MapEditor::addAreaAtMenu()
 {
     NetworkMap after = m_map;
@@ -694,7 +711,7 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
     painter->setBrush(Qt::NoBrush);
     for (const MapNode &node : m_shown.nodes) {
         if (m_selection.nodes.contains(node.id))
-            painter->drawRect(nodeRect(node.position, m_shown.itemScale()));
+            painter->drawRect(nodeRect(node, m_shown.itemScale()));
     }
     for (int index : m_selection.links)
         painter->drawLine(lineOf(m_shown, m_shown.links.at(index)));

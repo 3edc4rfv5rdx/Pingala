@@ -16,6 +16,7 @@ const char FILE_TYPE_MAP[] = "pingala-map";
 const int MAP_FORMAT = 1;
 
 const char KEY_ROOT[] = "root";
+const char KEY_MAIN[] = "main";
 const char KEY_ITEM_PERCENT[] = "itemPercent";
 const char KEY_NODES[] = "nodes";
 const char KEY_LINKS[] = "links";
@@ -31,6 +32,7 @@ const char KEY_LOSS[] = "lossPercent";
 const char KEY_SLOW[] = "slowMs";
 const char KEY_MAINTENANCE[] = "maintenance";
 const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
+const char KEY_BRANCH[] = "branch";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -49,7 +51,7 @@ const QStringList &kindNames()
     static const QStringList names = {
         QStringLiteral("router"),   QStringLiteral("wifi"),   QStringLiteral("switch"),
         QStringLiteral("ap"),       QStringLiteral("server"), QStringLiteral("tv"),
-        QStringLiteral("internet"), QStringLiteral("other"),
+        QStringLiteral("internet"), QStringLiteral("other"),  QStringLiteral("uplink"),
     };
     return names;
 }
@@ -190,6 +192,7 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
             object.insert(QLatin1String(KEY_MAINTENANCE), true);
         if (node.roundTheClock)
             object.insert(QLatin1String(KEY_ROUND_THE_CLOCK), true);
+        putUnusual(object, KEY_BRANCH, node.branch, NO_BRANCH);
         nodes.append(object);
     }
     QJsonArray links;
@@ -216,6 +219,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
     QJsonObject root = JsonFile::withHeader(FILE_TYPE_MAP, MAP_FORMAT);
     if (map.root != NO_NODE)
         root.insert(QLatin1String(KEY_ROOT), map.root);
+    if (map.isMain)
+        root.insert(QLatin1String(KEY_MAIN), true);
     putUnusual(root, KEY_ITEM_PERCENT, map.itemPercent, USUAL_ITEM_PERCENT);
     root.insert(QLatin1String(KEY_NODES), nodes);
     root.insert(QLatin1String(KEY_LINKS), links);
@@ -264,6 +269,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
+        node.branch = reader.optionalInteger(object, KEY_BRANCH, where, 1, INT_MAX, NO_BRANCH);
         groups.insert(node.id, node.id);
         result.nodes.append(node);
     }
@@ -307,6 +313,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         result.areas.append(area);
     }
 
+    result.isMain = reader.optionalFlag(root, KEY_MAIN, QString());
     result.itemPercent = reader.optionalInteger(root, KEY_ITEM_PERCENT, QString(),
                                                 MIN_ITEM_PERCENT, MAX_ITEM_PERCENT,
                                                 USUAL_ITEM_PERCENT);

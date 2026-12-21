@@ -51,6 +51,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("TV"), int(NodeKind::Tv));
     m_kind->addItem(tr("Internet"), int(NodeKind::Internet));
     m_kind->addItem(tr("Other"), int(NodeKind::Other));
+    m_kind->addItem(tr("Return"), int(NodeKind::Uplink));
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
     addRow(tr("Type"), m_kind);
     m_note = addField(tr("Note"), node.note);
@@ -92,6 +93,14 @@ bool PropertiesDialog::applyNode()
         return refuse(m_name, tr("empty"));
     node.host = m_host->text().trimmed();
     node.kind = static_cast<NodeKind>(m_kind->currentData().toInt());
+    // The way back is the node leading here, pinged on the other map.
+    const bool isUplink = node.kind == NodeKind::Uplink;
+    if (isUplink) {
+        node.host.clear();
+        node.branch = NO_BRANCH;
+    }
+    if (node.branch != NO_BRANCH && node.host.isEmpty())
+        return refuse(m_host, tr("empty"));
     node.note = m_note->text().trimmed();
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, node.limits.intervalMs,
                     MS_PER_SECOND)
@@ -99,7 +108,7 @@ bool PropertiesDialog::applyNode()
         || !readNumber(m_loss, LOSS_PERCENT_RANGE, COMMON_LIMIT, node.limits.lossPercent)
         || !readNumber(m_slow, SLOW_MS_RANGE, COMMON_LIMIT, node.limits.slowMs))
         return false;
-    m_editor->changeNode(node, m_root->isChecked());
+    m_editor->changeNode(node, m_root->isChecked() || isUplink);
     return true;
 }
 

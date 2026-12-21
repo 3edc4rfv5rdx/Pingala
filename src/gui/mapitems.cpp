@@ -19,6 +19,7 @@ namespace {
 
 // Text sizes, in map units.
 const int NAME_SIZE = 18;
+const int PILL_NAME_SIZE = 24;
 const int HOST_SIZE = 15;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
@@ -31,6 +32,9 @@ const double TEXT_GAP = 4.0;
 // A link ends this far from the centre of a node of the usual size.
 const double LINK_GAP = DISC_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
+// The pill of a node leading to a branch: as high as the drawings, and at
+// least as wide as the circle.
+const double PILL_HEIGHT = 2 * ICON_RADIUS;
 // Lines keep their width on screen at any zoom, so zoomed out they cover more
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
@@ -114,6 +118,15 @@ void drawSign(QPainter *painter, const QPainterPath &sign, const QColor &color)
     painter->fillPath(sign, color);
 }
 
+// The pill around the name, centred at (0, 0).
+QRectF pillRect(const QString &name)
+{
+    const double width =
+        std::max(2 * DISC_RADIUS, textSize(name, mapFont(PILL_NAME_SIZE, true)).width()
+                                      + PILL_HEIGHT);
+    return QRectF(-width / 2, -PILL_HEIGHT / 2, width, PILL_HEIGHT);
+}
+
 QFont labelFont(double scale)
 {
     return mapFont(qRound(LABEL_SIZE * scale), false);
@@ -168,6 +181,13 @@ QLineF labelWay(const QLineF &visible, const QSizeF &label)
 }
 
 } // namespace
+
+QRectF nodeDrawingRect(const MapNode &node)
+{
+    if (node.branch != NO_BRANCH)
+        return pillRect(node.name);
+    return QRectF(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
+}
 
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
 {
@@ -229,31 +249,41 @@ NodeItem::NodeItem(const MapNode &node)
     , m_host(node.host)
     , m_note(node.note)
     , m_state(initialState(node))
+    , m_shown(m_state)
     , m_maintenance(node.maintenance)
     , m_roundTheClock(node.roundTheClock)
 {
     setPos(node.position);
 
-    m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
-    m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
+    const QRectF drawing = nodeDrawingRect(node);
+    if (node.branch != NO_BRANCH) {
+        m_pill = drawing;
+        m_nameRect = textSize(m_name, mapFont(PILL_NAME_SIZE, true));
+        m_nameRect.moveCenter(QPointF(0, 0));
+        m_textTop = m_pill.bottom() + TEXT_GAP;
+    } else {
+        m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
+        m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
+        m_textTop = m_nameRect.bottom();
+    }
     m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
-    m_hostRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_hostRect.height() / 2));
+    m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
 
     if (!m_host.isEmpty()) {
         m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS), mapFont(HOST_SIZE, true));
         m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
     }
 
-    const QRectF disc(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
-    m_bounds = (disc | m_nameRect | m_hostRect | m_rttRect)
+    m_bounds = (drawing | m_nameRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
 }
 
-void NodeItem::setState(NodeState state)
+void NodeItem::setState(NodeState state, NodeState shown)
 {
-    if (state == m_state)
+    if (state == m_state && shown == m_shown)
         return;
     m_state = state;
+    m_shown = shown;
     update();
 }
 
@@ -307,24 +337,40 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 {
     Q_UNUSED(option);
     Q_UNUSED(widget);
-    const StateStyle style = stateStyle(m_state, m_maintenance);
+    const StateStyle style = stateStyle(m_shown, m_maintenance);
     const QColor drawing = style.disc ? QColor(Qt::black) : style.color;
+    const QColor fill = m_dim ? style.color.darker(DIM_PERCENT) : style.color;
+    const QColor nameInk = m_roundTheClock ? color::ROUND_THE_CLOCK : color::TEXT;
+    // The signs stand at the ends of a pill.
+    QPointF questionShift;
+    QPointF maintenanceShift;
 
-    if (style.disc) {
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(m_dim ? style.color.darker(DIM_PERCENT) : style.color);
-        painter->drawEllipse(QPointF(0, 0), DISC_RADIUS, DISC_RADIUS);
+    if (!m_pill.isNull()) {
+        // Filled, so that the links under it end at its edge.
+        painter->setPen(linePen(style.color, style.linePixels));
+        painter->setBrush(style.disc ? fill : color::BACKGROUND);
+        const double corner = m_pill.height() / 2;
+        painter->drawRoundedRect(m_pill, corner, corner);
+        painter->setFont(mapFont(PILL_NAME_SIZE, true));
+        painter->setPen(style.disc ? QColor(Qt::black) : nameInk);
+        painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
+        questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
+        maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
+    } else {
+        if (style.disc) {
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(fill);
+            painter->drawEllipse(QPointF(0, 0), DISC_RADIUS, DISC_RADIUS);
+        }
+        painter->setPen(linePen(drawing, style.linePixels));
+        painter->setBrush(Qt::NoBrush);
+        painter->drawPath(m_icon);
+        drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true), nameInk);
     }
-    painter->setPen(linePen(drawing, style.linePixels));
-    painter->setBrush(Qt::NoBrush);
-    painter->drawPath(m_icon);
     if (style.questionMark)
-        drawSign(painter, questionSign(), color::QUESTION);
+        drawSign(painter, questionSign().translated(questionShift), color::QUESTION);
     if (m_maintenance)
-        drawSign(painter, maintenanceSign(), color::TEXT);
-
-    drawText(painter, m_nameRect, m_name, mapFont(NAME_SIZE, true),
-             m_roundTheClock ? color::ROUND_THE_CLOCK : color::TEXT);
+        drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
     // With no address shown the time of answer takes its place. Its patch is
@@ -332,7 +378,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     const QFont rttFont = mapFont(HOST_SIZE, true);
     QRectF rttRect = textSize(m_rtt, rttFont);
     rttRect.moveCenter(m_rttRect.center());
-    rttRect.moveTop(m_addressShown ? m_rttRect.top() : m_nameRect.bottom());
+    rttRect.moveTop(m_addressShown ? m_rttRect.top() : m_textTop);
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 

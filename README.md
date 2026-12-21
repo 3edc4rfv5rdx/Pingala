@@ -4,6 +4,8 @@ A network map that stays on the screen: routers, switches and the links between 
 
 The nodes of a map are pinged and show their state: up, poor, down, or unreachable behind one that is down. Maps are made in the program (New in the main menu, behind the button left of the name of the map): choose Unlock in the menu of the right button, then drag the nodes and click with the right button for what else can be done; a drag with it moves the map itself. Every change is saved at once; the map as it was opened stays beside it in a `.bak` file. They are plain JSON, see `examples/map.json`. The specification is `tz.ru.md` (in Russian).
 
+A map can have branches, maps of their own named `<number>.<name>.json`: on the main map a branch is a pill that takes the colour of the worst in it, a click opens it, and the circle with "<<" there leads back. All of them are pinged at once, and the program shows the map where something has just gone down (New branch in the menu of the right button).
+
 When a node goes down, the screen flashes until it is acknowledged with the space key. Out of work hours a screensaver takes the place of the map, and only the nodes marked Always are pinged; a script of yours is then run with the message as its only argument when one of them goes down or works again (`/etc/SendTelega.sh` unless the settings name another). F11 is full screen.
 
 ## Build

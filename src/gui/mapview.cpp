@@ -209,13 +209,22 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
         if (isEditable())
             m_editor->release();
         else if (isClick)
-            m_scene->toggleAddressAt(mapToScene(event->pos()));
+            clickAt(mapToScene(event->pos()));
         return;
     }
     m_panning = false;
     showCursor();
     if (event->button() == Qt::RightButton && isClick)
         emit menuWanted(mapToScene(event->pos()));
+}
+
+void MapView::clickAt(const QPointF &position)
+{
+    const int door = m_scene->doorAt(position);
+    if (door != NO_NODE)
+        emit doorClicked(door);
+    else
+        m_scene->toggleAddressAt(position);
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
