@@ -47,9 +47,6 @@ public:
     // Where the node is drawn with its texts; empty when it is not on the map.
     QRectF nodeBounds(int id) const;
 
-    // All addresses, in this map and the next ones, while this is on.
-    void setAllAddressesShown(bool shown);
-    bool areAddressesShown() const { return m_allAddressesShown; }
 
     // The nodes a click on which leads to another map; until the next map.
     void setDoors(const QSet<int> &ids) { m_doors = ids; }
@@ -65,7 +62,6 @@ private:
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
-    bool m_allAddressesShown = false;
     QSet<int> m_doors;
     QSet<int> m_blinking;
     bool m_dim = false;

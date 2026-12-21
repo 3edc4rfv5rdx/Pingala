@@ -329,22 +329,18 @@ NodeItem::NodeItem(const MapNode &node)
         if (!m_host.isEmpty())
             m_rttRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_rttRect.height() / 2));
         m_textTop = placeNote(m_pill.bottom() + TEXT_GAP);
-        m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
-        m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
-        m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
-        m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
         if (!m_host.isEmpty()) {
             m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS),
                                  mapFont(HOST_SIZE, true));
-            m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
+            m_rttRect.moveCenter(QPointF(0, m_textTop + m_rttRect.height() / 2));
         }
     }
 
-    m_bounds = (drawing | m_nameRect | m_noteRect | m_hostRect | m_rttRect)
+    m_bounds = (drawing | m_nameRect | m_noteRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
     setStats(NodeStats()); // the tool tip, before anything is known
 }
@@ -364,14 +360,6 @@ void NodeItem::setState(NodeState state, NodeState shown)
         return;
     m_state = state;
     m_shown = shown;
-    update();
-}
-
-void NodeItem::setAddressShown(bool shown)
-{
-    if (shown == m_addressShown)
-        return;
-    m_addressShown = shown;
     update();
 }
 
@@ -454,16 +442,13 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_maintenance)
         drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
     drawText(painter, m_noteRect, m_note, mapFont(HOST_SIZE, false));
-    if (m_addressShown)
-        drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
     if (!m_pill.isNull())
         return;
-    // With no address shown the time of answer takes its place. Its patch is
-    // as wide as the text of now: m_rttRect would cut a link beside it.
+    // Its patch is as wide as the text of now: m_rttRect would cut a link
+    // beside it.
     const QFont rttFont = mapFont(HOST_SIZE, true);
     QRectF rttRect = textSize(m_rtt, rttFont);
     rttRect.moveCenter(m_rttRect.center());
-    rttRect.moveTop(m_addressShown ? m_rttRect.top() : m_textTop);
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 

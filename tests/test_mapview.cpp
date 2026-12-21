@@ -458,7 +458,6 @@ private slots:
         QCOMPARE(view.infoNode(), 1);
         QVERIFY(infoText().contains(QStringLiteral("N1")));
         QVERIFY(infoText().contains(QStringLiteral("10.0.0.1")));
-        QVERIFY(!view.mapScene()->areAddressesShown()); // not on the map
         click(QPointF(400, 0)); // another node
         QCOMPARE(view.infoNode(), 2);
         QVERIFY(infoText().contains(QStringLiteral("10.0.0.2")));
@@ -674,7 +673,6 @@ private slots:
         QVERIFY(!lock->isVisible());
         trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
         QVERIFY(!editor->isLocked());
-        QVERIFY(view->mapScene()->areAddressesShown());
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QCOMPARE(editor->selection().nodes, QSet<int>{2});
