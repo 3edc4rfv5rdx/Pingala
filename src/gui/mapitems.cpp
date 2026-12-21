@@ -332,15 +332,18 @@ NodeItem::NodeItem(const MapNode &node)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
+        // Right under the circle of a node that is down.
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
-        m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
+        m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
+        // Over the lower part of the drawing, so that nothing under it moves
+        // when it is shown.
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
-        m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
+        m_hostRect.moveCenter(QPointF(0, m_nameRect.top() - m_hostRect.height() / 2));
         if (!m_host.isEmpty()) {
             m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS),
                                  mapFont(HOST_SIZE, true));
-            m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
+            m_rttRect.moveCenter(QPointF(0, m_textTop + m_rttRect.height() / 2));
         }
     }
 
@@ -458,12 +461,11 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
     if (!m_pill.isNull())
         return;
-    // With no address shown the time of answer takes its place. Its patch is
-    // as wide as the text of now: m_rttRect would cut a link beside it.
+    // Its patch is as wide as the text of now: m_rttRect would cut a link
+    // beside it.
     const QFont rttFont = mapFont(HOST_SIZE, true);
     QRectF rttRect = textSize(m_rtt, rttFont);
     rttRect.moveCenter(m_rttRect.center());
-    rttRect.moveTop(m_addressShown ? m_rttRect.top() : m_textTop);
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 

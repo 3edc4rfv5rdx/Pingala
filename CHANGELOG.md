@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The name stands closer to the drawing, and the address is written over the drawing, so that the lines under it stay
 - F: A duplicate is linked where its original is
 - E: A click on a pill opens its branch again
 - F: The note of a node is always written under its name
