@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The pattern of branch file names compiles
 - N: Branch maps, shown as pills on the main map and pinged with it, and the map where something has just gone down is shown
 - I: The project is renamed from NetMon to Pingala, with its folder ~/.Pingala and map type pingala-map
 - I: The specification marks what has been built

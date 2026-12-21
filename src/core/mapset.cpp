@@ -53,7 +53,7 @@ MapFileName parseMapFileName(const QString &path)
 {
     MapFileName result;
     result.name = QFileInfo(path).completeBaseName();
-    static const QRegularExpression pattern(QLatin1String(BRANCH_NAME_PATTERN));
+    static const QRegularExpression pattern{QLatin1String(BRANCH_NAME_PATTERN)};
     const QRegularExpressionMatch match = pattern.match(result.name);
     if (!match.hasMatch())
         return result;
