@@ -112,6 +112,16 @@ int MapScene::nodeAt(const QPointF &position) const
     return NO_NODE;
 }
 
+int MapScene::doorAt(const QPointF &position) const
+{
+    for (int id : m_doors) {
+        const NodeItem *node = m_nodes.value(id);
+        if (node && node->sceneBoundingRect().contains(position))
+            return id;
+    }
+    return NO_NODE;
+}
+
 QString MapScene::nodeText(int id) const
 {
     const NodeItem *node = m_nodes.value(id);
