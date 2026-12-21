@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Rename in the main menu renames the map shown, and the nodes leading to it that bore its name
 - F: A click on the speaker turns sound on and off; the right button chooses the output
 - F: The speaker of sound off is struck through from edge to edge of its ring
 - E: The test of the settings reads their fields tab by tab

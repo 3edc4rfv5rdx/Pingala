@@ -36,6 +36,7 @@
 #include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPalette>
@@ -252,6 +253,7 @@ void MainWindow::enableEditActions()
                              && (main || parseMapFileName(m_path).branch == NO_BRANCH));
     m_lockAction->setEnabled(m_hasMap);
     m_fitAction->setEnabled(m_hasMap);
+    m_renameAction->setEnabled(editable && m_shown >= 0);
 }
 
 void MainWindow::nameLockAction()
@@ -527,6 +529,7 @@ void MainWindow::createMenus()
     m_openAction->setShortcut(QKeySequence(QKeySequence::Open));
     m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
+    m_renameAction = m_mainMenu->addAction(QString(), this, &MainWindow::renameMap);
     m_mainMenu->addSeparator();
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
@@ -778,6 +781,7 @@ void MainWindow::retranslate()
     m_mapListMenu->setTitle(tr("&Choose"));
     m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));
+    m_renameAction->setText(tr("&Rename"));
     m_editMenu->setTitle(tr("&Edit"));
     nameLockAction();
     m_lockButton->setText(tr("Lock"));
@@ -863,15 +867,64 @@ QString MainWindow::createMapFile(const QString &title, int number)
         back.name = mapName(m_path);
         addNode(map, back);
     }
-    QString error;
-    if (name.contains(QRegularExpression(QLatin1String(WRONG_NAME_PATTERN))))
-        error = withPlace(name, tr("wrong name"));
-    else if (QFileInfo::exists(path))
-        error = withPlace(name, tr("already exists"));
-    else if (MapFile::write(path, map, error))
+    QString error = nameError(name, path, QString());
+    if (error.isEmpty() && MapFile::write(path, map, error))
         return path;
     QMessageBox::warning(this, title, error);
     return QString();
+}
+
+QString MainWindow::nameError(const QString &name, const QString &path, const QString &own)
+{
+    if (name.contains(QRegularExpression(QLatin1String(WRONG_NAME_PATTERN))))
+        return withPlace(name, tr("wrong name"));
+    // The same file with its letters in another case, where the system does
+    // not tell them apart, is no other one.
+    const QString existing = QFileInfo(path).canonicalFilePath();
+    if (!existing.isEmpty() && existing != QFileInfo(own).canonicalFilePath())
+        return withPlace(name, tr("already exists"));
+    return QString();
+}
+
+void MainWindow::renameMap()
+{
+    if (!m_hasMap || m_editor->isLocked() || m_shown < 0 || !leaveMap())
+        return;
+    const QString title = tr("Rename");
+    const QString oldName = mapName(m_path);
+    bool ok = false;
+    const QString name =
+        QInputDialog::getText(this, title, tr("Name"), QLineEdit::Normal, oldName, &ok).trimmed();
+    if (!ok || name.isEmpty() || name == oldName)
+        return;
+    const QString oldPath = m_path;
+    const QString path =
+        QFileInfo(oldPath).absoluteDir().absoluteFilePath(renamedMapFileName(oldPath, name));
+    QString error = nameError(name, path, oldPath);
+    if (error.isEmpty() && !QFile::rename(oldPath, path))
+        error = withPlace(oldPath, tr("cannot be renamed"));
+    if (!error.isEmpty()) {
+        QMessageBox::warning(this, title, error);
+        return;
+    }
+    if (AppSettings::currentMap() == oldPath)
+        AppSettings::setCurrentMap(path);
+
+    // The nodes leading to it, in the map above and in its branches.
+    QStringList errors;
+    const int branch = m_set.maps().at(m_shown).fileName.branch;
+    for (int i = 0; i < int(m_set.maps().size()); ++i) {
+        const SetMap &other = m_set.maps().at(i);
+        NetworkMap map = other.map;
+        if (i == m_shown || !renameDoors(map, branch, other.parent == m_shown, oldName, name))
+            continue;
+        QString writeError;
+        if (!JsonFile::backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
+            errors.append(writeError);
+    }
+    openMap(path);
+    if (!errors.isEmpty())
+        QMessageBox::warning(this, title, errors.join(QLatin1Char('\n')));
 }
 
 void MainWindow::createBranch()

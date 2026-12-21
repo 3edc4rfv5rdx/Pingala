@@ -76,6 +76,29 @@ QString branchFileName(int branch, const QString &name)
            + name + QLatin1String(MAP_FILE_SUFFIX);
 }
 
+QString renamedMapFileName(const QString &path, const QString &name)
+{
+    static const QRegularExpression pattern{QLatin1String(BRANCH_NAME_PATTERN)};
+    const QRegularExpressionMatch match = pattern.match(QFileInfo(path).completeBaseName());
+    const QString number = match.hasMatch() ? match.captured(1) + QLatin1Char('.') : QString();
+    return number + name + QLatin1String(MAP_FILE_SUFFIX);
+}
+
+bool renameDoors(NetworkMap &map, int branch, bool isBranchOfIt, const QString &from,
+                 const QString &to)
+{
+    bool renamed = false;
+    for (MapNode &node : map.nodes) {
+        const bool leads = (branch != NO_BRANCH && node.branch == branch)
+                           || (isBranchOfIt && node.kind == NodeKind::Uplink);
+        if (leads && node.name == from) {
+            node.name = to;
+            renamed = true;
+        }
+    }
+    return renamed;
+}
+
 int nextBranchNumber(const QString &folder)
 {
     int largest = NO_BRANCH;

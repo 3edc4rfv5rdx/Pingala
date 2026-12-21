@@ -257,6 +257,18 @@
         <source>Sound</source>
         <translation>Звук</translation>
     </message>
+    <message>
+        <source>&amp;Rename</source>
+        <translation>Пере&amp;йменувати</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Перейменувати</translation>
+    </message>
+    <message>
+        <source>cannot be renamed</source>
+        <translation>не перейменовується</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

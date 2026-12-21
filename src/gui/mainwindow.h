@@ -66,6 +66,12 @@ private:
     // empty one, or a branch with its way back. Returns the path; empty when
     // the user has given up or the file could not be written, which is told.
     QString createMapFile(const QString &title, int number);
+    // Why a map cannot be named so, in the file of 'path'; empty when it
+    // can. 'own' is the file of the map renamed, empty for a new one.
+    QString nameError(const QString &name, const QString &path, const QString &own);
+    // Asks for a name of the map shown, and gives it to its file and to the
+    // nodes of the set leading to it that bore the old one.
+    void renameMap();
     // A new branch of the map shown, and the node leading to it where the
     // menu was opened.
     void createBranch();
@@ -214,6 +220,7 @@ private:
     QMenu *m_mainMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
     QAction *m_newAction = nullptr;
+    QAction *m_renameAction = nullptr;
     QAction *m_openAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_fullScreenAction = nullptr;

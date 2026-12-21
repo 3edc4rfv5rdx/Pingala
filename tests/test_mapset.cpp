@@ -68,6 +68,41 @@ class TestMapSet : public QObject
     Q_OBJECT
 
 private slots:
+    void renamesMaps()
+    {
+        QCOMPARE(renamedMapFileName(QStringLiteral("/m/07.Office.json"), QStringLiteral("Shop")),
+                 QStringLiteral("07.Shop.json"));
+        QCOMPARE(renamedMapFileName(QStringLiteral("00.Main.json"), QStringLiteral("Root")),
+                 QStringLiteral("00.Root.json"));
+        QCOMPARE(renamedMapFileName(QStringLiteral("Main.json"), QStringLiteral("1 floor")),
+                 QStringLiteral("1 floor.json"));
+
+        NetworkMap map;
+        MapNode node;
+        node.name = QStringLiteral("Office");
+        node.branch = 7;
+        addNode(map, node); // leads to it
+        node.name = QStringLiteral("Shop door"); // named by the user
+        addNode(map, node);
+        node.name = QStringLiteral("Office");
+        node.branch = 8; // leads elsewhere
+        addNode(map, node);
+        node.branch = NO_BRANCH;
+        node.kind = NodeKind::Uplink; // the way back from a branch of it
+        addNode(map, node);
+        NetworkMap above = map;
+        QVERIFY(renameDoors(above, 7, false, QStringLiteral("Office"), QStringLiteral("Shop")));
+        QCOMPARE(above.nodes.at(0).name, QStringLiteral("Shop"));
+        QCOMPARE(above.nodes.at(1).name, QStringLiteral("Shop door"));
+        QCOMPARE(above.nodes.at(2).name, QStringLiteral("Office"));
+        QCOMPARE(above.nodes.at(3).name, QStringLiteral("Office"));
+        NetworkMap below = map;
+        QVERIFY(renameDoors(below, NO_BRANCH, true, QStringLiteral("Office"), QStringLiteral("Shop")));
+        QCOMPARE(below.nodes.at(0).name, QStringLiteral("Office")); // no number: no branch
+        QCOMPARE(below.nodes.at(3).name, QStringLiteral("Shop"));
+        QVERIFY(!renameDoors(below, 9, false, QStringLiteral("Office"), QStringLiteral("Shop")));
+    }
+
     void readsFileNames()
     {
         MapFileName name = parseMapFileName(QStringLiteral("/m/23.Filial8.json"));
