@@ -70,7 +70,8 @@ private:
     // can. 'own' is the file of the map renamed, empty for a new one.
     QString nameError(const QString &name, const QString &path, const QString &own);
     // Asks for a name of the map shown, and gives it to its file and to the
-    // nodes of the set leading to it that bore the old one.
+    // nodes of the set leading to it that bore the old one. A branch takes
+    // the first number not taken, and the nodes leading to it with it.
     void renameMap();
     // A new branch of the map shown, and the node leading to it where the
     // menu was opened.

@@ -28,18 +28,28 @@ struct MapFileName
 MapFileName parseMapFileName(const QString &path);
 // "23.Filial8.json", "07.Filial7.json"
 QString branchFileName(int branch, const QString &name);
-// The file name of the map of 'path' with another name; a number it has is
-// kept: "07.Office.json" renamed Shop is "07.Shop.json".
-QString renamedMapFileName(const QString &path, const QString &name);
-// When a map is renamed from 'from' to 'to', the nodes of another map that
-// lead to it and still bear the old name take the new one: those leading to
-// its branch number, when it has one, and, when 'isBranchOfIt', the ways back
-// of that map. False when none did.
-bool renameDoors(NetworkMap &map, int branch, bool isBranchOfIt, const QString &from,
-                 const QString &to);
+// A map given another name, and a branch another number with it.
+struct MapRename
+{
+    QString from;
+    QString to;
+    // NO_BRANCH for a map that is no branch.
+    int branch = NO_BRANCH;
+    int newBranch = NO_BRANCH;
+};
+// The file name of the renamed map of 'path': "07.Office.json" renamed Shop
+// as the branch 3 is "03.Shop.json"; "00.Main.json" renamed Root is
+// "00.Root.json".
+QString renamedMapFileName(const QString &path, const MapRename &rename);
+// The nodes of another map that lead to the renamed one follow it: those
+// leading to its branch take the new number, and, with those that are the
+// ways back of a branch of it when 'isBranchOfIt', the new name when they
+// still bear the old one. False when none has changed.
+bool renameDoors(NetworkMap &map, const MapRename &rename, bool isBranchOfIt);
 // The number a new branch in the folder gets: the first one not taken, in the
-// names of the files or by the nodes leading to branches.
-int nextBranchNumber(const QString &folder);
+// names of the files or by the nodes leading to branches. The number 'own',
+// that of a branch being renumbered, counts as not taken.
+int nextBranchNumber(const QString &folder, int own = NO_BRANCH);
 
 // One map of a set.
 struct SetMap

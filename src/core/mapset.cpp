@@ -76,30 +76,36 @@ QString branchFileName(int branch, const QString &name)
            + name + QLatin1String(MAP_FILE_SUFFIX);
 }
 
-QString renamedMapFileName(const QString &path, const QString &name)
+QString renamedMapFileName(const QString &path, const MapRename &rename)
 {
+    if (rename.branch != NO_BRANCH)
+        return branchFileName(rename.newBranch, rename.to);
+    // A number that makes no branch, "00.", is kept.
     static const QRegularExpression pattern{QLatin1String(BRANCH_NAME_PATTERN)};
     const QRegularExpressionMatch match = pattern.match(QFileInfo(path).completeBaseName());
     const QString number = match.hasMatch() ? match.captured(1) + QLatin1Char('.') : QString();
-    return number + name + QLatin1String(MAP_FILE_SUFFIX);
+    return number + rename.to + QLatin1String(MAP_FILE_SUFFIX);
 }
 
-bool renameDoors(NetworkMap &map, int branch, bool isBranchOfIt, const QString &from,
-                 const QString &to)
+bool renameDoors(NetworkMap &map, const MapRename &rename, bool isBranchOfIt)
 {
-    bool renamed = false;
+    bool changed = false;
     for (MapNode &node : map.nodes) {
-        const bool leads = (branch != NO_BRANCH && node.branch == branch)
-                           || (isBranchOfIt && node.kind == NodeKind::Uplink);
-        if (leads && node.name == from) {
-            node.name = to;
-            renamed = true;
+        const bool toBranch = rename.branch != NO_BRANCH && node.branch == rename.branch;
+        if (toBranch && node.branch != rename.newBranch) {
+            node.branch = rename.newBranch;
+            changed = true;
+        }
+        const bool leads = toBranch || (isBranchOfIt && node.kind == NodeKind::Uplink);
+        if (leads && node.name == rename.from && node.name != rename.to) {
+            node.name = rename.to;
+            changed = true;
         }
     }
-    return renamed;
+    return changed;
 }
 
-int nextBranchNumber(const QString &folder)
+int nextBranchNumber(const QString &folder, int own)
 {
     QSet<int> taken;
     const QStringList paths = mapFilesIn(folder);
@@ -113,6 +119,7 @@ int nextBranchNumber(const QString &folder)
         for (const MapNode &node : std::as_const(map.nodes))
             taken.insert(node.branch);
     }
+    taken.remove(own);
     int number = NO_BRANCH + 1;
     while (taken.contains(number))
         ++number;

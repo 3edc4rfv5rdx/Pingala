@@ -898,8 +898,15 @@ void MainWindow::renameMap()
     if (!ok || name.isEmpty() || name == oldName)
         return;
     const QString oldPath = m_path;
-    const QString path =
-        QFileInfo(oldPath).absoluteDir().absoluteFilePath(renamedMapFileName(oldPath, name));
+    const QDir folder = QFileInfo(oldPath).absoluteDir();
+    MapRename rename;
+    rename.from = oldName;
+    rename.to = name;
+    // A branch takes the first number not taken, its own counted as free.
+    rename.branch = m_set.maps().at(m_shown).fileName.branch;
+    if (rename.branch != NO_BRANCH)
+        rename.newBranch = nextBranchNumber(folder.absolutePath(), rename.branch);
+    const QString path = folder.absoluteFilePath(renamedMapFileName(oldPath, rename));
     QString error = nameError(name, path, oldPath);
     if (error.isEmpty() && !QFile::rename(oldPath, path))
         error = withPlace(oldPath, tr("cannot be renamed"));
@@ -912,11 +919,10 @@ void MainWindow::renameMap()
 
     // The nodes leading to it, in the map above and in its branches.
     QStringList errors;
-    const int branch = m_set.maps().at(m_shown).fileName.branch;
     for (int i = 0; i < int(m_set.maps().size()); ++i) {
         const SetMap &other = m_set.maps().at(i);
         NetworkMap map = other.map;
-        if (i == m_shown || !renameDoors(map, branch, other.parent == m_shown, oldName, name))
+        if (i == m_shown || !renameDoors(map, rename, other.parent == m_shown))
             continue;
         QString writeError;
         if (!JsonFile::backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
