@@ -172,8 +172,10 @@ QString hostKey(const QString &host);
 QList<QList<int>> sameHostNodes(const NetworkMap &map);
 
 // How far below the middle of a node the middle of its part stands, at the
-// usual size: the texts of the node go under the part.
-constexpr double PART_SHIFT = 52.0;
+// usual size: the board of an iLO, 24 high, right under the bottom of the
+// drawing of a server, 29 below its middle. The texts of the node go under
+// the part.
+constexpr double PART_SHIFT = 41.0;
 // Between the two lines of "====", at the usual size.
 constexpr double PAIR_GAP = 8.0;
 // Where a part of 'whole' stands.

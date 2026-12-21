@@ -166,13 +166,14 @@ QPainterPath nasIcon()
 QPainterPath iloIcon()
 {
     QPainterPath path;
-    path.addRoundedRect(QRectF(-26, -12, 52, 24), CORNER, CORNER);
-    path.addEllipse(QPointF(-11, -5), 1.5, 1.5); // i
-    addLine(path, -11, -1, -11, 7);
+    // As wide as a server, so that the two make one body.
+    path.addRoundedRect(QRectF(-17, -ILO_HALF_HEIGHT, 34, 2 * ILO_HALF_HEIGHT), CORNER, CORNER);
+    path.addEllipse(QPointF(-10, -5), 1.5, 1.5); // i
+    addLine(path, -10, -1, -10, 7);
     path.moveTo(-5, -7); // L
     path.lineTo(-5, 7);
-    path.lineTo(2, 7);
-    path.addEllipse(QPointF(11, 0), 5, 7); // O
+    path.lineTo(1, 7);
+    path.addEllipse(QPointF(9, 0), 4.5, 7); // O
     return path;
 }
 

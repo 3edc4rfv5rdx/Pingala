@@ -25,9 +25,11 @@ const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
 // Of the square of a node that is down.
 const double SQUARE_CORNER = 6.0;
-// Half of the height of a part under its node, which leaves a gap between
-// their squares.
-const double PART_HALF = PART_SHIFT - SQUARE_HALF - 2.0;
+// Where the square of a node with a part ends and that of the part begins,
+// below the middle of the node: the bottom of its drawing.
+const double PART_TOP = PART_SHIFT - ILO_HALF_HEIGHT;
+// Below the drawing of a part, as around other drawings.
+const double PART_MARGIN = SQUARE_HALF - ICON_RADIUS;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
 const int LABEL_SIZE = 14;
@@ -210,7 +212,8 @@ QRectF nodeDrawingRect(const MapNode &node)
     if (node.branch != NO_BRANCH)
         return pillRect(node);
     if (node.partOf != NO_NODE)
-        return QRectF(-SQUARE_HALF, -PART_HALF, 2 * SQUARE_HALF, 2 * PART_HALF);
+        return QRectF(-SQUARE_HALF, -ILO_HALF_HEIGHT, 2 * SQUARE_HALF,
+                      2 * ILO_HALF_HEIGHT + PART_MARGIN);
     return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
 }
 
@@ -344,9 +347,13 @@ NodeItem::NodeItem(const MapNode &node, bool hasPart)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
+        // That of a node with a part ends where the part begins.
         m_square = drawing;
+        if (hasPart)
+            m_square.setBottom(PART_TOP);
         // Right under the square of a node that is down, or under its part.
-        const double bottom = hasPart ? PART_SHIFT + PART_HALF : SQUARE_HALF;
+        const double bottom =
+            hasPart ? PART_SHIFT + ILO_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, bottom + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());
