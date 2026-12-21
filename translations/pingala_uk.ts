@@ -293,6 +293,10 @@
         <source>Version %1 is available</source>
         <translation>Доступна версія %1</translation>
     </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

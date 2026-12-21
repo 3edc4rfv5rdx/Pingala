@@ -29,6 +29,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCursor>
+#include <QDialog>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -381,12 +382,31 @@ void MainWindow::showAbout()
     text += QStringLiteral("<p>%1.</p><p>%2: GPL-3.0-or-later</p>")
                 .arg(tr("A network map that stays on the screen and pings its nodes"),
                      tr("License"));
-    QMessageBox box(QMessageBox::NoIcon, aboutTitle(), text, QMessageBox::Ok, this);
-    box.setTextFormat(Qt::RichText);
-    const QPushButton *check = box.addButton(Updater::checkNowTitle(), QMessageBox::ActionRole);
+    QDialog box(this);
+    box.setWindowTitle(aboutTitle());
+    QLabel *label = new QLabel(text);
+    label->setTextFormat(Qt::RichText);
+    label->setWordWrap(true);
+    // The check on the left, apart from the button that closes the window.
+    QPushButton *check = new QPushButton(Updater::checkNowTitle());
+    QPushButton *ok = new QPushButton(tr("OK"));
+    ok->setDefault(true);
+    QHBoxLayout *buttons = new QHBoxLayout;
+    buttons->addWidget(check);
+    buttons->addStretch();
+    buttons->addWidget(ok);
+    QVBoxLayout *layout = new QVBoxLayout(&box);
+    layout->addWidget(label);
+    layout->addLayout(buttons);
+    bool checkAsked = false;
+    connect(check, &QPushButton::clicked, &box, [&box, &checkAsked] {
+        checkAsked = true;
+        box.accept();
+    });
+    connect(ok, &QPushButton::clicked, &box, &QDialog::accept);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
     box.exec();
-    if (box.clickedButton() == check)
+    if (checkAsked)
         m_updater->checkNow(this);
 }
 

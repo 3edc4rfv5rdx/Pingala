@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Check for updates is on the left of About, apart from OK
 - N: A newer release is told on the map once a day, and About checks, downloads and restarts with it
 - F: About says "Build date:" before the date
 - N: About tells the date of the build
