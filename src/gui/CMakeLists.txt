@@ -34,6 +34,9 @@ add_library(pingala_gui STATIC
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia
                       PRIVATE Qt6::Network)
+# Where the program finds the help when it is not installed.
+target_compile_definitions(pingala_gui PRIVATE
+    PINGALA_BUILD_HELP_FILE="${PROJECT_BINARY_DIR}/help/help.html")
 if(NOT WIN32)
     target_link_libraries(pingala_gui PRIVATE Qt6::DBus X11::X11)
 endif()

@@ -44,6 +44,8 @@ const char KEY_ONLY_ROUND_THE_CLOCK[] = "offHours/onlyRoundTheClock";
 const char KEY_NOTIFY_SCRIPT[] = "offHours/notifyScript";
 const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
+// Where the install puts the help, from the folder of the program.
+const char INSTALLED_HELP_FILE[] = "../share/pingala/help/help.html";
 
 // Where the user sees the program.
 QString programFolder()
@@ -181,6 +183,20 @@ QString AppSettings::settingsFile()
 QString AppSettings::historyFolder()
 {
     return pathInDataFolder(HISTORY_FOLDER);
+}
+
+QString AppSettings::helpFile(const QString &language)
+{
+    const QString installed = QDir(QCoreApplication::applicationDirPath())
+                                  .filePath(QLatin1String(INSTALLED_HELP_FILE));
+    const QString english = QFileInfo(installed).isFile()
+                                ? QDir::cleanPath(installed)
+                                : QStringLiteral(PINGALA_BUILD_HELP_FILE);
+    // help.html gives help_ru.html beside it.
+    const QFileInfo info(english);
+    const QString translated = info.dir().filePath(info.completeBaseName() + QLatin1Char('_')
+                                                   + language + QLatin1Char('.') + info.suffix());
+    return !language.isEmpty() && QFileInfo(translated).isFile() ? translated : english;
 }
 
 QString AppSettings::currentMap()

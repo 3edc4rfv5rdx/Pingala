@@ -23,6 +23,8 @@ public:
     static QString mapsFolder();
     // The folder of the history, a file for each month.
     static QString historyFolder();
+    // The help in 'language', or in English when it has none in that one.
+    static QString helpFile(const QString &language);
 
     // The map to show at start; empty when none was chosen yet.
     static QString currentMap();

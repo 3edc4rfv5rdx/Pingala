@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pingala Help</title>
+<style>
+  body { font-family: sans-serif; font-size: 1.2em; max-width: 52em; margin: 2em auto; padding: 0 1em; line-height: 1.5; color: #111; }
+  h1 { margin-bottom: 0.2em; }
+  h2 { margin-top: 1.8em; border-bottom: 1px solid #999; }
+  kbd { border: 1px solid #888; border-radius: 3px; padding: 0 0.3em; background: #eee; }
+  table { border-collapse: collapse; }
+  td { padding: 0.2em 1em 0.2em 0; vertical-align: top; }
+  .dot { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; border: 1px solid #555; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<h1>Pingala @PROJECT_VERSION@</h1>
+<p>A network map that stays on the screen: the nodes of the map are pinged and show their state, and
+when one goes down the screen flashes and a sound is heard.</p>
+
+<h2>Contents</h2>
+<ul>
+  <li><a href="#map">The map</a></li>
+  <li><a href="#states">States</a></li>
+  <li><a href="#alarms">Alarms</a></li>
+  <li><a href="#editing">Making a map</a></li>
+  <li><a href="#branches">Branches</a></li>
+  <li><a href="#hours">Work hours and the screensaver</a></li>
+  <li><a href="#history">History</a></li>
+  <li><a href="#settings">Settings</a></li>
+  <li><a href="#files">Files</a></li>
+  <li><a href="#updates">Updates</a></li>
+  <li><a href="#keys">Keys</a></li>
+</ul>
+
+<h2 id="map">The map</h2>
+<p>The button left of the name of the map opens the main menu: Open, New and Rename for maps, Fit,
+Full screen, Acknowledge, History, Settings, Help, About and Quit.</p>
+<p>The wheel changes the scale; a drag with the right or the middle button moves the map; Fit shows
+all of it again. In the corner are the line of the state, the speaker, the moon that starts the
+screensaver, and the lock while the map can be edited.</p>
+
+<h2 id="states">States</h2>
+<table>
+  <tr><td><span class="dot" style="background:#30d158"></span> green</td><td>up: answers</td></tr>
+  <tr><td><span class="dot" style="background:#ff9500"></span> orange</td><td>poor: answers with losses or slowly</td></tr>
+  <tr><td><span class="dot" style="background:#ff2d23"></span> red</td><td>down: does not answer</td></tr>
+  <tr><td><span class="dot" style="background:#5ac8fa"></span> light blue</td><td>unreachable: silent behind a node that is down</td></tr>
+  <tr><td><span class="dot" style="background:#ffffff"></span> white</td><td>not checked: no address, or not pinged now</td></tr>
+</table>
+<p>A node is down after a few missed answers in a row, and up again after a few answers; how many,
+and what counts as poor, is set in Settings, and for one node in its Edit window. A node under
+maintenance gives no alarm.</p>
+
+<h2 id="alarms">Alarms</h2>
+<p>When a node goes down, the background of the map flashes red and the sound of a fall is heard; when
+it comes back, green and the sound of a rise. The alarm repeats until it is acknowledged with
+<kbd>Space</kbd> or the Acknowledge button.</p>
+<p>A click on the speaker turns the sound off and on; the right button on it chooses the output. When
+the network of this computer itself is lost, the map flashes violet.</p>
+
+<h2 id="editing">Making a map</h2>
+<p>New in the main menu makes a map. To change one, choose Unlock in the menu of the right button.
+Then:</p>
+<ul>
+  <li>the right button on an empty place: New node, New branch, New area, Undo, Redo, Lock, Fit;</li>
+  <li>the right button on a node: Edit, Link, Always, Start maintenance, Duplicate, Delete;</li>
+  <li>a drag with the left button moves what is selected; a frame drawn on an empty place selects
+    several;</li>
+  <li>Link draws a line from the node; the next click on another node ends it.</li>
+</ul>
+<p>Edit sets the type, name and address of a node, the node it is a part of, a note, and its own
+interval, misses, loss and slowness. Every change is saved at once; the map as it was opened stays in
+the <code>bak</code> folder beside it. Lock ends editing.</p>
+
+<h2 id="branches">Branches</h2>
+<p>A big network is a main map and a map of its own for each office or floor. New branch in the menu of
+the right button makes one; on the main map it is a pill with its name, its ping time and the colour
+of the worst node in it. A click opens it; the circle with "&lt;&lt;" leads back.</p>
+<p>All the maps are pinged at once. The program shows the map where something has just gone down, and
+the main map again when all is up. Rename in the main menu renames the map shown, and the nodes that
+lead to it.</p>
+
+<h2 id="hours">Work hours and the screensaver</h2>
+<p>Out of work hours, or after the moon button, a screensaver takes the place of the map. Only the
+nodes marked Always are pinged then, and the script of the settings is run with the message when one
+of them goes down or works again. When the map comes back, a summary tells what went down meanwhile,
+until it is closed.</p>
+<p>In full screen, in work hours, the screen does not blank.</p>
+
+<h2 id="history">History</h2>
+<p>History in the main menu shows, for the dates chosen, how many times each node went down and for how
+long; a click on a line shows its events. The files are in the <code>history</code> folder, a CSV for
+each month; the current and the previous month are kept.</p>
+
+<h2 id="settings">Settings</h2>
+<table>
+  <tr><td>Ping</td><td>language, interval, timeout, misses and answers, what counts as poor</td></tr>
+  <tr><td>Alarms</td><td>repeat, flash, sound, output and the sounds of a fall and a rise</td></tr>
+  <tr><td>Schedule</td><td>work days and hours, the screensaver, keeping the screen on, the script</td></tr>
+  <tr><td>Files</td><td>where the settings, the maps and the history are</td></tr>
+</table>
+
+<h2 id="files">Files</h2>
+<p>Settings, maps and history are in <code>~/.Pingala</code>. When there is a <code>settings.ini</code>
+or a <code>maps</code> folder beside the program (beside the AppImage file), that folder is used
+instead.</p>
+<p>Ping needs a permission, once on every Linux computer; the program tells when it is missing:</p>
+<pre>echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-pingala-ping.conf &amp;&amp; sudo sysctl --system</pre>
+<p><code>pingala --fullscreen</code> starts in full screen; <code>pingala file.json</code> shows another
+map.</p>
+
+<h2 id="updates">Updates</h2>
+<p>Once a day the program looks for a newer release, and tells of one in the corner of the map. Check for
+updates in About downloads it beside the AppImage running, and restarts with it.</p>
+
+<h2 id="keys">Keys</h2>
+<table>
+  <tr><td><kbd>Space</kbd></td><td>Acknowledge</td></tr>
+  <tr><td><kbd>F11</kbd></td><td>Full screen; <kbd>Esc</kbd> leaves it</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>Help</td></tr>
+  <tr><td><kbd>Ctrl+O</kbd>, <kbd>Ctrl+N</kbd></td><td>Open, New</td></tr>
+  <tr><td><kbd>Ctrl+0</kbd></td><td>Fit</td></tr>
+  <tr><td><kbd>Ctrl+L</kbd></td><td>Lock, Unlock</td></tr>
+  <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd></td><td>Undo, Redo</td></tr>
+  <tr><td><kbd>Ctrl+D</kbd>, <kbd>Delete</kbd></td><td>Duplicate, Delete</td></tr>
+  <tr><td><kbd>Ctrl++</kbd>, <kbd>Ctrl+-</kbd></td><td>Larger, Smaller: the drawings and the texts of the map</td></tr>
+  <tr><td><kbd>Ctrl+Q</kbd></td><td>Quit</td></tr>
+</table>
+
+</body>
+</html>

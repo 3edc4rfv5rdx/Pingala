@@ -146,6 +146,8 @@ private:
     void showHistory();
     static QString aboutTitle();
     void showAbout();
+    // Opens the help in the browser.
+    void showHelp();
     // Closes, and starts the new build at 'program' in place of this one.
     void restartWith(const QString &program);
     void showAvailableUpdate();
@@ -254,6 +256,7 @@ private:
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
     QAction *m_historyAction = nullptr;
+    QAction *m_helpAction = nullptr;
     QAction *m_aboutAction = nullptr;
     QAction *m_acknowledgeAction = nullptr;
 };

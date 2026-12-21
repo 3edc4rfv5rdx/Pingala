@@ -297,6 +297,14 @@
         <source>OK</source>
         <translation>OK</translation>
     </message>
+    <message>
+        <source>Hel&amp;p</source>
+        <translation>Довід&amp;ка</translation>
+    </message>
+    <message>
+        <source>Cannot open the help</source>
+        <translation>Не вдається відкрити довідку</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

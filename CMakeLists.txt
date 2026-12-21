@@ -34,6 +34,13 @@ enable_testing()
 
 # The installed layout, as the AppImage carries it.
 include(GNUInstallDirs)
+# The help gets the version in its heading.
+file(GLOB PINGALA_HELP_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/help/*.html")
+foreach(help_file IN LISTS PINGALA_HELP_FILES)
+    get_filename_component(help_name "${help_file}" NAME)
+    configure_file("${help_file}" "${PROJECT_BINARY_DIR}/help/${help_name}" @ONLY)
+endforeach()
+install(DIRECTORY ${PROJECT_BINARY_DIR}/help/ DESTINATION ${CMAKE_INSTALL_DATADIR}/pingala/help)
 install(FILES res/pingala.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES res/pingala.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 

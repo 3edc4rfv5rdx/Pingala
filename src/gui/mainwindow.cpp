@@ -30,6 +30,7 @@
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDialog>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -52,6 +53,7 @@
 #include <QDateTime>
 #include <QTime>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -410,6 +412,19 @@ void MainWindow::showAbout()
         m_updater->checkNow(this);
 }
 
+void MainWindow::showHelp()
+{
+    const QString path = AppSettings::helpFile(currentLanguage());
+    if (QFileInfo(path).isFile() && QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
+        return;
+    QMessageBox box(QMessageBox::Warning, m_helpAction->text().remove(QLatin1Char('&')),
+                    tr("Cannot open the help") + QStringLiteral(": ")
+                        + QDir::toNativeSeparators(path),
+                    QMessageBox::Ok, this);
+    setTextPixels(&box, EDIT_TEXT_PIXELS);
+    box.exec();
+}
+
 void MainWindow::showAvailableUpdate()
 {
     const QString version = m_updater->available();
@@ -656,6 +671,8 @@ void MainWindow::createMenus()
     m_historyAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHistory);
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
+    m_helpAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHelp);
+    m_helpAction->setShortcut(QKeySequence(QKeySequence::HelpContents));
     m_aboutAction = m_mainMenu->addAction(QString(), this, &MainWindow::showAbout);
     m_quitAction = m_mainMenu->addAction(QString(), this, &QWidget::close);
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
@@ -963,6 +980,7 @@ void MainWindow::retranslate()
     m_quitAction->setText(tr("&Quit"));
     m_settingsAction->setText(tr("&Settings"));
     m_historyAction->setText(tr("&History"));
+    m_helpAction->setText(tr("Hel&p"));
     m_aboutAction->setText(aboutTitle());
 
     m_undoAction->setText(tr("Undo"));
