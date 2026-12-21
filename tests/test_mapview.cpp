@@ -290,8 +290,10 @@ private slots:
         HistoryDialog dialog(folder.path());
         const QList<QTableWidget *> tables = dialog.findChildren<QTableWidget *>();
         QCOMPARE(tables.size(), 2);
-        QTableWidget *summaries = tables.at(0);
-        QTableWidget *events = tables.at(1);
+        // Their order among the children is the splitter's: told by columns.
+        const bool summariesFirst = tables.at(0)->columnCount() < tables.at(1)->columnCount();
+        QTableWidget *summaries = tables.at(summariesFirst ? 0 : 1);
+        QTableWidget *events = tables.at(summariesFirst ? 1 : 0);
         QCOMPARE(summaries->rowCount(), 1); // only SW went down
         QCOMPARE(summaries->item(0, 1)->text(), QStringLiteral("SW"));
         QCOMPARE(summaries->item(0, 2)->text(), QStringLiteral("1"));
