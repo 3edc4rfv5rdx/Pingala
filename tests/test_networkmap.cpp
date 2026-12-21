@@ -218,6 +218,7 @@ private slots:
         QCOMPARE(map.nodes.at(0).branch, NO_BRANCH);
         map.nodes[0].branch = 23;
         map.nodes[2].kind = NodeKind::Uplink;
+        map.nodes[1].kind = NodeKind::Nas; // the last of the kinds
         QVERIFY(!map.isMain);
         map.isMain = true;
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));

@@ -397,6 +397,22 @@
         <translation>Телевизор</translation>
     </message>
     <message>
+        <source>Hypervisor</source>
+        <translation>Гипервизор</translation>
+    </message>
+    <message>
+        <source>Virtual machine</source>
+        <translation>Виртуальная машина</translation>
+    </message>
+    <message>
+        <source>Backup server</source>
+        <translation>Сервер копий</translation>
+    </message>
+    <message>
+        <source>NAS</source>
+        <translation>NAS</translation>
+    </message>
+    <message>
         <source>Internet</source>
         <translation>Интернет</translation>
     </message>

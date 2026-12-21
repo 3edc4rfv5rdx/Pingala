@@ -1,5 +1,8 @@
 #include "nodeicons.h"
 
+#include <QLineF>
+
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 
@@ -95,6 +98,70 @@ QPainterPath serverIcon()
     return path;
 }
 
+// A tower holding three machines.
+QPainterPath hypervisorIcon()
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-17, -29, 34, 58), CORNER, CORNER);
+    for (double top : {-23.0, -9.0, 5.0})
+        path.addRect(QRectF(-10, top, 20, 10));
+    path.addEllipse(QPointF(0, 22), 3, 3);
+    return path;
+}
+
+// A smaller tower of dashes: a machine that is not one.
+QPainterPath virtualMachineIcon()
+{
+    const double left = -13;
+    const double top = -22;
+    const double right = 13;
+    const double bottom = 22;
+    const double dash = 5;
+    const double gap = 4;
+    QPainterPath path;
+    const auto addDashes = [&](const QPointF &from, const QPointF &to) {
+        const double length = QLineF(from, to).length();
+        for (double at = 0; at < length; at += dash + gap) {
+            const double end = std::min(at + dash, length);
+            path.moveTo(from + (to - from) * (at / length));
+            path.lineTo(from + (to - from) * (end / length));
+        }
+    };
+    addDashes(QPointF(left, top), QPointF(right, top));
+    addDashes(QPointF(right, top), QPointF(right, bottom));
+    addDashes(QPointF(right, bottom), QPointF(left, bottom));
+    addDashes(QPointF(left, bottom), QPointF(left, top));
+    addLine(path, -6, -12, 6, -12);
+    addLine(path, -6, -4, 6, -4);
+    path.addEllipse(QPointF(0, 12), 3, 3);
+    return path;
+}
+
+// A tower with a tape cassette, two reels in it.
+QPainterPath backupIcon()
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-17, -29, 34, 58), CORNER, CORNER);
+    addLine(path, -8, -18, 8, -18);
+    addLine(path, -8, -8, 8, -8);
+    path.addRect(QRectF(-11, 3, 22, 16));
+    path.addEllipse(QPointF(-5, 11), 3, 3);
+    path.addEllipse(QPointF(5, 11), 3, 3);
+    return path;
+}
+
+// A box with three slots of disks, a light beside each.
+QPainterPath nasIcon()
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-22, -24, 44, 48), CORNER, CORNER);
+    for (double y : {-12.0, 0.0, 12.0}) {
+        addLine(path, -14, y, 6, y);
+        path.addEllipse(QPointF(13, y), 2, 2);
+    }
+    return path;
+}
+
 // A cloud.
 QPainterPath internetIcon()
 {
@@ -177,6 +244,14 @@ QPainterPath nodeIcon(NodeKind kind)
         return uplinkIcon();
     case NodeKind::Computer:
         return computerIcon();
+    case NodeKind::Hypervisor:
+        return hypervisorIcon();
+    case NodeKind::VirtualMachine:
+        return virtualMachineIcon();
+    case NodeKind::Backup:
+        return backupIcon();
+    case NodeKind::Nas:
+        return nasIcon();
     case NodeKind::Other:
         break;
     }

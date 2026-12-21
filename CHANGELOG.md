@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: New kinds of nodes: hypervisor, virtual machine, backup server and NAS
 - R: The readme tells what the root and the branches are
 - N: The Root switch in Edit marks a map as the root of its branches
 - E: A map file named 00.root is shown as root

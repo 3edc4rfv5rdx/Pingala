@@ -15,7 +15,8 @@ namespace pingala {
 // with "<<"; it has no address of its own.
 // New kinds go to the end: the file names them by their place here.
 enum class NodeKind {
-    Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink, Computer
+    Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink, Computer,
+    Hypervisor, VirtualMachine, Backup, Nas
 };
 
 // Node numbers are positive; this one stands for "no node".

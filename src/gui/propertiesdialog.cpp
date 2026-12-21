@@ -49,6 +49,10 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Switch"), int(NodeKind::Switch));
     m_kind->addItem(tr("Access point"), int(NodeKind::AccessPoint));
     m_kind->addItem(tr("Server"), int(NodeKind::Server));
+    m_kind->addItem(tr("Hypervisor"), int(NodeKind::Hypervisor));
+    m_kind->addItem(tr("Virtual machine"), int(NodeKind::VirtualMachine));
+    m_kind->addItem(tr("Backup server"), int(NodeKind::Backup));
+    m_kind->addItem(tr("NAS"), int(NodeKind::Nas));
     m_kind->addItem(tr("TV"), int(NodeKind::Tv));
     m_kind->addItem(tr("Internet"), int(NodeKind::Internet));
     m_kind->addItem(tr("Computer"), int(NodeKind::Computer));
