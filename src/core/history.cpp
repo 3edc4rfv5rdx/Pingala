@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QPair>
 #include <QRegularExpression>
 #include <QTextStream>
 
@@ -214,6 +215,58 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
         return std::tie(a.map, a.node) < std::tie(b.map, b.node);
     });
     return events;
+}
+
+QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end)
+{
+    const auto isDown = [](NodeState state) {
+        return state == NodeState::Down || state == NodeState::LikelyDown;
+    };
+    QHash<QPair<QString, QString>, NodeSummary> summaries;
+    // Of the nodes down now, since when; not known for those down before the
+    // first of the events.
+    QHash<QPair<QString, QString>, QDateTime> downSince;
+    const auto endDown = [&](const QPair<QString, QString> &key, const QDateTime &time) {
+        summaries[key].downSeconds += std::max<qint64>(0, downSince.take(key).secsTo(time));
+    };
+    for (const HistoryEvent &event : events) {
+        if (event.kind == HistoryEvent::Kind::Stopped) {
+            const QList<QPair<QString, QString>> down = downSince.keys();
+            for (const auto &key : down)
+                endDown(key, event.time);
+            continue;
+        }
+        if (event.kind != HistoryEvent::Kind::State)
+            continue;
+        const QPair<QString, QString> key(event.map, event.node);
+        const bool wasDown = isDown(event.from);
+        const bool nowDown = isDown(event.to);
+        if (!wasDown && nowDown) {
+            NodeSummary &summary = summaries[key];
+            summary.map = event.map;
+            summary.node = event.node;
+            ++summary.falls;
+            downSince.insert(key, event.time);
+        } else if (wasDown && !nowDown) {
+            NodeSummary &summary = summaries[key];
+            summary.map = event.map;
+            summary.node = event.node;
+            if (downSince.contains(key))
+                endDown(key, event.time);
+            else if (event.lastedSeconds > 0)
+                summary.downSeconds += event.lastedSeconds;
+        }
+    }
+    const QList<QPair<QString, QString>> down = downSince.keys();
+    for (const auto &key : down)
+        endDown(key, end);
+
+    QList<NodeSummary> list = summaries.values();
+    std::sort(list.begin(), list.end(), [](const NodeSummary &a, const NodeSummary &b) {
+        return std::tie(b.downSeconds, b.falls, a.map, a.node)
+               < std::tie(a.downSeconds, a.falls, b.map, b.node);
+    });
+    return list;
 }
 
 QString HistoryFiles::pathFor(const QString &folder, const QDate &date)

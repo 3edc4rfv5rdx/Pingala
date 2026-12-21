@@ -132,6 +132,34 @@ private slots:
         QVERIFY(recorder.update(states, places, start.addSecs(90)).isEmpty());
     }
 
+    void sumsUpNodes()
+    {
+        const QDateTime nine(QDate(2026, 12, 21), QTime(9, 0));
+        const QString a = QStringLiteral("A");
+        const QString b = QStringLiteral("B");
+        const QList<HistoryEvent> events{
+            // Down before the events began, for an hour by then.
+            change(nine, b, NodeState::Down, NodeState::Up, 3600),
+            change(nine.addSecs(60), a, NodeState::Up, NodeState::Down, 10),
+            change(nine.addSecs(90), a, NodeState::Down, NodeState::LikelyDown, 30),
+            change(nine.addSecs(120), a, NodeState::LikelyDown, NodeState::Up, 30),
+            change(nine.addSecs(200), a, NodeState::Up, NodeState::Down, 80),
+            // The program stops: what is down then is not known any longer.
+            program(nine.addSecs(260), HistoryEvent::Kind::Stopped),
+            program(nine.addSecs(900), HistoryEvent::Kind::Started),
+            change(nine.addSecs(910), a, NodeState::Unknown, NodeState::Down, 10),
+            change(nine.addSecs(915), b, NodeState::Up, NodeState::Degraded, 10),
+        };
+        const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
+        QCOMPARE(summaries.size(), 2);
+        QCOMPARE(summaries.at(0).node, b); // the longest down first
+        QCOMPARE(summaries.at(0).falls, 0);
+        QCOMPARE(summaries.at(0).downSeconds, 3600);
+        QCOMPARE(summaries.at(1).node, a);
+        QCOMPARE(summaries.at(1).falls, 3);
+        QCOMPARE(summaries.at(1).downSeconds, 60 + 60 + 90); // still down at the end
+    }
+
     void keepsTwoMonths()
     {
         QTemporaryDir temporary;

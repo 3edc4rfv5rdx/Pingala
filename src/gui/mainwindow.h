@@ -142,6 +142,7 @@ private:
     // Of the one part selected; false when the user has cancelled.
     bool editProperties();
     void editSettings();
+    void showHistory();
     // Keeps them, and gives alarms by them.
     void applyAlarmConfig(const AlarmConfig &config);
     // The outputs to choose from.
@@ -243,6 +244,7 @@ private:
     QAction *m_fullScreenAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
+    QAction *m_historyAction = nullptr;
     QAction *m_acknowledgeAction = nullptr;
 };
 

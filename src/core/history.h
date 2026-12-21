@@ -74,6 +74,19 @@ private:
     QHash<int, Seen> m_seen;
 };
 
+// How often a node went down in a period, and for how long in all.
+struct NodeSummary
+{
+    QString map;
+    QString node;
+    int falls = 0;
+    qint64 downSeconds = 0;
+};
+// Of the nodes that went down or were down in these events, given in their
+// order: the longest down first. Down counts until the node works again,
+// the program stops, or 'end'.
+QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end);
+
 // The history is kept in a folder as a CSV file for each month,
 // "2026-12.csv"; that of this month and of the one before are kept.
 class HistoryFiles

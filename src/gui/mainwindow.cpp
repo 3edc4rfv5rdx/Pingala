@@ -3,6 +3,7 @@
 #include "alarms.h"
 #include "alarmsound.h"
 #include "appsettings.h"
+#include "historydialog.h"
 #include "jsonio.h"
 #include "language.h"
 #include "mapscene.h"
@@ -64,6 +65,8 @@ const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
+// Of the window, taken by that of the history.
+const double HISTORY_SHARE = 0.8;
 const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
@@ -351,6 +354,14 @@ void MainWindow::editSettings()
     }
 }
 
+void MainWindow::showHistory()
+{
+    HistoryDialog dialog(AppSettings::historyFolder(), this);
+    setTextPixels(&dialog, EDIT_TEXT_PIXELS);
+    dialog.resize(size() * HISTORY_SHARE);
+    dialog.exec();
+}
+
 void MainWindow::applyAlarmConfig(const AlarmConfig &config)
 {
     AppSettings::setAlarmConfig(config);
@@ -552,6 +563,7 @@ void MainWindow::createMenus()
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
     m_acknowledgeAction->setEnabled(false);
     m_mainMenu->addSeparator();
+    m_historyAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHistory);
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
     m_quitAction = m_mainMenu->addAction(QString(), this, &QWidget::close);
@@ -854,6 +866,7 @@ void MainWindow::retranslate()
     m_fullScreenAction->setText(tr("F&ull screen"));
     m_quitAction->setText(tr("&Quit"));
     m_settingsAction->setText(tr("&Settings"));
+    m_historyAction->setText(tr("&History"));
 
     m_undoAction->setText(tr("Undo"));
     m_redoAction->setText(tr("Redo"));

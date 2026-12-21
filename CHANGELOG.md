@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: History in the main menu lists the nodes that went down with their downtime, and the events of a period
 - N: Every change of the state of a node, and the start and stop of the program, go to the history
 - N: The history is written to a CSV file for each month, of which two are kept
 - E: Keeping the screen on compiles

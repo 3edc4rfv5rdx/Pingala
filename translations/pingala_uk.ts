@@ -269,6 +269,10 @@
         <source>cannot be renamed</source>
         <translation>не перейменовується</translation>
     </message>
+    <message>
+        <source>&amp;History</source>
+        <translation>&amp;Історія</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -706,6 +710,73 @@
     <message>
         <source>not an event</source>
         <translation>не подія</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::HistoryDialog</name>
+    <message>
+        <source>History</source>
+        <translation>Історія</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>З</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>По</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Вузол</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Карта</translation>
+    </message>
+    <message>
+        <source>Falls</source>
+        <translation>Падінь</translation>
+    </message>
+    <message>
+        <source>Down for</source>
+        <translation>Простій</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Час</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адреса</translation>
+    </message>
+    <message>
+        <source>Was</source>
+        <translation>Було</translation>
+    </message>
+    <message>
+        <source>Became</source>
+        <translation>Стало</translation>
+    </message>
+    <message>
+        <source>Lasted</source>
+        <translation>Тривало</translation>
+    </message>
+    <message>
+        <source>All nodes</source>
+        <translation>Усі вузли</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ще %1</translation>
+    </message>
+    <message>
+        <source>Program started</source>
+        <translation>Програму запущено</translation>
+    </message>
+    <message>
+        <source>Program stopped</source>
+        <translation>Програму зупинено</translation>
     </message>
 </context>
 </TS>

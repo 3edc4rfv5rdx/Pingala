@@ -269,6 +269,10 @@
         <source>cannot be renamed</source>
         <translation>не переименовывается</translation>
     </message>
+    <message>
+        <source>&amp;History</source>
+        <translation>Ис&amp;тория</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -706,6 +710,73 @@
     <message>
         <source>not an event</source>
         <translation>не событие</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::HistoryDialog</name>
+    <message>
+        <source>History</source>
+        <translation>История</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>С</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>По</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Узел</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Карта</translation>
+    </message>
+    <message>
+        <source>Falls</source>
+        <translation>Падений</translation>
+    </message>
+    <message>
+        <source>Down for</source>
+        <translation>Простой</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Время</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <source>Was</source>
+        <translation>Было</translation>
+    </message>
+    <message>
+        <source>Became</source>
+        <translation>Стало</translation>
+    </message>
+    <message>
+        <source>Lasted</source>
+        <translation>Длилось</translation>
+    </message>
+    <message>
+        <source>All nodes</source>
+        <translation>Все узлы</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ещё %1</translation>
+    </message>
+    <message>
+        <source>Program started</source>
+        <translation>Программа запущена</translation>
+    </message>
+    <message>
+        <source>Program stopped</source>
+        <translation>Программа остановлена</translation>
     </message>
 </context>
 </TS>

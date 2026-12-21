@@ -1,6 +1,7 @@
 #include "alarms.h"
 #include "alarmsound.h"
 #include "appsettings.h"
+#include "historydialog.h"
 #include "jsonio.h"
 #include "language.h"
 #include "mainwindow.h"
@@ -19,6 +20,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QGraphicsScene>
@@ -32,6 +34,8 @@
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTabWidget>
+#include <QTableWidget>
+#include <QTemporaryDir>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimeEdit>
@@ -256,6 +260,50 @@ private slots:
         config.sound = false;
         sound.setConfig(config);
         QVERIFY(sound.error().isEmpty());
+    }
+
+    void showsHistory()
+    {
+        QTemporaryDir folder;
+        const QDateTime now = QDateTime::currentDateTime().addSecs(-600);
+        const auto add = [&folder](const QDateTime &time, const char *node, NodeState from,
+                                   NodeState to) {
+            HistoryEvent event;
+            event.time = time;
+            event.map = QStringLiteral("Main");
+            event.node = QLatin1String(node);
+            event.from = from;
+            event.to = to;
+            event.lastedSeconds = 5;
+            QString error;
+            QVERIFY2(HistoryFiles::append(folder.path(), event, error), qPrintable(error));
+        };
+        HistoryEvent started;
+        started.time = now;
+        started.kind = HistoryEvent::Kind::Started;
+        QString error;
+        QVERIFY(HistoryFiles::append(folder.path(), started, error));
+        add(now.addSecs(10), "SW", NodeState::Up, NodeState::Down);
+        add(now.addSecs(20), "AP", NodeState::Up, NodeState::Degraded);
+        add(now.addSecs(70), "SW", NodeState::Down, NodeState::Up);
+
+        HistoryDialog dialog(folder.path());
+        const QList<QTableWidget *> tables = dialog.findChildren<QTableWidget *>();
+        QCOMPARE(tables.size(), 2);
+        QTableWidget *summaries = tables.at(0);
+        QTableWidget *events = tables.at(1);
+        QCOMPARE(summaries->rowCount(), 1); // only SW went down
+        QCOMPARE(summaries->item(0, 1)->text(), QStringLiteral("SW"));
+        QCOMPARE(summaries->item(0, 2)->text(), QStringLiteral("1"));
+        QCOMPARE(events->rowCount(), 4);
+        QCOMPARE(events->item(0, 2)->text(), QStringLiteral("SW")); // the newest first
+
+        // Its events, and the start of the program.
+        emit summaries->cellClicked(0, 0);
+        QCOMPARE(events->rowCount(), 3);
+        QComboBox *node = dialog.findChild<QComboBox *>();
+        node->setCurrentIndex(0); // all of them
+        QCOMPARE(events->rowCount(), 4);
     }
 
     void statusCountsNodes()
