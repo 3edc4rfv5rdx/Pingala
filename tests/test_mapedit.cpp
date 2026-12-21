@@ -118,9 +118,14 @@ private slots:
             copyParts(map, MapSelection{{2, 3}, {}, {0}}, QPointF(0, 100));
         QCOMPARE(copies.nodes.size(), 2);
         QCOMPARE(map.nodes.size(), 6);
-        QCOMPARE(map.links.size(), 3); // not the one to node 1
+        QCOMPARE(map.links.size(), 4);
         QCOMPARE(map.links.at(2).label, QStringLiteral("x"));
         QVERIFY(copies.nodes.contains(map.links.at(2).from));
+        // The copy of 2 hangs on 1, as 2 does; that link is no copy.
+        QCOMPARE(map.links.at(3).from, 1);
+        QVERIFY(copies.nodes.contains(map.links.at(3).to));
+        QCOMPARE(map.links.at(3).to, map.links.at(2).from);
+        QCOMPARE(copies.links, QSet<int>{2});
         QCOMPARE(map.areas.size(), 2);
         QCOMPARE(map.areas.at(1).rect, QRectF(0, 100, 50, 50));
         QCOMPARE(map.nodes.at(1).position, QPointF(100, 0));
@@ -134,6 +139,14 @@ private slots:
         const int copy = *copies.nodes.constBegin();
         QCOMPARE(map.nodes.at(nodeIndex(map, copy)).branch, NO_BRANCH);
         QCOMPARE(map.nodes.at(0).branch, 7);
+        QCOMPARE(map.links.size(), 2); // the root hangs on nothing
+        // Node 3 hangs on 2, the other way round in its link.
+        map.links[1] = MapLink{3, 2, QStringLiteral("y")};
+        const MapSelection third = copyParts(map, MapSelection{{3}, {}, {}}, QPointF(0, 100));
+        QCOMPARE(map.links.size(), 3);
+        QCOMPARE(map.links.at(2).from, *third.nodes.constBegin());
+        QCOMPARE(map.links.at(2).to, 2);
+        QCOMPARE(map.links.at(2).label, QStringLiteral("y"));
     }
 };
 

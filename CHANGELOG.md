@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A duplicate is linked where its original is
 - E: A click on a pill opens its branch again
 - F: The note of a node is always written under its name
 - N: An address already used by another node is refused, and those already doubled are shown over the map

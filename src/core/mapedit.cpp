@@ -177,6 +177,19 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         copy.to = numbers.value(link.to);
         map.links.append(copy);
     }
+    // Hung where the originals hang.
+    const QHash<int, int> parents = nodeParents(map);
+    for (const MapLink &link : links) {
+        for (const int end : {link.from, link.to}) {
+            const int other = end == link.from ? link.to : link.from;
+            if (numbers.contains(end) && !numbers.contains(other)
+                && parents.value(end) == other) {
+                MapLink copy = link;
+                (end == link.from ? copy.from : copy.to) = numbers.value(end);
+                map.links.append(copy);
+            }
+        }
+    }
     const QList<MapArea> areas = map.areas;
     for (int i = 0; i < int(areas.size()); ++i) {
         if (!parts.areas.contains(i))
