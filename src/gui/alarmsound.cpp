@@ -31,6 +31,22 @@ AlarmSound::AlarmSound(QObject *parent)
         connect(effect, &QSoundEffect::statusChanged, this, &AlarmSound::showError);
 }
 
+QList<SoundOutput> AlarmSound::outputs(const QString &chosen)
+{
+    QList<SoundOutput> list{{tr("System output"), QString()}};
+    bool found = chosen.isEmpty();
+    const QList<QAudioDevice> devices = QMediaDevices::audioOutputs();
+    for (const QAudioDevice &device : devices) {
+        const QString id = QString::fromUtf8(device.id());
+        list.append({device.description(), id});
+        found = found || id == chosen;
+    }
+    // One unplugged now stays chosen.
+    if (!found)
+        list.append({chosen, chosen});
+    return list;
+}
+
 void AlarmSound::setConfig(const AlarmConfig &config)
 {
     m_config = config;

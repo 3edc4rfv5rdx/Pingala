@@ -258,17 +258,6 @@ private slots:
         QVERIFY(sound.error().isEmpty());
     }
 
-    void statusShowsMuted()
-    {
-        StatusLine status;
-        const QString sign = QString::fromUtf8("\U0001F507");
-        QVERIFY(!status.text().contains(sign));
-        status.setMuted(true);
-        QVERIFY(status.text().contains(sign));
-        status.setMuted(false);
-        QVERIFY(!status.text().contains(sign));
-    }
-
     void statusCountsNodes()
     {
         StatusLine status;

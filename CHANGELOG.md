@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: A speaker button in a ring turns sound on and off and chooses its output; off, its ring is orange
 - F: The settings are on three tabs: Ping, Alarms and Schedule
 - I: Tests check what the sound says is wrong, and the sign of sound off
 - N: Alarms are heard, through the sound output chosen in the settings, with a sign on the map when sound is off

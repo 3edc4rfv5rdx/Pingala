@@ -8,6 +8,14 @@
 
 namespace pingala {
 
+// An output alarms can be heard from.
+struct SoundOutput
+{
+    QString name;
+    // Empty for the system's own.
+    QString id;
+};
+
 // Plays the alarms through the output chosen in the settings. When that
 // output is absent they go to the system's one, and it is told.
 class AlarmSound : public QObject
@@ -16,6 +24,10 @@ class AlarmSound : public QObject
 
 public:
     explicit AlarmSound(QObject *parent = nullptr);
+
+    // Those to choose from: the system's own, every one there now, and the
+    // one of this id when it is not there.
+    static QList<SoundOutput> outputs(const QString &chosen);
 
     void setConfig(const AlarmConfig &config);
     // Nothing is heard while it is; what plays stops.

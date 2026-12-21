@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "alarms.h"
+#include "alarmsound.h"
 #include "appsettings.h"
 #include "jsonio.h"
 #include "language.h"
@@ -19,6 +20,7 @@
 #include "theme.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCursor>
@@ -59,6 +61,9 @@ const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
 const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
+const char SOUND_SIGN[] = "\U0001F50A";  // a speaker
+const char MUTED_SIGN[] = "\U0001F507";  // a speaker struck through
+const int SOUND_RING_PIXELS = 3;
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
@@ -123,6 +128,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
+    , m_soundButton(new QPushButton)
     , m_screensaverButton(new QPushButton)
     , m_lockButton(new QPushButton)
     , m_acknowledgeButton(new QPushButton)
@@ -161,7 +167,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
     connect(&m_alarms->sound(), &AlarmSound::errorChanged, this, &MainWindow::showCondition);
     m_alarms->setConfig(AppSettings::alarmConfig());
-    m_status->setMuted(!m_alarms->config().sound);
+    showSound();
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
             &MainWindow::showScreensaver);
     connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::beginWork);
@@ -327,9 +333,7 @@ void MainWindow::editSettings()
     if (dialog.exec() != QDialog::Accepted)
         return;
     AppSettings::setMonitorConfig(dialog.config());
-    AppSettings::setAlarmConfig(dialog.alarms());
-    m_alarms->setConfig(dialog.alarms());
-    m_status->setMuted(!dialog.alarms().sound);
+    applyAlarmConfig(dialog.alarms());
     AppSettings::setScreenSchedule(dialog.schedule());
     m_screenKeeper->setSchedule(dialog.schedule());
     m_notifier->setScript(dialog.schedule().notifyScript);
@@ -338,6 +342,55 @@ void MainWindow::editSettings()
         AppSettings::setLanguage(dialog.language());
         installLanguage();
     }
+}
+
+void MainWindow::applyAlarmConfig(const AlarmConfig &config)
+{
+    AppSettings::setAlarmConfig(config);
+    m_alarms->setConfig(config);
+    showSound();
+}
+
+void MainWindow::showSoundMenu()
+{
+    AlarmConfig config = m_alarms->config();
+    QMenu menu;
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    QAction *soundAction = menu.addAction(tr("Sound"));
+    soundAction->setCheckable(true);
+    soundAction->setChecked(config.sound);
+    menu.addSeparator();
+    QActionGroup outputGroup(&menu);
+    const QList<SoundOutput> outputs = AlarmSound::outputs(config.soundDevice);
+    for (const SoundOutput &output : outputs) {
+        QAction *action = menu.addAction(output.name);
+        action->setCheckable(true);
+        action->setChecked(output.id == config.soundDevice);
+        action->setData(output.id);
+        outputGroup.addAction(action);
+    }
+    const QAction *chosen =
+        menu.exec(m_soundButton->mapToGlobal(QPoint(0, m_soundButton->height())));
+    if (!chosen)
+        return;
+    if (chosen == soundAction)
+        config.sound = !config.sound;
+    else
+        config.soundDevice = chosen->data().toString();
+    applyAlarmConfig(config);
+}
+
+void MainWindow::showSound()
+{
+    const bool on = m_alarms->config().sound;
+    m_soundButton->setText(QString::fromUtf8(on ? SOUND_SIGN : MUTED_SIGN));
+    // Off, it is to be seen from afar.
+    const QColor ring = on ? color::TEXT : stateStyle(NodeState::Degraded).color;
+    m_soundButton->setStyleSheet(
+        QStringLiteral("QPushButton { border: %1px solid %2; border-radius: %3px; }")
+            .arg(SOUND_RING_PIXELS)
+            .arg(ring.name())
+            .arg(m_soundButton->height() / 2));
 }
 
 NetworkMap MainWindow::watchedMap() const
@@ -538,11 +591,17 @@ void MainWindow::createOverlays()
     m_screensaverButton->setFixedSize(side, side);
     connect(m_screensaverButton, &QPushButton::clicked, m_screenKeeper,
             &ScreenKeeper::startScreensaver);
+    m_soundButton->setText(QString::fromUtf8(SOUND_SIGN));
+    setTextPixels(m_soundButton, OVERLAY_TEXT_PIXELS);
+    m_soundButton->setFocusPolicy(Qt::NoFocus);
+    m_soundButton->setFixedSize(side, side); // round in showSound()
+    connect(m_soundButton, &QPushButton::clicked, this, &MainWindow::showSoundMenu);
     QWidget *corner = new QWidget;
     QHBoxLayout *layout = new QHBoxLayout(corner);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(OVERLAY_GAP);
     layout->addWidget(m_status);
+    layout->addWidget(m_soundButton);
     layout->addWidget(m_screensaverButton);
     layout->addWidget(m_lockButton);
     m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
@@ -736,6 +795,7 @@ void MainWindow::retranslate()
     m_acknowledgeAction->setText(tr("Acknowledge"));
     m_summaryButton->setText(tr("Close"));
     m_screensaverButton->setToolTip(tr("Screensaver"));
+    m_soundButton->setToolTip(tr("Sound"));
     // Spaces make the button wider than its text.
     m_acknowledgeButton->setText(QStringLiteral("  %1  ").arg(m_acknowledgeAction->text()));
     m_fitAction->setText(tr("&Fit"));

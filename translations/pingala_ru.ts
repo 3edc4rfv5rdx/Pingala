@@ -253,6 +253,10 @@
         <source>the same address at %1</source>
         <translation>тот же адрес у %1</translation>
     </message>
+    <message>
+        <source>Sound</source>
+        <translation>Звук</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -572,10 +576,6 @@
         <translation>Звук</translation>
     </message>
     <message>
-        <source>System output</source>
-        <translation>Системный</translation>
-    </message>
-    <message>
         <source>Sound output</source>
         <translation>Вывод звука</translation>
     </message>
@@ -661,6 +661,10 @@
     <message>
         <source>cannot be played</source>
         <translation>не проигрывается</translation>
+    </message>
+    <message>
+        <source>System output</source>
+        <translation>Системный</translation>
     </message>
 </context>
 </TS>

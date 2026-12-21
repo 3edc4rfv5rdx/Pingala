@@ -1,5 +1,6 @@
 #pragma once
 
+#include "alarmtracker.h"
 #include "mapeditor.h"
 #include "mapset.h"
 #include "networkmap.h"
@@ -121,6 +122,11 @@ private:
     // Of the one part selected; false when the user has cancelled.
     bool editProperties();
     void editSettings();
+    // Keeps them, and gives alarms by them.
+    void applyAlarmConfig(const AlarmConfig &config);
+    void showSoundMenu();
+    // The button says whether alarms are heard.
+    void showSound();
     // What can be done with what is at the position.
     void showMenu(const QPointF &position);
     // That of a locked map.
@@ -188,7 +194,10 @@ private:
     QAction *m_smallerAction = nullptr;
     // In the corner of the map.
     StatusLine *m_status;
-    // Beside it; starts the screensaver.
+    // Beside it: whether alarms are heard, and a menu to choose that and the
+    // output.
+    QPushButton *m_soundButton;
+    // Beside it too; starts the screensaver.
     QPushButton *m_screensaverButton;
     // There too while the map is not locked.
     QPushButton *m_lockButton;

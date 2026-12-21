@@ -1,14 +1,13 @@
 #include "settingsdialog.h"
 
+#include "alarmsound.h"
 #include "language.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
-#include <QAudioDevice>
 #include <QLineEdit>
 #include <QLocale>
-#include <QMediaDevices>
 #include <QTimeEdit>
 
 namespace pingala {
@@ -63,13 +62,9 @@ void SettingsDialog::addSound()
     addRow(QString(), m_sound);
 
     m_soundDevice = new QComboBox;
-    m_soundDevice->addItem(tr("System output"), QString());
-    const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
-    for (const QAudioDevice &output : outputs)
-        m_soundDevice->addItem(output.description(), QString::fromUtf8(output.id()));
-    // One unplugged now stays chosen.
-    if (m_soundDevice->findData(m_alarms.soundDevice) < 0)
-        m_soundDevice->addItem(m_alarms.soundDevice, m_alarms.soundDevice);
+    const QList<SoundOutput> outputs = AlarmSound::outputs(m_alarms.soundDevice);
+    for (const SoundOutput &output : outputs)
+        m_soundDevice->addItem(output.name, output.id);
     m_soundDevice->setCurrentIndex(m_soundDevice->findData(m_alarms.soundDevice));
     addRow(tr("Sound output"), m_soundDevice);
 
