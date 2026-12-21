@@ -79,8 +79,16 @@ int nextBranchNumber(const QString &folder)
 {
     int largest = NO_BRANCH;
     const QStringList paths = mapFilesIn(folder);
-    for (const QString &path : paths)
+    for (const QString &path : paths) {
         largest = std::max(largest, parseMapFileName(path).branch);
+        // A node may still lead to a branch whose file is gone.
+        NetworkMap map;
+        QString error;
+        if (!MapFile::read(path, map, error))
+            continue;
+        for (const MapNode &node : std::as_const(map.nodes))
+            largest = std::max(largest, node.branch);
+    }
     return largest + 1;
 }
 

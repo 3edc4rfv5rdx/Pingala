@@ -97,6 +97,9 @@ private slots:
         write(folder, QStringLiteral("4.A.json"), NetworkMap());
         write(folder, QStringLiteral("12.B.json"), NetworkMap());
         QCOMPARE(nextBranchNumber(folder.path()), 13);
+        // Led to still, its file gone.
+        write(folder, QStringLiteral("Main.json"), mainMap(20));
+        QCOMPARE(nextBranchNumber(folder.path()), 21);
     }
 
     void joinsBranch()
