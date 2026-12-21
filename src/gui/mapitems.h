@@ -32,8 +32,8 @@ void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QP
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 
 // The drawing of a node with its name, its note and its time of answer below
-// it; its address is in the tool tip. A node leading to a branch is a pill
-// with its name and time inside.
+// it, and its address before the time when that is asked for. A node leading
+// to a branch is a pill with its name and time inside.
 class NodeItem : public QGraphicsItem
 {
 public:
@@ -47,6 +47,7 @@ public:
     void setState(NodeState state, NodeState shown);
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
+    void setAddressShown(bool shown);
     // The circle of a node that is down is darker, in turn with the bright one.
     void setDim(bool dim);
 
@@ -68,14 +69,16 @@ private:
     QRectF m_nameRect;
     // Null for a node with no note.
     QRectF m_noteRect;
-    // Where the time of answer under the note begins.
+    // Where the texts under the note begin while no address is shown.
     double m_textTop = 0;
-    // The most room the time of answer takes, under the note or inside a
-    // pill; null for a node with no address.
+    QRectF m_hostRect;
+    // The most room the time of answer takes, below the address or inside
+    // a pill; null for a node with no address.
     QRectF m_rttRect;
     QRectF m_bounds;
     NodeState m_state;
     NodeState m_shown;
+    bool m_addressShown = false;
     bool m_maintenance;
     bool m_roundTheClock;
     bool m_dim = false;

@@ -3,6 +3,8 @@
 #include "mapitems.h"
 #include "theme.h"
 
+#include <utility>
+
 namespace pingala {
 
 namespace {
@@ -46,6 +48,7 @@ void MapScene::setMap(const NetworkMap &map)
         NodeItem *item = new NodeItem(node);
         item->setZValue(NODE_LAYER);
         item->setScale(scale);
+        item->setAddressShown(m_allAddressesShown);
         addItem(item);
         m_nodes.insert(node.id, item);
     }
@@ -91,6 +94,13 @@ void MapScene::setNodeState(int id, NodeState state, NodeState shown)
         node->setState(state, shown);
     if (LinkItem *link = m_links.value(id))
         link->setState(state);
+}
+
+void MapScene::setAllAddressesShown(bool shown)
+{
+    m_allAddressesShown = shown;
+    for (NodeItem *node : std::as_const(m_nodes))
+        node->setAddressShown(shown);
 }
 
 int MapScene::nodeAt(const QPointF &position) const
