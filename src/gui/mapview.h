@@ -5,8 +5,10 @@
 #include <QColor>
 #include <QGraphicsView>
 
+class QFrame;
 class QLabel;
 class QGridLayout;
+class QPushButton;
 
 namespace pingala {
 
@@ -14,9 +16,10 @@ class MapEditor;
 class MapScene;
 
 // Shows the map. It is kept fitted to the window until the user zooms it or
-// drags it with the right or the middle button; fitMap() fits it again. A
-// click on a node shows its address, and another one hides it; on a door of
-// the scene it goes to another map instead.
+// drags it with the right or the middle button; fitMap() fits it again. On a
+// locked map a click on a node shows what is known of it in a small window
+// beside it, until it is closed, Esc is pressed or the map clicked elsewhere;
+// on a door of the scene the click goes to another map instead.
 class MapView : public QGraphicsView
 {
     Q_OBJECT
@@ -54,8 +57,14 @@ public:
     // The left button is the editor's while the map is not locked.
     void setEditor(MapEditor *editor);
 
+    // The node whose window is open; NO_NODE when none is.
+    int infoNode() const { return m_infoNode; }
+
 public slots:
     void fitMap();
+    // Says anew what is known of the node of the window: it changes.
+    void refreshInfo();
+    void hideInfo();
     // Draws the map and its title this far from their places, in screen
     // pixels; a fitted map has room for PictureShift::MAX_SHIFT.
     void setShift(const QPoint &shift);
@@ -87,11 +96,17 @@ private:
     void scrollBy(const QPoint &pixels);
     // A left click on a locked map.
     void clickAt(const QPointF &position);
+    // Puts the window beside its node, inside the view.
+    void placeInfo();
+    void scrollContentsBy(int dx, int dy) override;
 
     MapScene *m_scene;
     QLabel *m_title;
     QPoint m_titlePlace;
     QGridLayout *m_overlays;
+    QFrame *m_info;
+    QLabel *m_infoText;
+    int m_infoNode = NO_NODE;
     QColor m_flash = Qt::transparent;
     QColor m_frameColor;
     MapEditor *m_editor = nullptr;

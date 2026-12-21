@@ -3,6 +3,8 @@
 #include "mapitems.h"
 #include "theme.h"
 
+#include <utility>
+
 namespace pingala {
 
 namespace {
@@ -34,7 +36,6 @@ void MapScene::setMap(const NetworkMap &map)
     clear();
     m_nodes.clear();
     m_links.clear();
-    m_shownAddresses.clear();
     m_doors.clear();
 
     const double scale = map.itemScale();
@@ -69,18 +70,6 @@ void MapScene::setMap(const NetworkMap &map)
     m_contentRect = items().isEmpty() ? QRectF() : itemsBoundingRect();
 }
 
-void MapScene::updateMap(const NetworkMap &map)
-{
-    const QSet<int> shown = m_shownAddresses;
-    setMap(map);
-    for (int id : shown) {
-        if (NodeItem *node = m_nodes.value(id)) {
-            m_shownAddresses.insert(id);
-            node->setAddressShown(true);
-        }
-    }
-}
-
 void MapScene::setBlinking(const QSet<int> &ids)
 {
     m_blinking = ids;
@@ -110,33 +99,29 @@ void MapScene::setNodeState(int id, NodeState state, NodeState shown)
 void MapScene::setAllAddressesShown(bool shown)
 {
     m_allAddressesShown = shown;
-    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
-        it.value()->setAddressShown(isAddressShown(it.key()));
+    for (NodeItem *node : std::as_const(m_nodes))
+        node->setAddressShown(shown);
 }
 
-int MapScene::doorAt(const QPointF &position) const
+int MapScene::nodeAt(const QPointF &position) const
 {
-    for (int id : m_doors) {
-        const NodeItem *node = m_nodes.value(id);
-        if (node && node->sceneBoundingRect().contains(position))
-            return id;
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+        if (it.value()->sceneBoundingRect().contains(position))
+            return it.key();
     }
     return NO_NODE;
 }
 
-void MapScene::toggleAddressAt(const QPointF &position)
+QString MapScene::nodeText(int id) const
 {
-    if (m_allAddressesShown)
-        return;
-    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
-        if (!it.value()->sceneBoundingRect().contains(position))
-            continue;
-        const bool shown = !m_shownAddresses.remove(it.key());
-        if (shown)
-            m_shownAddresses.insert(it.key());
-        it.value()->setAddressShown(shown);
-        return;
-    }
+    const NodeItem *node = m_nodes.value(id);
+    return node ? node->toolTip() : QString();
+}
+
+QRectF MapScene::nodeBounds(int id) const
+{
+    const NodeItem *node = m_nodes.value(id);
+    return node ? node->sceneBoundingRect() : QRectF();
 }
 
 void MapScene::setNodeStats(int id, const NodeStats &stats)

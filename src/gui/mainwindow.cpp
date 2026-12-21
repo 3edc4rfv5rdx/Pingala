@@ -257,6 +257,7 @@ void MainWindow::lockMap(bool locked)
             m_view->fitMap(); // parts may have been moved outside
     } else {
         m_pictureShift->stop(); // the map stands still under the mouse
+        m_view->hideInfo(); // the clicks are the editor's now
     }
     enableEditActions();
 }
@@ -856,7 +857,7 @@ void MainWindow::takeEditedMap()
 
 void MainWindow::drawEditedMap()
 {
-    m_view->mapScene()->updateMap(m_editor->shownMap());
+    m_view->mapScene()->setMap(m_editor->shownMap());
     showDoors();
     showStates();
     showTitle();
@@ -1008,6 +1009,7 @@ void MainWindow::showStats()
     const QList<int> ids = scene->nodeIds();
     for (int id : ids)
         scene->setNodeStats(id, m_monitor->stats(m_set.joinedId(m_shown, id)));
+    m_view->refreshInfo();
 }
 
 void MainWindow::changeEvent(QEvent *event)

@@ -268,7 +268,7 @@ private slots:
         scene.setDim(true);
         QVERIFY(!isBright(0));
         QVERIFY(isBright(400));
-        scene.updateMap(sampleMap()); // drawn anew in the midst of it
+        scene.setMap(sampleMap()); // drawn anew in the midst of it
         scene.setNodeState(1, NodeState::Down);
         QVERIFY(!isBright(0));
         scene.setDim(false);
@@ -435,7 +435,7 @@ private slots:
         scene.setNodeState(99, NodeState::Up); // not on the map
     }
 
-    void clickTogglesAddress()
+    void clickShowsNodeInfo()
     {
         MapView view;
         view.resize(800, 600);
@@ -445,15 +445,36 @@ private slots:
             QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
                               view.mapFromScene(position));
         };
-        MapScene *scene = view.mapScene();
-        QVERIFY(!scene->isAddressShown(1));
+        const auto infoText = [&view] {
+            const QList<QLabel *> labels = view.viewport()->findChildren<QLabel *>();
+            for (const QLabel *label : labels) {
+                if (label->isVisible() && label->text().contains(QStringLiteral("10.0.0.")))
+                    return label->text();
+            }
+            return QString();
+        };
+        QCOMPARE(view.infoNode(), NO_NODE);
         click(QPointF(0, 0));
-        QVERIFY(scene->isAddressShown(1));
-        QVERIFY(!scene->isAddressShown(2));
-        click(QPointF(200, 0)); // the link
-        QVERIFY(scene->isAddressShown(1));
+        QCOMPARE(view.infoNode(), 1);
+        QVERIFY(infoText().contains(QStringLiteral("N1")));
+        QVERIFY(infoText().contains(QStringLiteral("10.0.0.1")));
+        QVERIFY(!view.mapScene()->areAddressesShown()); // not on the map
+        click(QPointF(400, 0)); // another node
+        QCOMPARE(view.infoNode(), 2);
+        QVERIFY(infoText().contains(QStringLiteral("10.0.0.2")));
+        click(QPointF(200, 0)); // the link: away
+        QCOMPARE(view.infoNode(), NO_NODE);
+        QVERIFY(infoText().isEmpty());
         click(QPointF(0, 0));
-        QVERIFY(!scene->isAddressShown(1));
+        QTest::keyClick(&view, Qt::Key_Escape);
+        QCOMPARE(view.infoNode(), NO_NODE);
+        click(QPointF(0, 0));
+        QPushButton *close = view.viewport()->findChild<QPushButton *>();
+        QVERIFY(close && close->isVisible());
+        QTest::mouseClick(close, Qt::LeftButton);
+        QCOMPARE(view.infoNode(), NO_NODE);
+        view.setMap(sampleMap());
+        QCOMPARE(view.infoNode(), NO_NODE);
     }
 
     void pillIsDoor()
@@ -478,10 +499,10 @@ private slots:
         click(QPointF(400 + pill.width() / 2 - 5, 0));
         QCOMPARE(doors.count(), 1);
         QCOMPARE(doors.at(0).at(0).toInt(), 2);
-        QVERIFY(!scene->isAddressShown(2));
+        QCOMPARE(view.infoNode(), NO_NODE);
         click(QPointF(0, 0)); // no door
         QCOMPARE(doors.count(), 1);
-        QVERIFY(scene->isAddressShown(1));
+        QCOMPARE(view.infoNode(), 1);
     }
 
     void linkReachesEdgeOfPill()
@@ -653,7 +674,7 @@ private slots:
         QVERIFY(!lock->isVisible());
         trigger(QKeySequence(Qt::CTRL | Qt::Key_L));
         QVERIFY(!editor->isLocked());
-        QVERIFY(view->mapScene()->isAddressShown(1));
+        QVERIFY(view->mapScene()->areAddressesShown());
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                           view->mapFromScene(QPointF(400, 0)));
         QCOMPARE(editor->selection().nodes, QSet<int>{2});
@@ -706,9 +727,9 @@ private slots:
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         click(QPointF(400, 0)); // the pill
         QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
-        click(QPointF(400, 0)); // a node of the branch: its address
+        click(QPointF(400, 0)); // a node of the branch: its window
         QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
-        QVERIFY(view->mapScene()->isAddressShown(2));
+        QCOMPARE(view->infoNode(), 2);
         click(QPointF(0, 0)); // the way back
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());

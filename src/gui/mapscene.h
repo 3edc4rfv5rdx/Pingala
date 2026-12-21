@@ -24,8 +24,6 @@ public:
 
     // Replaces what is shown; every node starts in its initial state.
     void setMap(const NetworkMap &map);
-    // The same for an edited map: the addresses shown stay shown.
-    void updateMap(const NetworkMap &map);
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
     void setNodeState(int id, pingala::NodeState state) { setNodeState(id, state, state); }
@@ -41,15 +39,17 @@ public:
     void setBlinking(const QSet<int> &ids);
     void setDim(bool dim);
 
-    // Shows the address of the node drawn at 'position', or hides it again.
-    void toggleAddressAt(const QPointF &position);
-    // All addresses, in this map and the next ones, while this is on; clicks
-    // count for nothing then.
+    // The node drawn at 'position'; NO_NODE when there is none.
+    int nodeAt(const QPointF &position) const;
+    // What is known of the node, as its tool tip says it; empty when it is
+    // not on the map.
+    QString nodeText(int id) const;
+    // Where the node is drawn with its texts; empty when it is not on the map.
+    QRectF nodeBounds(int id) const;
+
+    // All addresses, in this map and the next ones, while this is on.
     void setAllAddressesShown(bool shown);
-    bool isAddressShown(int id) const 
-    {
-        return m_allAddressesShown || m_shownAddresses.contains(id);
-    }
+    bool areAddressesShown() const { return m_allAddressesShown; }
 
     // The nodes a click on which leads to another map; until the next map.
     void setDoors(const QSet<int> &ids) { m_doors = ids; }
@@ -65,7 +65,6 @@ private:
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
-    QSet<int> m_shownAddresses;
     bool m_allAddressesShown = false;
     QSet<int> m_doors;
     QSet<int> m_blinking;

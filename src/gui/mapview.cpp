@@ -5,11 +5,14 @@
 #include "pictureshift.h"
 
 #include <QApplication>
+#include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QWheelEvent>
@@ -29,6 +32,10 @@ const double WHEEL_NOTCH = 120.0;
 const double FIT_MARGIN = 4.0 + PictureShift::MAX_SHIFT;
 
 const int TITLE_TEXT_PIXELS = 24;
+const int INFO_TEXT_PIXELS = 22;
+// Between the window and its node, and the edges of the view.
+const int INFO_GAP = 12;
+const char CLOSE_SIGN[] = "\u00D7"; // a cross
 const double FRAME_PIXELS = 10.0;
 
 } // namespace
@@ -38,7 +45,27 @@ MapView::MapView(QWidget *parent)
     , m_scene(new MapScene(this))
     , m_title(new QLabel(this))
     , m_overlays(new QGridLayout(viewport()))
+    , m_info(new QFrame(viewport()))
+    , m_infoText(new QLabel)
 {
+    m_info->setFrameShape(QFrame::StyledPanel);
+    m_info->setAutoFillBackground(true);
+    QHBoxLayout *infoLayout = new QHBoxLayout(m_info);
+    m_infoText->setTextFormat(Qt::RichText);
+    QPushButton *close = new QPushButton(QString::fromUtf8(CLOSE_SIGN));
+    close->setFocusPolicy(Qt::NoFocus); // the keys stay with the map
+    for (QWidget *widget : {static_cast<QWidget *>(m_infoText), static_cast<QWidget *>(close)}) {
+        QFont font = widget->font();
+        font.setPixelSize(INFO_TEXT_PIXELS);
+        widget->setFont(font);
+    }
+    const int side = close->sizeHint().height();
+    close->setFixedSize(side, side);
+    infoLayout->addWidget(m_infoText);
+    infoLayout->addWidget(close, 0, Qt::AlignTop);
+    connect(close, &QPushButton::clicked, this, &MapView::hideInfo);
+    m_info->hide();
+
     m_title->setTextFormat(Qt::PlainText);
     QFont font = m_title->font();
     font.setPixelSize(TITLE_TEXT_PIXELS);
@@ -65,8 +92,53 @@ MapView::MapView(QWidget *parent)
 
 void MapView::setMap(const NetworkMap &map)
 {
+    hideInfo();
     m_scene->setMap(map);
     fitMap();
+}
+
+void MapView::refreshInfo()
+{
+    if (m_infoNode == NO_NODE)
+        return;
+    const QString text = m_scene->nodeText(m_infoNode);
+    if (text.isEmpty()) { // the node is gone
+        hideInfo();
+        return;
+    }
+    if (text != m_infoText->text()) {
+        m_infoText->setText(text);
+        m_info->adjustSize();
+    }
+    placeInfo();
+}
+
+void MapView::hideInfo()
+{
+    m_infoNode = NO_NODE;
+    m_info->hide();
+}
+
+void MapView::placeInfo()
+{
+    if (m_infoNode == NO_NODE)
+        return;
+    const QRect node = mapFromScene(m_scene->nodeBounds(m_infoNode)).boundingRect();
+    const QSize size = m_info->size();
+    // Right of the node, or left of it when there is no room.
+    int x = node.right() + INFO_GAP;
+    if (x + size.width() > viewport()->width() - INFO_GAP)
+        x = node.left() - INFO_GAP - size.width();
+    x = std::clamp(x, INFO_GAP, std::max(INFO_GAP, viewport()->width() - size.width() - INFO_GAP));
+    const int y = std::clamp(node.top(), INFO_GAP,
+                             std::max(INFO_GAP, viewport()->height() - size.height() - INFO_GAP));
+    m_info->move(x, y);
+}
+
+void MapView::scrollContentsBy(int dx, int dy)
+{
+    QGraphicsView::scrollContentsBy(dx, dy);
+    placeInfo();
 }
 
 void MapView::setTitle(const QString &title)
@@ -148,6 +220,7 @@ void MapView::fitMap()
     setTransform(QTransform::fromScale(scale, scale));
     centerOn(content.center());
     scrollBy(-m_shift);
+    placeInfo();
 }
 
 void MapView::setShift(const QPoint &shift)
@@ -178,6 +251,7 @@ void MapView::wheelEvent(QWheelEvent *event)
         return;
     m_fitted = false;
     scale(target / current, target / current);
+    placeInfo();
 }
 
 void MapView::mousePressEvent(QMouseEvent *event)
@@ -221,10 +295,19 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
 void MapView::clickAt(const QPointF &position)
 {
     const int door = m_scene->doorAt(position);
-    if (door != NO_NODE)
+    if (door != NO_NODE) {
         emit doorClicked(door);
-    else
-        m_scene->toggleAddressAt(position);
+        return;
+    }
+    m_infoNode = m_scene->nodeAt(position);
+    if (m_infoNode == NO_NODE) {
+        hideInfo();
+        return;
+    }
+    m_infoText->clear(); // said anew
+    refreshInfo();
+    m_info->show();
+    m_info->raise();
 }
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
@@ -244,6 +327,8 @@ void MapView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() != Qt::Key_Escape)
         QGraphicsView::keyPressEvent(event);
+    else if (m_info->isVisible())
+        hideInfo();
     else if (!m_editor || !m_editor->cancel())
         event->ignore(); // the window may have a use for it
 }

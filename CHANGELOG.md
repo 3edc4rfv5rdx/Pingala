@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A click on a node opens a small window with what is known of it, in the place of its address
 - N: A Computer kind drawn as a laptop; Other is a box with three dots
 - F: Links reach the edge of a pill
 - F: A pill may have no address and then stands for the nodes its branch leads on to

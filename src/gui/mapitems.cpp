@@ -346,6 +346,7 @@ NodeItem::NodeItem(const MapNode &node)
 
     m_bounds = (drawing | m_nameRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
+    setStats(NodeStats()); // the tool tip, before anything is known
 }
 
 void NodeItem::setState(NodeState state, NodeState shown)
