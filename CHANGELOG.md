@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A duplicate keeps the address of its original but for the last number
 - F: The wheel zooms into the middle: the place under the pointer and the pointer come there
 - E: Addresses are compared as they are pinged, however they are written
 - E: A new branch never takes the number a pill still leads to

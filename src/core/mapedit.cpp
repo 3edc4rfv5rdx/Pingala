@@ -1,6 +1,7 @@
 #include "mapedit.h"
 
 #include <QHash>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <utility>
@@ -8,6 +9,15 @@
 namespace pingala {
 
 namespace {
+
+// "10.0.0.5" without its last number, "10.0.0.", for the copy to be given
+// its own; of a name, or anything else, nothing.
+QString addressStart(const QString &host)
+{
+    static const QRegularExpression ipv4{QStringLiteral(R"(^\s*(\d+\.\d+\.\d+\.)\d+\s*$)")};
+    const QRegularExpressionMatch match = ipv4.match(host);
+    return match.hasMatch() ? match.captured(1) : QString();
+}
 
 // The node of the same part of the map that nodeParents() puts at its top.
 int topOf(const QHash<int, int> &parents, int id)
@@ -163,7 +173,7 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         // A branch has one way to it, and an address one node.
         MapNode copy = node;
         copy.branch = NO_BRANCH;
-        copy.host.clear();
+        copy.host = addressStart(node.host);
         const int id = addNode(map, copy);
         numbers.insert(node.id, id);
         copies.nodes.insert(id);

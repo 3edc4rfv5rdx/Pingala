@@ -139,10 +139,11 @@ private slots:
         const MapSelection copies = copyParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 100));
         const int copy = *copies.nodes.constBegin();
         QCOMPARE(map.nodes.at(nodeIndex(map, copy)).branch, NO_BRANCH);
-        QVERIFY(map.nodes.at(nodeIndex(map, copy)).host.isEmpty());
+        QCOMPARE(map.nodes.at(nodeIndex(map, copy)).host, QStringLiteral("10.0.0."));
         QCOMPARE(map.nodes.at(0).branch, 7);
         QCOMPARE(map.nodes.at(0).host, QStringLiteral("10.0.0.1"));
         QCOMPARE(map.links.size(), 2); // the root hangs on nothing
+        map.nodes[2].host = QStringLiteral("sw.lan");
         // Node 3 hangs on 2, the other way round in its link.
         map.links[1] = MapLink{3, 2, QStringLiteral("y")};
         const MapSelection third = copyParts(map, MapSelection{{3}, {}, {}}, QPointF(0, 100));
@@ -150,6 +151,7 @@ private slots:
         QCOMPARE(map.links.at(2).from, *third.nodes.constBegin());
         QCOMPARE(map.links.at(2).to, 2);
         QCOMPARE(map.links.at(2).label, QStringLiteral("y"));
+        QVERIFY(map.nodes.last().host.isEmpty()); // nothing of a name
     }
 };
 
