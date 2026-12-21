@@ -93,7 +93,9 @@ public:
     static bool parse(const QByteArray &data, const QString &place, QJsonObject &root,
                       QString &error);
 
-private:
+    // The messages of a file that fails, with the reason the system gives;
+    // for other files too.
+    static QString cannotOpen(const QString &path, const QString &reason);
     static QString cannotWrite(const QString &path, const QString &reason);
 };
 

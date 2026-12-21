@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: The history is written to a CSV file for each month, of which two are kept
 - E: Keeping the screen on compiles
 - N: The --fullscreen option starts the program in full screen
 - N: In full screen and in work hours the screen does not blank, unless the settings say otherwise

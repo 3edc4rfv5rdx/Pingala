@@ -1,0 +1,70 @@
+#pragma once
+
+#include "nodestate.h"
+
+#include <QCoreApplication>
+#include <QDate>
+#include <QDateTime>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+namespace pingala {
+
+// One line of the history: a node has changed its state, or the program has
+// started or stopped.
+struct HistoryEvent
+{
+    enum class Kind {
+        State,
+        Started,
+        Stopped,
+    };
+
+    QDateTime time;
+    Kind kind = Kind::State;
+    // Of a change of state only.
+    QString map;
+    QString node;
+    QString host;
+    NodeState from = NodeState::Unknown;
+    NodeState to = NodeState::Unknown;
+    // How long the state before has lasted; -1 when that is not known.
+    qint64 lastedSeconds = -1;
+};
+
+bool operator==(const HistoryEvent &a, const HistoryEvent &b);
+
+// What a state is called in the files, the same in every language.
+QString stateCode(NodeState state);
+std::optional<NodeState> stateFromCode(const QString &code);
+
+// Fields of a line of CSV, RFC 4180: those with a comma, a quote or a line
+// break are quoted, with a quote doubled inside.
+QString csvLine(const QStringList &fields);
+// A line read back; false when a quote is not closed.
+bool parseCsvLine(const QString &line, QStringList &fields);
+
+// The history is kept in a folder as a CSV file for each month,
+// "2026-12.csv"; that of this month and of the one before are kept.
+class HistoryFiles
+{
+    Q_DECLARE_TR_FUNCTIONS(pingala::HistoryFiles)
+
+public:
+    static QString pathFor(const QString &folder, const QDate &date);
+
+    // Adds the event to the file of its month, made with its header when it
+    // is new. False when it could not be written, with the reason in 'error'.
+    static bool append(const QString &folder, const HistoryEvent &event, QString &error);
+    // The events of the months from 'from' to 'to', those days included, in
+    // the order of the files. What cannot be read goes to 'errors'.
+    static QList<HistoryEvent> read(const QString &folder, const QDate &from, const QDate &to,
+                                    QStringList &errors);
+    // Removes the files of the months before the one before 'today'.
+    static void prune(const QString &folder, const QDate &today);
+};
+
+} // namespace pingala

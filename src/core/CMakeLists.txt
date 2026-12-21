@@ -1,6 +1,7 @@
 # Logic library: the map and all logic. Never QtWidgets.
 add_library(pingala_core STATIC
     alarmtracker.h alarmtracker.cpp
+    history.h history.cpp
     jsonio.h jsonio.cpp
     mapedit.h mapedit.cpp
     mapset.h mapset.cpp

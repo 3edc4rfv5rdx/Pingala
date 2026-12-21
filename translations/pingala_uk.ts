@@ -701,4 +701,11 @@
         <translation>Карта, яку показати лише цього разу</translation>
     </message>
 </context>
+<context>
+    <name>pingala::HistoryFiles</name>
+    <message>
+        <source>not an event</source>
+        <translation>не подія</translation>
+    </message>
+</context>
 </TS>

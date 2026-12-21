@@ -1,0 +1,117 @@
+#include "history.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace pingala;
+
+namespace {
+
+HistoryEvent change(const QDateTime &time, const QString &node, NodeState from, NodeState to,
+                    qint64 lasted)
+{
+    HistoryEvent event;
+    event.time = time;
+    event.map = QStringLiteral("Main");
+    event.node = node;
+    event.host = QStringLiteral("10.0.0.1");
+    event.from = from;
+    event.to = to;
+    event.lastedSeconds = lasted;
+    return event;
+}
+
+HistoryEvent program(const QDateTime &time, HistoryEvent::Kind kind)
+{
+    HistoryEvent event;
+    event.time = time;
+    event.kind = kind;
+    return event;
+}
+
+} // namespace
+
+class TestHistory : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void quotesCsv()
+    {
+        const QStringList fields{QStringLiteral("plain"), QStringLiteral("a, b"),
+                                 QStringLiteral("say \"hi\""), QString()};
+        const QString line = csvLine(fields);
+        QCOMPARE(line, QStringLiteral("plain,\"a, b\",\"say \"\"hi\"\"\","));
+        QStringList back;
+        QVERIFY(parseCsvLine(line, back));
+        QCOMPARE(back, fields);
+        QVERIFY(!parseCsvLine(QStringLiteral("\"open,"), back));
+    }
+
+    void namesStates()
+    {
+        for (NodeState state : {NodeState::Unknown, NodeState::NotChecked, NodeState::Up,
+                                NodeState::Degraded, NodeState::Down, NodeState::LikelyDown,
+                                NodeState::Unreachable})
+            QCOMPARE(stateFromCode(stateCode(state)), std::optional<NodeState>(state));
+        QVERIFY(!stateFromCode(QStringLiteral("sleeping")));
+    }
+
+    void writesAndReadsMonths()
+    {
+        QTemporaryDir temporary;
+        const QString folder = QDir(temporary.path()).filePath(QStringLiteral("history"));
+        const QDateTime november(QDate(2026, 11, 30), QTime(23, 59, 59));
+        const QDateTime december(QDate(2026, 12, 1), QTime(8, 0));
+        const QList<HistoryEvent> written{
+            program(november, HistoryEvent::Kind::Started),
+            change(november, QStringLiteral("SW, 2 floor"), NodeState::Unknown, NodeState::Up, -1),
+            change(december, QStringLiteral("SW, 2 floor"), NodeState::Up, NodeState::Down, 28801),
+            program(december.addSecs(60), HistoryEvent::Kind::Stopped),
+        };
+        QString error;
+        for (const HistoryEvent &event : written)
+            QVERIFY2(HistoryFiles::append(folder, event, error), qPrintable(error));
+        QVERIFY(QFile::exists(QDir(folder).filePath(QStringLiteral("2026-11.csv"))));
+        QFile file(HistoryFiles::pathFor(folder, december.date()));
+        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+        QCOMPARE(file.readLine().trimmed(), QByteArray("time,event,map,node,address,from,to,lasted_s"));
+        QCOMPARE(file.readLine().trimmed(),
+                 QByteArray("2026-12-01 08:00:00,state,Main,\"SW, 2 floor\",10.0.0.1,up,down,28801"));
+
+        QStringList errors;
+        QCOMPARE(HistoryFiles::read(folder, november.date(), december.date(), errors), written);
+        QVERIFY(errors.isEmpty());
+        // Only the days asked for.
+        QCOMPARE(HistoryFiles::read(folder, december.date(), december.date(), errors),
+                 written.mid(2));
+
+        // A line spoilt by hand is told and passed over.
+        QFile spoilt(HistoryFiles::pathFor(folder, december.date()));
+        QVERIFY(spoilt.open(QIODevice::Append | QIODevice::Text));
+        spoilt.write("2026-12-02 10:00:00,state,Main,SW,,up,sleeping,5\n");
+        spoilt.close();
+        QCOMPARE(HistoryFiles::read(folder, december.date(), december.date(), errors).size(), 2);
+        QCOMPARE(errors.size(), 1);
+        QVERIFY(errors.first().contains(QStringLiteral("2026-12.csv:4")));
+    }
+
+    void keepsTwoMonths()
+    {
+        QTemporaryDir temporary;
+        const QDir folder(temporary.path());
+        for (const char *name : {"2026-10.csv", "2026-11.csv", "2026-12.csv", "notes.csv"}) {
+            QFile file(folder.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        HistoryFiles::prune(folder.path(), QDate(2026, 12, 21));
+        QCOMPARE(folder.entryList(QDir::Files),
+                 (QStringList{QStringLiteral("2026-11.csv"), QStringLiteral("2026-12.csv"),
+                              QStringLiteral("notes.csv")}));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestHistory)
+#include "test_history.moc"

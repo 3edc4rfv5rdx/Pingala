@@ -199,8 +199,7 @@ bool JsonFile::read(const QString &path, QJsonObject &root, QString &error)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
-        error = withPlace(path, tr("cannot open") + QLatin1String(" (")
-                                    + file.errorString() + QLatin1Char(')'));
+        error = cannotOpen(path, file.errorString());
         return false;
     }
     const QByteArray data = file.readAll();
@@ -253,6 +252,12 @@ bool JsonFile::write(const QString &path, const QJsonObject &root, QString &erro
         return false;
     }
     return true;
+}
+
+QString JsonFile::cannotOpen(const QString &path, const QString &reason)
+{
+    return withPlace(path, tr("cannot open") + QLatin1String(" (") + reason
+                               + QLatin1Char(')'));
 }
 
 QString JsonFile::cannotWrite(const QString &path, const QString &reason)
