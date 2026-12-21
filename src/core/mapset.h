@@ -26,7 +26,7 @@ struct MapFileName
     QString name;
 };
 MapFileName parseMapFileName(const QString &path);
-// "23.Filial8.json"
+// "23.Filial8.json", "07.Filial7.json"
 QString branchFileName(int branch, const QString &name);
 // The number a new branch in the folder gets: one past the largest there.
 int nextBranchNumber(const QString &folder);

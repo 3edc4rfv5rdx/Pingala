@@ -82,7 +82,11 @@ private slots:
         name = parseMapFileName(QStringLiteral("1.2.3.json"));
         QCOMPARE(name.branch, 1);
         QCOMPARE(name.name, QStringLiteral("2.3"));
-        QCOMPARE(branchFileName(7, QStringLiteral("A")), QStringLiteral("7.A.json"));
+        name = parseMapFileName(QStringLiteral("07.Seven.json"));
+        QCOMPARE(name.branch, 7);
+        QCOMPARE(name.name, QStringLiteral("Seven"));
+        QCOMPARE(branchFileName(7, QStringLiteral("A")), QStringLiteral("07.A.json"));
+        QCOMPARE(branchFileName(123, QStringLiteral("A")), QStringLiteral("123.A.json"));
     }
 
     void numbersNewBranch()

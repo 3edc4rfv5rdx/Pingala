@@ -17,6 +17,9 @@ const char MAP_FILE_SUFFIX[] = ".json";
 
 namespace {
 
+// The number of a new branch has at least this many digits, the first ones
+// zeros: "07.Filial7".
+const int BRANCH_DIGITS = 2;
 // "23.Filial8": the number, the point, the name.
 const char BRANCH_NAME_PATTERN[] = R"(^(\d+)\.(.+)$)";
 
@@ -68,7 +71,8 @@ MapFileName parseMapFileName(const QString &path)
 
 QString branchFileName(int branch, const QString &name)
 {
-    return QString::number(branch) + QLatin1Char('.') + name + QLatin1String(MAP_FILE_SUFFIX);
+    return QStringLiteral("%1").arg(branch, BRANCH_DIGITS, 10, QLatin1Char('0')) + QLatin1Char('.')
+           + name + QLatin1String(MAP_FILE_SUFFIX);
 }
 
 int nextBranchNumber(const QString &folder)
