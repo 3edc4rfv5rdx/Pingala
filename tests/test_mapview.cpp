@@ -127,8 +127,11 @@ private slots:
         MapArea aside;
         aside.rect = QRectF(-100, 300, 200, 200);
         map.areas = {middle, aside};
-        const MapLink across{1, 2};
-        const MapLink into{1, 3};
+        MapLink across;
+        across.from = 1;
+        across.to = 2;
+        MapLink into = across;
+        into.to = 3;
         // Through the middle with no end in it; the area aside is not touched.
         QCOMPARE(passedAreas(map, across, QLineF(a.position, b.position)),
                  QList<QRectF>{middle.rect});

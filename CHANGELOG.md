@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The test of links going by areas builds without warnings
 - F: A link that only goes by an area is dashed inside it
 - F: The frame of an area opens where a link crosses it
 - F: The title of an area is drawn over the links, which it cuts
