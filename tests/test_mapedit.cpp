@@ -135,10 +135,13 @@ private slots:
     {
         NetworkMap map = sampleMap();
         map.nodes[0].branch = 7;
+        map.nodes[0].host = QStringLiteral("10.0.0.1");
         const MapSelection copies = copyParts(map, MapSelection{{1}, {}, {}}, QPointF(0, 100));
         const int copy = *copies.nodes.constBegin();
         QCOMPARE(map.nodes.at(nodeIndex(map, copy)).branch, NO_BRANCH);
+        QVERIFY(map.nodes.at(nodeIndex(map, copy)).host.isEmpty());
         QCOMPARE(map.nodes.at(0).branch, 7);
+        QCOMPARE(map.nodes.at(0).host, QStringLiteral("10.0.0.1"));
         QCOMPARE(map.links.size(), 2); // the root hangs on nothing
         // Node 3 hangs on 2, the other way round in its link.
         map.links[1] = MapLink{3, 2, QStringLiteral("y")};

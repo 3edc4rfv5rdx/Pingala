@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A duplicate has no address, so that no address is doubled
 - F: A node that is down is a red square, not a circle, and its name is right under it
 - F: The name stands right under the drawing
 - E: The test of labels measures their end against the end of the link

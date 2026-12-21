@@ -49,7 +49,8 @@ MapSelection withContents(const NetworkMap &map, const MapSelection &selection);
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 
 // Adds copies of the selected nodes, the links between them and the selected
-// areas, shifted by 'delta'; returns the copies. A copy leads to no branch.
+// areas, shifted by 'delta'; returns the copies. A copy has no address and
+// leads to no branch.
 // A copy whose original is linked towards the root to a node not copied is
 // linked to that node too, with the same label; that link is not among the
 // copies returned.
