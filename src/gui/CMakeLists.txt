@@ -1,6 +1,7 @@
 # GUI library: a thin layer over pingala_core. Tests link it too.
 add_library(pingala_gui STATIC
     alarms.h alarms.cpp
+    alarmsound.h alarmsound.cpp
     appsettings.h appsettings.cpp
     formdialog.h formdialog.cpp
     language.h language.cpp
@@ -20,7 +21,14 @@ add_library(pingala_gui STATIC
     theme.h theme.cpp
 )
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets)
+target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia)
+
+# The built-in alarm sounds, made by res/sounds/make_sounds.py.
+qt_add_resources(pingala_gui sounds
+    PREFIX "/sounds"
+    BASE ${PROJECT_SOURCE_DIR}/res/sounds
+    FILES ${PROJECT_SOURCE_DIR}/res/sounds/fall.wav ${PROJECT_SOURCE_DIR}/res/sounds/rise.wav
+)
 
 # Translations: every translations/pingala_<code>.ts is compiled to .qm and
 # embedded under :/i18n. "cmake --build build --target pingala_gui_lupdate"

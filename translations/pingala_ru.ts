@@ -567,6 +567,30 @@
         <source>Notification script</source>
         <translation>Скрипт оповещения</translation>
     </message>
+    <message>
+        <source>Sound</source>
+        <translation>Звук</translation>
+    </message>
+    <message>
+        <source>System output</source>
+        <translation>Системный</translation>
+    </message>
+    <message>
+        <source>Sound output</source>
+        <translation>Вывод звука</translation>
+    </message>
+    <message>
+        <source>Down sound</source>
+        <translation>Звук падения</translation>
+    </message>
+    <message>
+        <source>Up sound</source>
+        <translation>Звук подъёма</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Встроенный</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>
@@ -614,6 +638,17 @@
     <message>
         <source>Fit</source>
         <translation>Вписать</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::AlarmSound</name>
+    <message>
+        <source>no such sound output</source>
+        <translation>нет такого вывода звука</translation>
+    </message>
+    <message>
+        <source>cannot be played</source>
+        <translation>не проигрывается</translation>
     </message>
 </context>
 </TS>

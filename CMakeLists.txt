@@ -22,7 +22,7 @@ elseif(MSVC)
     add_compile_options(/W4 /utf-8)
 endif()
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Network LinguistTools Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Network Multimedia LinguistTools Test)
 qt_standard_project_setup()
 # The install leaves the program's library path alone: linuxdeploy writes its
 # own into the AppImage.

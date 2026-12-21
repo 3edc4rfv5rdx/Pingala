@@ -28,7 +28,7 @@ Alarms::Alarms(QObject *parent)
         emit backgroundChanged(color);
     });
     connect(&m_flash, &QVariantAnimation::finished, this, &Alarms::stopFlash);
-    connect(&m_repeatTimer, &QTimer::timeout, this, [this] { flash(m_tracker.pending()); });
+    connect(&m_repeatTimer, &QTimer::timeout, this, [this] { give(m_tracker.pending()); });
     m_blinkTimer.setInterval(BLINK_MS);
     connect(&m_blinkTimer, &QTimer::timeout, this, [this] {
         m_dim = !m_dim;
@@ -39,6 +39,7 @@ Alarms::Alarms(QObject *parent)
 void Alarms::setConfig(const AlarmConfig &config)
 {
     m_config = config;
+    m_sound.setConfig(config);
     if (!m_config.flash)
         stopFlash();
     m_repeatTimer.stop();
@@ -49,6 +50,7 @@ void Alarms::reset()
 {
     m_tracker.reset();
     stopFlash();
+    m_sound.stop();
     followPending();
 }
 
@@ -59,16 +61,19 @@ void Alarms::update(const NetworkMap &map, const QHash<int, NodeState> &states, 
     if (event == AlarmEvent::Fall || event == AlarmEvent::NoNetwork)
         m_repeatTimer.stop(); // counts anew from this one
     followPending();
-    if (event != AlarmEvent::None)
-        flash(event);
-    else if (pendingBefore != AlarmEvent::None && !isPending())
+    if (event != AlarmEvent::None) {
+        give(event);
+    } else if (pendingBefore != AlarmEvent::None && !isPending()) {
         stopFlash();
+        m_sound.stop();
+    }
 }
 
 void Alarms::acknowledge()
 {
     m_tracker.acknowledge();
     stopFlash();
+    m_sound.stop();
     followPending();
 }
 
@@ -77,7 +82,7 @@ void Alarms::remind()
     m_tracker.remind();
     m_repeatTimer.stop(); // counts anew from now
     followPending();
-    flash(m_tracker.pending());
+    give(m_tracker.pending());
 }
 
 QColor Alarms::frameColor() const
@@ -94,6 +99,12 @@ QColor Alarms::frameColor() const
         break;
     }
     return QColor();
+}
+
+void Alarms::give(AlarmEvent event)
+{
+    flash(event);
+    m_sound.play(event);
 }
 
 void Alarms::flash(AlarmEvent event)

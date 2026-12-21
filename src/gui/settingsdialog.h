@@ -31,6 +31,7 @@ public:
     void accept() override;
 
 private:
+    void addSound();
     void addSchedule();
 
     MonitorConfig m_config;
@@ -48,6 +49,10 @@ private:
     QLineEdit *m_grace;
     QLineEdit *m_repeat;
     QCheckBox *m_flash;
+    QCheckBox *m_sound;
+    QComboBox *m_soundDevice;
+    QLineEdit *m_fallSound;
+    QLineEdit *m_riseSound;
     QCheckBox *m_screensaver;
     // From Monday on.
     QList<QCheckBox *> m_workDays;

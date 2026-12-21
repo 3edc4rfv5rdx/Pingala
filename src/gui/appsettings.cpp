@@ -28,6 +28,10 @@ const char KEY_RECOVER[] = "ping/recoverSeconds";
 const char KEY_GRACE[] = "ping/graceSeconds";
 const char KEY_FLASH[] = "alarm/flash";
 const char KEY_REPEAT[] = "alarm/repeatSeconds";
+const char KEY_SOUND[] = "alarm/sound";
+const char KEY_SOUND_DEVICE[] = "alarm/soundDevice";
+const char KEY_FALL_SOUND[] = "alarm/fallSound";
+const char KEY_RISE_SOUND[] = "alarm/riseSound";
 const char KEY_SCREENSAVER[] = "screen/screensaver";
 // The numbers of the days in a row, 1 is Monday: 12345.
 const char KEY_WORK_DAYS[] = "screen/workDays";
@@ -104,6 +108,15 @@ int readSeconds(const char *key, int usualMs, const Range &rangeMs)
     if (!ok || std::isnan(ms))
         return usualMs;
     return qRound(qBound(double(rangeMs.least), ms, double(rangeMs.most)));
+}
+
+// A text; 'usual' when there is none, and it is written down then.
+QString readText(const char *key, const QString &usual)
+{
+    const QVariant value = readValue(key);
+    if (!value.isValid())
+        writeValue(key, usual);
+    return value.isValid() ? value.toString() : usual;
 }
 
 bool readFlag(const char *key, bool usual)
@@ -221,6 +234,10 @@ AlarmConfig AppSettings::alarmConfig()
     config.flash = readFlag(KEY_FLASH, config.flash);
     config.repeatSeconds =
         readNumber(KEY_REPEAT, config.repeatSeconds, REPEAT_SECONDS_RANGE);
+    config.sound = readFlag(KEY_SOUND, config.sound);
+    config.soundDevice = readText(KEY_SOUND_DEVICE, config.soundDevice);
+    config.fallSound = readText(KEY_FALL_SOUND, config.fallSound);
+    config.riseSound = readText(KEY_RISE_SOUND, config.riseSound);
     return config;
 }
 
@@ -228,6 +245,10 @@ void AppSettings::setAlarmConfig(const AlarmConfig &config)
 {
     writeValue(KEY_FLASH, config.flash);
     writeValue(KEY_REPEAT, config.repeatSeconds);
+    writeValue(KEY_SOUND, config.sound);
+    writeValue(KEY_SOUND_DEVICE, config.soundDevice);
+    writeValue(KEY_FALL_SOUND, config.fallSound);
+    writeValue(KEY_RISE_SOUND, config.riseSound);
 }
 
 ScreenSchedule AppSettings::screenSchedule()
@@ -260,11 +281,7 @@ ScreenSchedule AppSettings::screenSchedule()
     schedule.idleMinutes = readNumber(KEY_IDLE, schedule.idleMinutes, IDLE_MINUTES_RANGE);
     schedule.onlyRoundTheClock =
         readFlag(KEY_ONLY_ROUND_THE_CLOCK, schedule.onlyRoundTheClock);
-    const QVariant script = readValue(KEY_NOTIFY_SCRIPT);
-    if (script.isValid())
-        schedule.notifyScript = script.toString();
-    else
-        writeValue(KEY_NOTIFY_SCRIPT, schedule.notifyScript);
+    schedule.notifyScript = readText(KEY_NOTIFY_SCRIPT, schedule.notifyScript);
     return schedule;
 }
 

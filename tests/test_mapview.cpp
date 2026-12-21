@@ -182,6 +182,9 @@ private slots:
         NetworkMap map = sampleMap();
         QHash<int, NodeState> states = {{1, NodeState::Up}, {2, NodeState::Up}};
         Alarms alarms;
+        AlarmConfig config;
+        config.sound = false; // not to be heard while building
+        alarms.setConfig(config);
         QSignalSpy background(&alarms, &Alarms::backgroundChanged);
         QSignalSpy blinks(&alarms, &Alarms::blinked);
         const auto brightest = [&background] {
@@ -217,7 +220,6 @@ private slots:
         QCOMPARE(brightest().alpha(), 0);
 
         // With no flashes the alarm is still there to be acknowledged.
-        AlarmConfig config;
         config.flash = false;
         alarms.setConfig(config);
         states.insert(1, NodeState::Down);
@@ -360,7 +362,7 @@ private slots:
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on.
         const QList<QLineEdit *> fields = dialog.findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 13); // two of them belong to the hours
+        QCOMPARE(fields.size(), 15); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("10"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -374,9 +376,10 @@ private slots:
         fields.at(2)->clear(); // the usual one
         fields.at(8)->setText(QStringLiteral("90"));
         dialog.findChild<QCheckBox *>()->setChecked(false);
-        fields.at(11)->setText(QStringLiteral("3"));
-        QCOMPARE(fields.at(12)->text(), QStringLiteral("/etc/SendTelega.sh"));
-        fields.at(12)->clear(); // no messages
+        fields.at(9)->setText(QStringLiteral(" down.wav "));
+        fields.at(13)->setText(QStringLiteral("3"));
+        QCOMPARE(fields.at(14)->text(), QStringLiteral("/etc/SendTelega.sh"));
+        fields.at(14)->clear(); // no messages
         const QList<QTimeEdit *> hours = dialog.findChildren<QTimeEdit *>();
         QCOMPARE(hours.size(), 2);
         hours.at(0)->setTime(QTime(18, 0));
@@ -397,6 +400,10 @@ private slots:
         AppSettings::setAlarmConfig(dialog.alarms());
         QCOMPARE(AppSettings::alarmConfig().repeatSeconds, 90);
         QVERIFY(!AppSettings::alarmConfig().flash);
+        QVERIFY(AppSettings::alarmConfig().sound);
+        QVERIFY(AppSettings::alarmConfig().soundDevice.isEmpty()); // the system's
+        QCOMPARE(AppSettings::alarmConfig().fallSound, QStringLiteral("down.wav"));
+        QVERIFY(AppSettings::alarmConfig().riseSound.isEmpty()); // the built-in one
         AppSettings::setAlarmConfig(AlarmConfig());
 
         QCOMPARE(AppSettings::screenSchedule().from, QTime(7, 30));

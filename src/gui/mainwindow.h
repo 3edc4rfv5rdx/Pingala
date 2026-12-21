@@ -145,7 +145,8 @@ private:
     void showStates();
 
     // That the map is not saved, why nothing is asked, that there is no
-    // network, or why a message was not sent.
+    // network, why a message was not sent, or why alarms are not heard as
+    // chosen.
     void showCondition();
     // Brings the numbers on the map up to date.
     void showStats();

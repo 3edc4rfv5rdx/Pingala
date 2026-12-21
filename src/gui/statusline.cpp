@@ -12,6 +12,7 @@ namespace {
 
 const char CLOCK_FORMAT[] = "HH:mm:ss";
 const char GAP[] = "&nbsp;&nbsp; ";
+const char MUTED_SIGN[] = "\U0001F507"; // a speaker struck through
 
 } // namespace
 
@@ -30,6 +31,12 @@ StatusLine::StatusLine(QWidget *parent)
 void StatusLine::setCounts(const StateCounts &counts)
 {
     m_counts = counts;
+    showText();
+}
+
+void StatusLine::setMuted(bool muted)
+{
+    m_muted = muted;
     showText();
 }
 
@@ -54,6 +61,8 @@ void StatusLine::showText()
     add(tr("Up"), m_counts.up, NodeState::Up);
     add(tr("Poor"), m_counts.degraded, NodeState::Degraded);
     add(tr("Down"), m_counts.down, NodeState::Down);
+    if (m_muted)
+        text += QString::fromUtf8(MUTED_SIGN) + QLatin1String(GAP);
     setText(text + QTime::currentTime().toString(QLatin1String(CLOCK_FORMAT)));
 }
 

@@ -5,8 +5,10 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QAudioDevice>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMediaDevices>
 #include <QTimeEdit>
 
 namespace pingala {
@@ -46,9 +48,33 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = new QCheckBox(tr("Flash background"));
     m_flash->setChecked(alarms.flash);
     addRow(QString(), m_flash);
+    addSound();
     addSchedule();
     m_interval->setFocus();
     m_interval->selectAll();
+}
+
+void SettingsDialog::addSound()
+{
+    m_sound = new QCheckBox(tr("Sound"));
+    m_sound->setChecked(m_alarms.sound);
+    addRow(QString(), m_sound);
+
+    m_soundDevice = new QComboBox;
+    m_soundDevice->addItem(tr("System output"), QString());
+    const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
+    for (const QAudioDevice &output : outputs)
+        m_soundDevice->addItem(output.description(), QString::fromUtf8(output.id()));
+    // One unplugged now stays chosen.
+    if (m_soundDevice->findData(m_alarms.soundDevice) < 0)
+        m_soundDevice->addItem(m_alarms.soundDevice, m_alarms.soundDevice);
+    m_soundDevice->setCurrentIndex(m_soundDevice->findData(m_alarms.soundDevice));
+    addRow(tr("Sound output"), m_soundDevice);
+
+    m_fallSound = addField(tr("Down sound"), m_alarms.fallSound);
+    m_riseSound = addField(tr("Up sound"), m_alarms.riseSound);
+    for (QLineEdit *field : {m_fallSound, m_riseSound})
+        field->setPlaceholderText(tr("Built-in"));
 }
 
 void SettingsDialog::addSchedule()
@@ -140,6 +166,10 @@ void SettingsDialog::accept()
     config.graceMs = graceSeconds * MS_PER_SECOND;
     m_config = config;
     alarms.flash = m_flash->isChecked();
+    alarms.sound = m_sound->isChecked();
+    alarms.soundDevice = m_soundDevice->currentData().toString();
+    alarms.fallSound = m_fallSound->text().trimmed();
+    alarms.riseSound = m_riseSound->text().trimmed();
     m_alarms = alarms;
     FormDialog::accept();
 }

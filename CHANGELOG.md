@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Alarms are heard, through the sound output chosen in the settings, with a sign on the map when sound is off
 ## v0.1.61 (2026-12-21)
 - E: Counting the parts of a node compiles
 - F: A node can have several parts, stacked one under another

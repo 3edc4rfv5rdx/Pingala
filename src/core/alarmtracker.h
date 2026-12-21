@@ -16,6 +16,14 @@ struct AlarmConfig
     bool flash = true;
     // An alarm is given again this often until then.
     int repeatSeconds = 60;
+    // Alarms are heard: a node down or the network lost, and one that works
+    // again.
+    bool sound = true;
+    // The id of the output they are heard from; empty: the system's own.
+    QString soundDevice;
+    // WAV files of the user; empty: the built-in ones.
+    QString fallSound;
+    QString riseSound;
 };
 constexpr Range REPEAT_SECONDS_RANGE{10, 3600};
 

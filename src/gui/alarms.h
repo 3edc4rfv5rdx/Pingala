@@ -1,5 +1,6 @@
 #pragma once
 
+#include "alarmsound.h"
 #include "alarmtracker.h"
 
 #include <QColor>
@@ -34,6 +35,7 @@ public:
     const AlarmTracker &tracker() const { return m_tracker; }
     bool isPending() const { return m_tracker.pending() != AlarmEvent::None; }
     QSet<int> unacknowledged() const { return m_tracker.unacknowledged(); }
+    AlarmSound &sound() { return m_sound; }
     // Of the frame around the map; invalid for none.
     QColor frameColor() const;
 
@@ -46,6 +48,8 @@ signals:
     void blinked(bool dim);
 
 private:
+    // Flashes and sounds.
+    void give(AlarmEvent event);
     void flash(AlarmEvent event);
     void stopFlash();
     // Starts or stops what goes on while an alarm is pending.
@@ -53,6 +57,7 @@ private:
 
     AlarmConfig m_config;
     AlarmTracker m_tracker;
+    AlarmSound m_sound;
     QVariantAnimation m_flash;
     QColor m_flashColor;
     QTimer m_repeatTimer;

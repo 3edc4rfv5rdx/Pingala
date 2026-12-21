@@ -159,7 +159,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_alarms, &Alarms::pendingChanged, this, &MainWindow::showAlarms);
     connect(m_alarms, &Alarms::backgroundChanged, m_view, &MapView::setFlash);
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
+    connect(&m_alarms->sound(), &AlarmSound::errorChanged, this, &MainWindow::showCondition);
     m_alarms->setConfig(AppSettings::alarmConfig());
+    m_status->setMuted(!m_alarms->config().sound);
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
             &MainWindow::showScreensaver);
     connect(m_screenKeeper, &ScreenKeeper::workBegan, this, &MainWindow::beginWork);
@@ -327,6 +329,7 @@ void MainWindow::editSettings()
     AppSettings::setMonitorConfig(dialog.config());
     AppSettings::setAlarmConfig(dialog.alarms());
     m_alarms->setConfig(dialog.alarms());
+    m_status->setMuted(!dialog.alarms().sound);
     AppSettings::setScreenSchedule(dialog.schedule());
     m_screenKeeper->setSchedule(dialog.schedule());
     m_notifier->setScript(dialog.schedule().notifyScript);
@@ -659,6 +662,7 @@ QSet<int> MainWindow::shownOf(const QSet<int> &joinedIds) const
 void MainWindow::showScreensaver(bool on)
 {
     m_screens->setCurrentIndex(on ? m_screens->indexOf(m_screensaver) : 0);
+    m_alarms->sound().setSilent(on);
     if (!on)
         m_view->setFocus(); // lost when the map was hidden
 }
@@ -1014,6 +1018,8 @@ void MainWindow::showCondition()
         lines.append(tr("No network"));
     if (!m_notifier->error().isEmpty())
         lines.append(m_notifier->error());
+    if (!m_alarms->sound().error().isEmpty())
+        lines.append(m_alarms->sound().error());
     lines.append(m_set.problems());
     const NetworkMap &joined = m_set.joined();
     const QList<QList<int>> sameHost = sameHostNodes(joined);

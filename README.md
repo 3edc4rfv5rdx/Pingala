@@ -6,14 +6,14 @@ The nodes of a map are pinged and show their state: up, poor, down, or unreachab
 
 A map can have branches: a main map, the root, of the whole network, and a map of its own for each office or floor. A branch file is named `<number>.<name>.json` (`07.Office.json`, shown as Office); the root is marked by Root in Edit, or at once by New branch in the menu of the right button. On the root a branch is a pill with its name and ping time that takes the colour of the worst in it; a click opens it, and the circle with "<<" there leads back. All of them are pinged at once, and the program shows the map where something has just gone down, and the root again when all is up.
 
-When a node goes down, the screen flashes until it is acknowledged with the space key. Out of work hours a screensaver takes the place of the map, and only the nodes marked Always are pinged; a script of yours is then run with the message as its only argument when one of them goes down or works again (`/etc/SendTelega.sh` unless the settings name another). F11 is full screen.
+When a node goes down, the screen flashes and a sound is heard, through the output chosen in the settings, until it is acknowledged with the space key. Out of work hours a screensaver takes the place of the map, and only the nodes marked Always are pinged; a script of yours is then run with the message as its only argument when one of them goes down or works again (`/etc/SendTelega.sh` unless the settings name another). F11 is full screen.
 
 ## Build
 
 Ubuntu 24.04 / Mint 22:
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt6-l10n-tools
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-l10n-tools
 ./00-Make.sh
 ```
 
