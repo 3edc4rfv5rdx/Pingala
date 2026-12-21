@@ -50,6 +50,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Server"), int(NodeKind::Server));
     m_kind->addItem(tr("TV"), int(NodeKind::Tv));
     m_kind->addItem(tr("Internet"), int(NodeKind::Internet));
+    m_kind->addItem(tr("Computer"), int(NodeKind::Computer));
     m_kind->addItem(tr("Other"), int(NodeKind::Other));
     m_kind->addItem(tr("Return"), int(NodeKind::Uplink));
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));

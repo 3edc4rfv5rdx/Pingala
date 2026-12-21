@@ -119,13 +119,25 @@ QPainterPath tvIcon()
     return path;
 }
 
-// A screen on a stand.
+// A laptop: the screen open over the keyboard.
+QPainterPath computerIcon()
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(-20, -20, 40, 26), CORNER, CORNER);
+    path.moveTo(-20, 6);
+    path.lineTo(-28, 16);
+    path.lineTo(28, 16);
+    path.lineTo(20, 6);
+    return path;
+}
+
+// A box with three dots: anything else.
 QPainterPath otherIcon()
 {
     QPainterPath path;
-    path.addRoundedRect(QRectF(-26, -21, 52, 34), CORNER, CORNER);
-    addLine(path, 0, 13, 0, 22);
-    addLine(path, -12, 22, 12, 22);
+    path.addRoundedRect(QRectF(-26, -18, 52, 36), CORNER, CORNER);
+    for (double x : {-12.0, 0.0, 12.0})
+        path.addEllipse(QPointF(x, 0), 3, 3);
     return path;
 }
 
@@ -163,6 +175,8 @@ QPainterPath nodeIcon(NodeKind kind)
         return tvIcon();
     case NodeKind::Uplink:
         return uplinkIcon();
+    case NodeKind::Computer:
+        return computerIcon();
     case NodeKind::Other:
         break;
     }

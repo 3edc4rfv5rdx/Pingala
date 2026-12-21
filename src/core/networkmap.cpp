@@ -52,6 +52,7 @@ const QStringList &kindNames()
         QStringLiteral("router"),   QStringLiteral("wifi"),   QStringLiteral("switch"),
         QStringLiteral("ap"),       QStringLiteral("server"), QStringLiteral("tv"),
         QStringLiteral("internet"), QStringLiteral("other"),  QStringLiteral("uplink"),
+        QStringLiteral("computer"),
     };
     return names;
 }

@@ -393,6 +393,10 @@
         <translation>Інтернет</translation>
     </message>
     <message>
+        <source>Computer</source>
+        <translation>Комп'ютер</translation>
+    </message>
+    <message>
         <source>Other</source>
         <translation>Інше</translation>
     </message>

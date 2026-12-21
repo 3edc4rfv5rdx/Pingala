@@ -13,7 +13,10 @@ namespace pingala {
 // What a node is; it decides the drawing on the map.
 // Uplink: the way back to the map that leads to this one, drawn as a circle
 // with "<<"; it has no address of its own.
-enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink };
+// New kinds go to the end: the file names them by their place here.
+enum class NodeKind {
+    Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other, Uplink, Computer
+};
 
 // Node numbers are positive; this one stands for "no node".
 constexpr int NO_NODE = 0;
