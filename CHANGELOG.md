@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The note of a node is always written under its name
 - N: An address already used by another node is refused, and those already doubled are shown over the map
 - F: A click on a node opens a small window with what is known of it, in the place of its address
 - N: A Computer kind drawn as a laptop; Other is a box with three dots

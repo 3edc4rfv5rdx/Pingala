@@ -328,13 +328,13 @@ NodeItem::NodeItem(const MapNode &node)
         m_nameRect.moveCenter(QPointF(0, top + m_nameRect.height() / 2));
         if (!m_host.isEmpty())
             m_rttRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_rttRect.height() / 2));
-        m_textTop = m_pill.bottom() + TEXT_GAP;
+        m_textTop = placeNote(m_pill.bottom() + TEXT_GAP);
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
-        m_textTop = m_nameRect.bottom();
+        m_textTop = placeNote(m_nameRect.bottom());
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
         if (!m_host.isEmpty()) {
@@ -344,9 +344,18 @@ NodeItem::NodeItem(const MapNode &node)
         }
     }
 
-    m_bounds = (drawing | m_nameRect | m_hostRect | m_rttRect)
+    m_bounds = (drawing | m_nameRect | m_noteRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
     setStats(NodeStats()); // the tool tip, before anything is known
+}
+
+double NodeItem::placeNote(double top)
+{
+    m_noteRect = textSize(m_note, mapFont(HOST_SIZE, false));
+    if (m_noteRect.isNull())
+        return top;
+    m_noteRect.moveCenter(QPointF(0, top + m_noteRect.height() / 2));
+    return m_noteRect.bottom();
 }
 
 void NodeItem::setState(NodeState state, NodeState shown)
@@ -444,6 +453,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         drawSign(painter, questionSign().translated(questionShift), color::QUESTION);
     if (m_maintenance)
         drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
+    drawText(painter, m_noteRect, m_note, mapFont(HOST_SIZE, false));
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
     if (!m_pill.isNull())

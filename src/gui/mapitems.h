@@ -31,9 +31,9 @@ QRectF areaTitleRect(const MapArea &area, double scale);
 void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner);
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 
-// The drawing of a node with its name and time of answer below it, and between
-// them its address when that is asked for. A node leading to a branch is a
-// pill with its name inside.
+// The drawing of a node with its name, its note and its time of answer below
+// it, and its address before the time when that is asked for. A node leading
+// to a branch is a pill with its name and time inside.
 class NodeItem : public QGraphicsItem
 {
 public:
@@ -56,6 +56,9 @@ public:
                QWidget *widget) override;
 
 private:
+    // Puts the note under 'top'; returns where it ends.
+    double placeNote(double top);
+
     QPainterPath m_icon;
     QString m_name;
     QString m_host;
@@ -64,7 +67,9 @@ private:
     // Null for a node that is no pill.
     QRectF m_pill;
     QRectF m_nameRect;
-    // Where the texts under the drawing begin while no address is shown.
+    // Null for a node with no note.
+    QRectF m_noteRect;
+    // Where the texts under the note begin while no address is shown.
     double m_textTop = 0;
     QRectF m_hostRect;
     // The most room the time of answer takes, below the address or inside
