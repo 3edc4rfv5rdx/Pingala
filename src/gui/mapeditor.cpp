@@ -236,6 +236,15 @@ void MapEditor::enlargeItems(int steps)
         commit(after, m_selection);
 }
 
+void MapEditor::setMain(bool main)
+{
+    if (main == m_map.isMain)
+        return;
+    NetworkMap after = m_map;
+    after.isMain = main;
+    commit(after, m_selection);
+}
+
 int MapEditor::nodeAt(const QPointF &position) const
 {
     // The last one is drawn on top.

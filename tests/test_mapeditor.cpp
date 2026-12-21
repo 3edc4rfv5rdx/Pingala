@@ -96,6 +96,19 @@ private slots:
         QVERIFY(editor.undoStack().isClean());
     }
 
+    void marksMain()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        editor.setMain(true);
+        QVERIFY(editor.map().isMain);
+        const int steps = editor.undoStack().count();
+        editor.setMain(true);
+        QCOMPARE(editor.undoStack().count(), steps);
+        editor.undo();
+        QVERIFY(!editor.map().isMain);
+    }
+
     void enlargesItems()
     {
         MapEditor editor;

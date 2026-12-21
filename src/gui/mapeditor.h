@@ -69,6 +69,8 @@ public:
 
     // Drawings and texts of the whole map; 'steps' up or, when negative, down.
     void enlargeItems(int steps);
+    // The map is the root of its branches, or not; a step that can be undone.
+    void setMain(bool main);
 
     void paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const;
     // The selection and what is being dragged, over the map.

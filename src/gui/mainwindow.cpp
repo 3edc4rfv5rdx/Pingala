@@ -207,6 +207,9 @@ void MainWindow::createEditMenu()
         {QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
     m_smallerAction = add(QKeySequence::ZoomOut, [this] { m_editor->enlargeItems(-1); });
     m_editMenu->addSeparator();
+    m_mainAction = add(QKeySequence(), [this](bool checked) { m_editor->setMain(checked); });
+    m_mainAction->setCheckable(true);
+    m_editMenu->addSeparator();
     m_lockAction = m_editMenu->addAction(QString(), this,
                                          [this] { lockMap(!m_editor->isLocked()); });
     m_lockAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
@@ -236,6 +239,11 @@ void MainWindow::enableEditActions()
     const int percent = m_editor->map().itemPercent;
     m_largerAction->setEnabled(editable && percent < MAX_ITEM_PERCENT);
     m_smallerAction->setEnabled(editable && percent > MIN_ITEM_PERCENT);
+    // A branch is no root, but a mark it has can be taken off.
+    const bool main = m_editor->map().isMain;
+    m_mainAction->setChecked(main);
+    m_mainAction->setEnabled(editable
+                             && (main || parseMapFileName(m_path).branch == NO_BRANCH));
     m_lockAction->setEnabled(m_hasMap);
     m_fitAction->setEnabled(m_hasMap);
 }
@@ -737,6 +745,7 @@ void MainWindow::retranslate()
     m_deleteAction->setText(tr("Delete"));
     m_largerAction->setText(tr("Larger"));
     m_smallerAction->setText(tr("Smaller"));
+    m_mainAction->setText(tr("Root"));
 }
 
 void MainWindow::listMaps()
@@ -859,6 +868,7 @@ void MainWindow::takeEditedMap()
     reviewAlarms(); // maintenance changes no state
     drawEditedMap();
     saveMap();
+    enableEditActions();
 }
 
 void MainWindow::drawEditedMap()

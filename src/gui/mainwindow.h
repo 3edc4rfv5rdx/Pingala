@@ -178,6 +178,7 @@ private:
 
     QMenu *m_editMenu = nullptr;
     QAction *m_lockAction = nullptr;
+    QAction *m_mainAction = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_duplicateAction = nullptr;
