@@ -121,10 +121,11 @@ private:
 };
 
 // A titled frame around a group of nodes.
+// The frame of an area; its title is an item of its own, drawn over the links.
 class AreaItem : public QGraphicsItem
 {
 public:
-    AreaItem(const MapArea &area, double scale);
+    explicit AreaItem(const MapArea &area);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -132,10 +133,23 @@ public:
 
 private:
     QRectF m_frame;
-    QString m_title;
-    QFont m_titleFont;
-    QRectF m_titleRect;
     QRectF m_bounds;
+};
+
+// The title of an area, on a patch of the background: a link under it is cut.
+class AreaTitleItem : public QGraphicsItem
+{
+public:
+    AreaTitleItem(const MapArea &area, double scale);
+
+    QRectF boundingRect() const override { return m_rect; }
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+               QWidget *widget) override;
+
+private:
+    QString m_title;
+    QFont m_font;
+    QRectF m_rect;
 };
 
 } // namespace pingala

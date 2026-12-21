@@ -12,6 +12,8 @@ namespace {
 // What is drawn over what.
 const double AREA_LAYER = 0.0;
 const double LINK_LAYER = 1.0;
+// Over the links, which it cuts, under the nodes.
+const double AREA_TITLE_LAYER = 1.5;
 const double NODE_LAYER = 2.0;
 
 // Empty room around the largest map, so that any part of it can be moved to
@@ -40,9 +42,12 @@ void MapScene::setMap(const NetworkMap &map)
 
     const double scale = map.itemScale();
     for (const MapArea &area : map.areas) {
-        AreaItem *item = new AreaItem(area, scale);
-        item->setZValue(AREA_LAYER);
-        addItem(item);
+        AreaItem *frame = new AreaItem(area);
+        frame->setZValue(AREA_LAYER);
+        addItem(frame);
+        AreaTitleItem *title = new AreaTitleItem(area, scale);
+        title->setZValue(AREA_TITLE_LAYER);
+        addItem(title);
     }
     QHash<int, int> parts; // how many each node has
     for (const MapNode &node : map.nodes)

@@ -560,14 +560,10 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, m_labelRect, m_label, m_labelFont);
 }
 
-AreaItem::AreaItem(const MapArea &area, double scale)
+AreaItem::AreaItem(const MapArea &area)
     : m_frame(area.rect)
-    , m_title(area.title)
-    , m_titleFont(titleFont(scale))
-    , m_titleRect(areaTitleRect(area, scale))
+    , m_bounds(m_frame.adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
 {
-    m_bounds = (m_frame | m_titleRect)
-                   .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
 }
 
 void AreaItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
@@ -577,7 +573,21 @@ void AreaItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     painter->setPen(linePen(color::AREA, LINE_PIXELS));
     painter->setBrush(Qt::NoBrush);
     painter->drawRoundedRect(m_frame, AREA_CORNER, AREA_CORNER);
-    drawText(painter, m_titleRect, m_title, m_titleFont);
+}
+
+AreaTitleItem::AreaTitleItem(const MapArea &area, double scale)
+    : m_title(area.title)
+    , m_font(titleFont(scale))
+    , m_rect(areaTitleRect(area, scale))
+{
+}
+
+void AreaTitleItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+                          QWidget *widget)
+{
+    Q_UNUSED(option);
+    Q_UNUSED(widget);
+    drawText(painter, m_rect, m_title, m_font);
 }
 
 } // namespace pingala
