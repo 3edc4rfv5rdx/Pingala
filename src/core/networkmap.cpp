@@ -234,7 +234,7 @@ void placeParts(NetworkMap &map)
         const MapNode *whole = nodeById(map, map.nodes.at(i).partOf);
         if (!whole)
             continue;
-        const QPointF place = partPlace(map, *whole, placed.value(whole->id)++);
+        const QPointF place = partPlace(map, *whole, placed[whole->id]++);
         map.nodes[i].position =
             QPointF(place.x(), std::min(place.y(), double(MAX_COORDINATE)));
     }
