@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.1.61 (2026-12-21)
 - E: Counting the parts of a node compiles
 - F: A node can have several parts, stacked one under another
 - N: An interface node, a board with its name, can be the other half of any node
