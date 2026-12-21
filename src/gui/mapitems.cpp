@@ -234,7 +234,10 @@ QRectF nodeDrawingRect(const MapNode &node)
         const double half = std::max(SQUARE_HALF, boardHalfWidth(node) + PART_MARGIN);
         return QRectF(-half, -PART_HALF_HEIGHT, 2 * half, 2 * PART_HALF_HEIGHT + PART_MARGIN);
     }
-    return QRectF(-SQUARE_HALF, -SQUARE_HALF, 2 * SQUARE_HALF, 2 * SQUARE_HALF);
+    // With as much around it as other drawings have.
+    const double half =
+        node.kind == NodeKind::Uplink ? UPLINK_RADIUS + SQUARE_HALF - ICON_RADIUS : SQUARE_HALF;
+    return QRectF(-half, -half, 2 * half, 2 * half);
 }
 
 namespace {
@@ -243,6 +246,8 @@ namespace {
 // at the usual size: on the edge of a pill.
 double linkGap(const MapNode &node, const QPointF &direction)
 {
+    if (node.kind == NodeKind::Uplink && node.branch == NO_BRANCH)
+        return LINK_GAP - ICON_RADIUS + UPLINK_RADIUS;
     if (node.branch == NO_BRANCH)
         return LINK_GAP;
     const QRectF pill = pillRect(node);
@@ -379,7 +384,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
             m_square.setBottom(partTop);
         // Right under the square of a node that is down, or under its part.
         const double bottom =
-            parts > 0 ? partTop + parts * 2 * PART_HALF_HEIGHT + PART_MARGIN : SQUARE_HALF;
+            parts > 0 ? partTop + parts * 2 * PART_HALF_HEIGHT + PART_MARGIN : drawing.bottom();
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, bottom + m_nameRect.height() / 2));
         m_textTop = placeNote(m_nameRect.bottom());

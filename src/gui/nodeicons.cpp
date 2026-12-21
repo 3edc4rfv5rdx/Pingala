@@ -225,11 +225,14 @@ QPainterPath otherIcon()
 QPainterPath uplinkIcon()
 {
     QPainterPath path;
-    path.addEllipse(QPointF(0, 0), 32, 32);
-    for (double tip : {-17.0, 1.0}) {
-        path.moveTo(tip + 14, -14);
-        path.lineTo(tip, 0);
-        path.lineTo(tip + 14, 14);
+    path.addEllipse(QPointF(0, 0), UPLINK_RADIUS, UPLINK_RADIUS);
+    // In parts of the radius.
+    const double arm = 0.44 * UPLINK_RADIUS;
+    for (double tip : {-0.53, 0.03}) {
+        const double x = tip * UPLINK_RADIUS;
+        path.moveTo(x + arm, -arm);
+        path.lineTo(x, 0);
+        path.lineTo(x + arm, arm);
     }
     return path;
 }
