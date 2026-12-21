@@ -82,8 +82,10 @@ public:
     static QJsonObject withHeader(const char *type, int format);
 
     static bool read(const QString &path, QJsonObject &root, QString &error);
-    // Copies the file, if there is one, beside it with ".bak" added to the
-    // name.
+    // Where backUp() puts the copy of the file: in the folder "bak" beside
+    // it, with ".bak" added to the name.
+    static QString backupPath(const QString &path);
+    // Copies the file, if there is one, to backupPath().
     static bool backUp(const QString &path, QString &error);
     // Replaces the file at once or not at all.
     static bool write(const QString &path, const QJsonObject &root, QString &error);

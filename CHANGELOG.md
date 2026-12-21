@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Backups of maps are kept in the bak folder beside them
 - F: A pill is half as large, with the time of answer inside it
 - E: The pattern of branch file names compiles
 - N: Branch maps, shown as pills on the main map and pinged with it, and the map where something has just gone down is shown

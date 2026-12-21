@@ -1,6 +1,8 @@
 #include "jsonio.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QSaveFile>
@@ -12,6 +14,7 @@ namespace pingala {
 
 namespace {
 
+const char BACKUP_FOLDER[] = "bak";
 const char BACKUP_SUFFIX[] = ".bak";
 
 const char KEY_TYPE[] = "type";
@@ -210,11 +213,24 @@ bool JsonFile::read(const QString &path, QJsonObject &root, QString &error)
     return parse(data, path, root, error);
 }
 
+QString JsonFile::backupPath(const QString &path)
+{
+    const QFileInfo file(path);
+    return QDir(file.absolutePath())
+        .filePath(QLatin1String(BACKUP_FOLDER) + QLatin1Char('/') + file.fileName()
+                  + QLatin1String(BACKUP_SUFFIX));
+}
+
 bool JsonFile::backUp(const QString &path, QString &error)
 {
     if (!QFile::exists(path))
         return true;
-    const QString backup = path + QLatin1String(BACKUP_SUFFIX);
+    const QString backup = backupPath(path);
+    const QString folder = QFileInfo(backup).absolutePath();
+    if (!QDir().mkpath(folder)) {
+        error = withPlace(folder, tr("cannot write"));
+        return false;
+    }
     QFile::remove(backup);
     QFile current(path);
     if (current.copy(backup))

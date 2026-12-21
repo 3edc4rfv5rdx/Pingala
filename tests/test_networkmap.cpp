@@ -157,7 +157,8 @@ private slots:
     {
         QTemporaryDir folder;
         const QString path = folder.filePath(QStringLiteral("a.json"));
-        const QString backup = path + QStringLiteral(".bak");
+        const QString backup = JsonFile::backupPath(path);
+        QCOMPARE(backup, folder.filePath(QStringLiteral("bak/a.json.bak")));
         NetworkMap map;
         QString error;
         QVERIFY(JsonFile::backUp(path, error)); // nothing to keep yet

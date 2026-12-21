@@ -1,5 +1,6 @@
 #include "alarms.h"
 #include "appsettings.h"
+#include "jsonio.h"
 #include "language.h"
 #include "mainwindow.h"
 #include "mapeditor.h"
@@ -641,7 +642,7 @@ private slots:
             NetworkMap saved;
             return MapFile::read(file, saved, error) ? int(saved.nodes.size()) : -1;
         };
-        const QString backup = path + QStringLiteral(".bak");
+        const QString backup = JsonFile::backupPath(path);
         QCOMPARE(savedNodes(path), 1);
         editor->undo();
         QCOMPARE(savedNodes(path), 2);
@@ -987,7 +988,7 @@ private slots:
         QCOMPARE(view->mapScene()->nodeIds().size(), 2);
         QVERIFY(window.close()); // nothing to ask
         QVERIFY(QFile::remove(path));
-        QVERIFY(QFile::remove(path + QStringLiteral(".bak")));
+        QVERIFY(QFile::remove(JsonFile::backupPath(path)));
     }
 
     void loadsTranslations()
