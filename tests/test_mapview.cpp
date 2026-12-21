@@ -1,4 +1,5 @@
 #include "alarms.h"
+#include "alarmsound.h"
 #include "appsettings.h"
 #include "jsonio.h"
 #include "language.h"
@@ -228,6 +229,43 @@ private slots:
         QVERIFY(!alarms.frameColor().isValid());
         QTest::qWait(700);
         QCOMPARE(brightest().alpha(), 0);
+    }
+
+    void soundTellsWhatIsWrong()
+    {
+        // Nothing is played here: only what is told of the settings.
+        AlarmSound sound;
+        AlarmConfig config;
+        config.sound = false;
+        config.soundDevice = QStringLiteral("no-such-output");
+        sound.setConfig(config);
+        QVERIFY(sound.error().isEmpty()); // no matter while sound is off
+        QSignalSpy changed(&sound, &AlarmSound::errorChanged);
+        config.sound = true;
+        sound.setConfig(config);
+        QVERIFY(sound.error().contains(QStringLiteral("no-such-output")));
+        QCOMPARE(changed.count(), 1);
+        config.soundDevice.clear(); // the system's output is always there
+        sound.setConfig(config);
+        QVERIFY(!sound.error().contains(QStringLiteral("no-such-output")));
+
+        config.fallSound = QDir::temp().filePath(QStringLiteral("absent.wav"));
+        sound.setConfig(config);
+        QTRY_VERIFY(sound.error().contains(QStringLiteral("absent.wav")));
+        config.sound = false;
+        sound.setConfig(config);
+        QVERIFY(sound.error().isEmpty());
+    }
+
+    void statusShowsMuted()
+    {
+        StatusLine status;
+        const QString sign = QString::fromUtf8("\U0001F507");
+        QVERIFY(!status.text().contains(sign));
+        status.setMuted(true);
+        QVERIFY(status.text().contains(sign));
+        status.setMuted(false);
+        QVERIFY(!status.text().contains(sign));
     }
 
     void statusCountsNodes()
