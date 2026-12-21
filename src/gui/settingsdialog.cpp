@@ -1,10 +1,17 @@
 #include "settingsdialog.h"
 
 #include "alarmsound.h"
+#include "appsettings.h"
+#include "jsonio.h"
 #include "language.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
+#include <QLabel>
+#include <QPushButton>
+#include <QUrl>
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QLocale>
@@ -51,6 +58,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addRow(QString(), m_flash);
     addSound();
     addSchedule();
+    addFiles();
     m_interval->setFocus();
     m_interval->selectAll();
 }
@@ -115,6 +123,26 @@ void SettingsDialog::addSchedule()
     m_onlyRoundTheClock->setChecked(m_schedule.onlyRoundTheClock);
     addRow(QString(), m_onlyRoundTheClock);
     m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
+}
+
+void SettingsDialog::addFiles()
+{
+    addPage(tr("Files"));
+    const auto addPath = [this](const QString &label, const QString &path) {
+        QLabel *text = new QLabel(QDir::toNativeSeparators(path));
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        addRow(label, text);
+    };
+    addPath(tr("Settings"), AppSettings::settingsFile());
+    addPath(tr("Maps"), AppSettings::mapsFolder());
+    addPath(tr("History"), AppSettings::historyFolder());
+    QPushButton *open = new QPushButton(tr("Open folder"));
+    connect(open, &QPushButton::clicked, this, [this, open] {
+        const QString folder = AppSettings::dataFolder();
+        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(folder)))
+            refuse(open, withPlace(QDir::toNativeSeparators(folder), tr("cannot be opened")));
+    });
+    addRow(QString(), open);
 }
 
 QString SettingsDialog::language() const

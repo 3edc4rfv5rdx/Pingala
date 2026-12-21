@@ -18,6 +18,7 @@ public:
     // when settings.ini or maps is there at the start, otherwise ~/.Pingala.
     static QString dataFolder();
     static QString dataFolderFor(const QString &programFolder);
+    static QString settingsFile();
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
     // The folder of the history, a file for each month.

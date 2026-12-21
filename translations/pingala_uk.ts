@@ -279,7 +279,7 @@
     </message>
     <message>
         <source>A network map that stays on the screen and pings its nodes</source>
-        <translation>Мапа мережі, яка завжди на екрані й пінгує свої вузли</translation>
+        <translation>Карта мережі, яка завжди на екрані й пінгує свої вузли</translation>
     </message>
     <message>
         <source>License</source>
@@ -634,6 +634,26 @@
     <message>
         <source>Keep the screen on in full screen</source>
         <translation>Не гасити екран у повному екрані</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Файли</translation>
+    </message>
+    <message>
+        <source>Maps</source>
+        <translation>Карти</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>Історія</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Відкрити теку</translation>
+    </message>
+    <message>
+        <source>cannot be opened</source>
+        <translation>не відкривається</translation>
     </message>
 </context>
 <context>

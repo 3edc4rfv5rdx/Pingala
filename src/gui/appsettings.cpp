@@ -173,6 +173,11 @@ QString AppSettings::mapsFolder()
     return pathInDataFolder(MAPS_FOLDER);
 }
 
+QString AppSettings::settingsFile()
+{
+    return pathInDataFolder(SETTINGS_FILE);
+}
+
 QString AppSettings::historyFolder()
 {
     return pathInDataFolder(HISTORY_FOLDER);

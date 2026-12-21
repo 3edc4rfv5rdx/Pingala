@@ -33,6 +33,8 @@ public:
 private:
     void addSound();
     void addSchedule();
+    // Where the files are; nothing to change there.
+    void addFiles();
 
     MonitorConfig m_config;
     AlarmConfig m_alarms;
