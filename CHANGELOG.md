@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The test of labels measures their end against the end of the link
 - E: The test of larger drawings presses away from the end of a link
 - F: Links come closer to the drawings of their nodes
 - F: The name stands closer to the drawing, and the address is written over the drawing, so that the lines under it stay

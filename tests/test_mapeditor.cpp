@@ -329,7 +329,8 @@ private slots:
         QVERIFY(std::abs(label().center().x() - 277) < 3);
         QCOMPARE(label().center().y(), 0.0);
         drag(editor, label().center(), QPointF(900, 0));
-        QVERIFY(label().right() < 400 - DISC_RADIUS);
+        QVERIFY(label().right()
+                <= visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0).p2().x() + 1e-9);
         QCOMPARE(editor.map().links.at(0).labelPlace, 100);
         QCOMPARE(editor.selection().links, QSet<int>{0});
 
@@ -433,7 +434,7 @@ private slots:
         QCOMPARE(editor.map().nodes.at(0).position, QPointF(0, 0));
 
         // But not before a node whose middle is nearer: here a pixel is ten
-        // units, and the end of the link is 46 from the node.
+        // units, and the end of the link is 38 from the node.
         click(editor, QPointF(250, 0));
         QCOMPARE(editor.selection().links, QSet<int>{0});
         editor.press(QPointF(400, 0), 10.0, Qt::NoModifier);
