@@ -76,9 +76,9 @@ private slots:
         name = parseMapFileName(QStringLiteral("Main.json"));
         QCOMPARE(name.branch, NO_BRANCH);
         QCOMPARE(name.name, QStringLiteral("Main"));
-        name = parseMapFileName(QStringLiteral("0.Zero.json"));
+        name = parseMapFileName(QStringLiteral("00.root.json"));
         QCOMPARE(name.branch, NO_BRANCH);
-        QCOMPARE(name.name, QStringLiteral("0.Zero"));
+        QCOMPARE(name.name, QStringLiteral("root"));
         name = parseMapFileName(QStringLiteral("1.2.3.json"));
         QCOMPARE(name.branch, 1);
         QCOMPARE(name.name, QStringLiteral("2.3"));

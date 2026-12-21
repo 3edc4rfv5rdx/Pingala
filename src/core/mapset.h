@@ -18,8 +18,8 @@ extern const char MAP_FILE_SUFFIX[];
 QStringList mapFilesIn(const QString &folder);
 
 // What the name of a map file says: "23.Filial8.json" is the branch 23 named
-// Filial8; a name with no number and a point before it is that of a map that
-// is no branch.
+// Filial8; with no number, or with 0, the map is no branch: "00.Main.json" is
+// named Main.
 struct MapFileName
 {
     int branch = NO_BRANCH;

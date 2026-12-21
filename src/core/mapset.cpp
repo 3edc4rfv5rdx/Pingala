@@ -60,12 +60,13 @@ MapFileName parseMapFileName(const QString &path)
     const QRegularExpressionMatch match = pattern.match(result.name);
     if (!match.hasMatch())
         return result;
+    // The number is never a part of the name: "00.Main" is Main too, but it
+    // is no branch.
+    result.name = match.captured(2);
     bool ok = false;
     const int number = match.captured(1).toInt(&ok);
-    if (ok && number > NO_BRANCH) {
+    if (ok && number > NO_BRANCH)
         result.branch = number;
-        result.name = match.captured(2);
-    }
     return result;
 }
 

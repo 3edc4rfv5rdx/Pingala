@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A map file named 00.root is shown as root
 - F: The list of maps shows the names of branches without their numbers
 - N: A click on the name of the map fits it to the screen
 - F: A duplicate keeps the address of its original but for the last number
