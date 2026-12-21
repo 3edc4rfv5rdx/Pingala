@@ -78,7 +78,7 @@ private:
         QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
         if (!bus || !bus->isServiceRegistered(QLatin1String(SERVICE)))
             return false;
-        QDBusInterface saver(QLatin1String(SERVICE), QLatin1String(PATH), QLatin1String(SERVICE));
+        QDBusInterface saver{QLatin1String(SERVICE), QLatin1String(PATH), QLatin1String(SERVICE)};
         saver.setTimeout(DBUS_TIMEOUT_MS);
         const QDBusReply<uint> cookie = saver.call(QStringLiteral("Inhibit"),
                                                    QLatin1String(APPLICATION),
@@ -95,7 +95,7 @@ private:
         if (!m_inhibited)
             return;
         m_inhibited = false;
-        QDBusInterface saver(QLatin1String(SERVICE), QLatin1String(PATH), QLatin1String(SERVICE));
+        QDBusInterface saver{QLatin1String(SERVICE), QLatin1String(PATH), QLatin1String(SERVICE)};
         saver.setTimeout(DBUS_TIMEOUT_MS);
         saver.call(QStringLiteral("UnInhibit"), m_cookie);
     }
