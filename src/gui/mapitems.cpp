@@ -19,7 +19,8 @@ namespace {
 
 // Text sizes, in map units.
 const int NAME_SIZE = 18;
-const int PILL_NAME_SIZE = 24;
+// Of the name and the time of answer inside a pill.
+const int PILL_TEXT_SIZE = 12;
 const int HOST_SIZE = 15;
 // Room is left for a time of answer this long.
 const double LONGEST_RTT_MS = 88888.0;
@@ -32,9 +33,10 @@ const double TEXT_GAP = 4.0;
 // A link ends this far from the centre of a node of the usual size.
 const double LINK_GAP = DISC_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
-// The pill of a node leading to a branch: as high as the drawings, and at
-// least as wide as the circle.
-const double PILL_HEIGHT = 2 * ICON_RADIUS;
+// The pill of a node leading to a branch: at least half as high as the
+// drawings, and half as wide as the circle.
+const double PILL_HEIGHT = ICON_RADIUS;
+const double PILL_MIN_WIDTH = DISC_RADIUS;
 // Lines keep their width on screen at any zoom, so zoomed out they cover more
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
@@ -118,13 +120,27 @@ void drawSign(QPainter *painter, const QPainterPath &sign, const QColor &color)
     painter->fillPath(sign, color);
 }
 
-// The pill around the name, centred at (0, 0).
-QRectF pillRect(const QString &name)
+QFont pillFont()
 {
+    return mapFont(PILL_TEXT_SIZE, true);
+}
+
+// The room the longest time of answer takes inside a pill.
+QRectF pillRttSize()
+{
+    return textSize(StateText::milliseconds(LONGEST_RTT_MS), pillFont());
+}
+
+// The pill around the name and, for a node with an address, the time of
+// answer under it; centred at (0, 0).
+QRectF pillRect(const MapNode &node)
+{
+    const QRectF name = textSize(node.name, pillFont());
+    const QRectF rtt = node.host.isEmpty() ? QRectF() : pillRttSize();
     const double width =
-        std::max(2 * DISC_RADIUS, textSize(name, mapFont(PILL_NAME_SIZE, true)).width()
-                                      + PILL_HEIGHT);
-    return QRectF(-width / 2, -PILL_HEIGHT / 2, width, PILL_HEIGHT);
+        std::max(PILL_MIN_WIDTH, std::max(name.width(), rtt.width()) + PILL_HEIGHT);
+    const double height = std::max(PILL_HEIGHT, name.height() + rtt.height());
+    return QRectF(-width / 2, -height / 2, width, height);
 }
 
 QFont labelFont(double scale)
@@ -185,7 +201,7 @@ QLineF labelWay(const QLineF &visible, const QSizeF &label)
 QRectF nodeDrawingRect(const MapNode &node)
 {
     if (node.branch != NO_BRANCH)
-        return pillRect(node.name);
+        return pillRect(node);
     return QRectF(-DISC_RADIUS, -DISC_RADIUS, 2 * DISC_RADIUS, 2 * DISC_RADIUS);
 }
 
@@ -257,21 +273,29 @@ NodeItem::NodeItem(const MapNode &node)
 
     const QRectF drawing = nodeDrawingRect(node);
     if (node.branch != NO_BRANCH) {
+        // The name and the time of answer inside, the address under it.
         m_pill = drawing;
-        m_nameRect = textSize(m_name, mapFont(PILL_NAME_SIZE, true));
-        m_nameRect.moveCenter(QPointF(0, 0));
+        m_nameRect = textSize(m_name, pillFont());
+        if (!m_host.isEmpty())
+            m_rttRect = pillRttSize();
+        const double top = -(m_nameRect.height() + m_rttRect.height()) / 2;
+        m_nameRect.moveCenter(QPointF(0, top + m_nameRect.height() / 2));
+        if (!m_host.isEmpty())
+            m_rttRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_rttRect.height() / 2));
         m_textTop = m_pill.bottom() + TEXT_GAP;
+        m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
+        m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
         m_nameRect = textSize(m_name, mapFont(NAME_SIZE, true));
         m_nameRect.moveCenter(QPointF(0, DISC_RADIUS + TEXT_GAP + m_nameRect.height() / 2));
         m_textTop = m_nameRect.bottom();
-    }
-    m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
-    m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
-
-    if (!m_host.isEmpty()) {
-        m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS), mapFont(HOST_SIZE, true));
-        m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
+        m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
+        m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
+        if (!m_host.isEmpty()) {
+            m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS),
+                                 mapFont(HOST_SIZE, true));
+            m_rttRect.moveCenter(QPointF(0, m_hostRect.bottom() + m_rttRect.height() / 2));
+        }
     }
 
     m_bounds = (drawing | m_nameRect | m_hostRect | m_rttRect)
@@ -351,9 +375,11 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setBrush(style.disc ? fill : color::BACKGROUND);
         const double corner = m_pill.height() / 2;
         painter->drawRoundedRect(m_pill, corner, corner);
-        painter->setFont(mapFont(PILL_NAME_SIZE, true));
+        painter->setFont(pillFont());
         painter->setPen(style.disc ? QColor(Qt::black) : nameInk);
         painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
+        painter->setPen(style.disc ? QColor(Qt::black) : color::TEXT);
+        painter->drawText(m_rttRect, Qt::AlignCenter | Qt::TextSingleLine, m_rtt);
         questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
         maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
     } else {
@@ -373,6 +399,8 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
     if (m_addressShown)
         drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
+    if (!m_pill.isNull())
+        return;
     // With no address shown the time of answer takes its place. Its patch is
     // as wide as the text of now: m_rttRect would cut a link beside it.
     const QFont rttFont = mapFont(HOST_SIZE, true);

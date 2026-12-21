@@ -65,8 +65,8 @@ private:
     // Where the texts under the drawing begin while no address is shown.
     double m_textTop = 0;
     QRectF m_hostRect;
-    // The most room the time of answer takes, below the address; null for a
-    // node with no address.
+    // The most room the time of answer takes, below the address or inside
+    // a pill; null for a node with no address.
     QRectF m_rttRect;
     QRectF m_bounds;
     NodeState m_state;
