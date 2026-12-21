@@ -366,7 +366,7 @@ void MainWindow::showAbout()
                        .arg(QCoreApplication::applicationName(), QLatin1String(appVersion()));
     const QString buildDate = QLatin1String(appBuildDate());
     if (!buildDate.isEmpty())
-        text += QStringLiteral("<p>%1</p>").arg(tr("Built on %1").arg(buildDate));
+        text += QStringLiteral("<p>%1: %2</p>").arg(tr("Build date"), buildDate);
     text += QStringLiteral("<p>%1.</p><p>%2: GPL-3.0-or-later</p>")
                 .arg(tr("A network map that stays on the screen and pings its nodes"),
                      tr("License"));

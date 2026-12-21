@@ -286,8 +286,8 @@
         <translation>Лицензия</translation>
     </message>
     <message>
-        <source>Built on %1</source>
-        <translation>Собрано %1</translation>
+        <source>Build date</source>
+        <translation>Дата сборки</translation>
     </message>
 </context>
 <context>
