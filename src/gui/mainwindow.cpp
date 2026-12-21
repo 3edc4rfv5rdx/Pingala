@@ -15,6 +15,7 @@
 #include "screensaver.h"
 #include "scriptnotifier.h"
 #include "settingsdialog.h"
+#include "soundbutton.h"
 #include "statetext.h"
 #include "statusline.h"
 #include "theme.h"
@@ -61,9 +62,6 @@ const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
 const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
-const char SOUND_SIGN[] = "\U0001F50A";  // a speaker
-const char MUTED_SIGN[] = "\U0001F507";  // a speaker struck through
-const int SOUND_RING_PIXELS = 3;
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
@@ -128,7 +126,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_pictureShift(new PictureShift(this))
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
-    , m_soundButton(new QPushButton)
+    , m_soundButton(new SoundButton)
     , m_screensaverButton(new QPushButton)
     , m_lockButton(new QPushButton)
     , m_acknowledgeButton(new QPushButton)
@@ -382,15 +380,7 @@ void MainWindow::showSoundMenu()
 
 void MainWindow::showSound()
 {
-    const bool on = m_alarms->config().sound;
-    m_soundButton->setText(QString::fromUtf8(on ? SOUND_SIGN : MUTED_SIGN));
-    // Off, it is to be seen from afar.
-    const QColor ring = on ? color::TEXT : stateStyle(NodeState::Degraded).color;
-    m_soundButton->setStyleSheet(
-        QStringLiteral("QPushButton { border: %1px solid %2; border-radius: %3px; }")
-            .arg(SOUND_RING_PIXELS)
-            .arg(ring.name())
-            .arg(m_soundButton->height() / 2));
+    m_soundButton->setMuted(!m_alarms->config().sound);
 }
 
 NetworkMap MainWindow::watchedMap() const
@@ -591,10 +581,9 @@ void MainWindow::createOverlays()
     m_screensaverButton->setFixedSize(side, side);
     connect(m_screensaverButton, &QPushButton::clicked, m_screenKeeper,
             &ScreenKeeper::startScreensaver);
-    m_soundButton->setText(QString::fromUtf8(SOUND_SIGN));
     setTextPixels(m_soundButton, OVERLAY_TEXT_PIXELS);
     m_soundButton->setFocusPolicy(Qt::NoFocus);
-    m_soundButton->setFixedSize(side, side); // round in showSound()
+    m_soundButton->setFixedSize(side, side);
     connect(m_soundButton, &QPushButton::clicked, this, &MainWindow::showSoundMenu);
     QWidget *corner = new QWidget;
     QHBoxLayout *layout = new QHBoxLayout(corner);

@@ -26,6 +26,7 @@ class PictureShift;
 class ScreenKeeper;
 class ScriptNotifier;
 class Screensaver;
+class SoundButton;
 class StatusLine;
 
 class MainWindow : public QMainWindow
@@ -196,7 +197,7 @@ private:
     StatusLine *m_status;
     // Beside it: whether alarms are heard, and a menu to choose that and the
     // output.
-    QPushButton *m_soundButton;
+    SoundButton *m_soundButton;
     // Beside it too; starts the screensaver.
     QPushButton *m_screensaverButton;
     // There too while the map is not locked.

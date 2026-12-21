@@ -16,6 +16,7 @@ add_library(pingala_gui STATIC
     screenkeeper.h screenkeeper.cpp
     screensaver.h screensaver.cpp
     settingsdialog.h settingsdialog.cpp
+    soundbutton.h soundbutton.cpp
     statusline.h statusline.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
