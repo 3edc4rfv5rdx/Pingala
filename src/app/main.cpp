@@ -5,6 +5,8 @@
 #include "version.h"
 
 #include <QApplication>
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QDir>
 #include <QStringList>
 
@@ -22,13 +24,27 @@ int main(int argc, char *argv[])
     // The folder for the maps is there from the start.
     QDir().mkpath(pingala::AppSettings::mapsFolder());
 
-    // "pingala some.json" shows that map this time only.
-    const QStringList arguments = QCoreApplication::arguments();
+    // "pingala some.json" shows that map this time only; "--fullscreen" is
+    // for a start with the system, with no one to press F11.
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    parser.addVersionOption();
+    const QCommandLineOption fullScreen(QStringLiteral("fullscreen"),
+                                        QCoreApplication::translate("main", "Start in full screen"));
+    parser.addOption(fullScreen);
+    parser.addPositionalArgument(QStringLiteral("map"),
+                                 QCoreApplication::translate("main", "A map to show this time only"));
+    parser.process(app);
+    const QStringList maps = parser.positionalArguments();
+
     pingala::MainWindow window;
-    if (arguments.size() > 1)
-        window.openMap(arguments.at(1));
+    if (!maps.isEmpty())
+        window.openMap(maps.first());
     else
         window.openCurrentMap();
-    window.show();
+    if (parser.isSet(fullScreen))
+        window.showFullScreen(); // on the monitor the window was on last
+    else
+        window.show();
     return app.exec();
 }

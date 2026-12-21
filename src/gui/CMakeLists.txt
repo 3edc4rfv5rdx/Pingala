@@ -51,6 +51,7 @@ file(GLOB PINGALA_TRANSLATED_SOURCES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/core/*.h ${PROJECT_SOURCE_DIR}/src/core/*.cpp
     ${PROJECT_SOURCE_DIR}/src/net/*.h ${PROJECT_SOURCE_DIR}/src/net/*.cpp
     ${PROJECT_SOURCE_DIR}/src/gui/*.h ${PROJECT_SOURCE_DIR}/src/gui/*.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/*.cpp
 )
 file(GLOB PINGALA_TS_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/translations/pingala_*.ts)
 qt_add_translations(pingala_gui

@@ -690,4 +690,15 @@
         <translation>экран может погаснуть</translation>
     </message>
 </context>
+<context>
+    <name>main</name>
+    <message>
+        <source>Start in full screen</source>
+        <translation>Запустить в полном экране</translation>
+    </message>
+    <message>
+        <source>A map to show this time only</source>
+        <translation>Карта, которую показать только в этот раз</translation>
+    </message>
+</context>
 </TS>

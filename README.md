@@ -32,6 +32,7 @@ How often nodes are asked, and when they count as down, is set in the window of 
 ```
 OUT/pingala                      # shows the map chosen last, from ~/.Pingala/maps
 OUT/pingala examples/map.json    # shows another map
+OUT/pingala --fullscreen         # in full screen, for a start with the system
 ```
 
 ## Files
