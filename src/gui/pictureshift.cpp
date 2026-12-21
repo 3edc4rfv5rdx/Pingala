@@ -2,7 +2,7 @@
 
 #include <QRandomGenerator>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -58,4 +58,4 @@ QPoint PictureShift::nextShift(const QPoint &current)
     return next;
 }
 
-} // namespace netmon
+} // namespace pingala

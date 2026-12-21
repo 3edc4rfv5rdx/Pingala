@@ -8,7 +8,7 @@
 #include <QMouseEvent>
 #include <QWidget>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -20,7 +20,7 @@ const qint64 MS_PER_MINUTE = 60 * MS_PER_SECOND;
 ScreenKeeper::ScreenKeeper(const ScreenSchedule &schedule, QObject *parent)
     : QObject(parent)
     , m_schedule(schedule)
-    , m_workTime(netmon::isWorkTime(schedule, QDateTime::currentDateTime()))
+    , m_workTime(pingala::isWorkTime(schedule, QDateTime::currentDateTime()))
     , m_mouseAt(QCursor::pos())
 {
     m_idle.start();
@@ -35,7 +35,7 @@ void ScreenKeeper::setSchedule(const ScreenSchedule &schedule)
     m_schedule = schedule;
     const QDateTime now = QDateTime::currentDateTime();
     // Work that begins because the settings say so is no morning.
-    if (netmon::isWorkTime(m_schedule, now))
+    if (pingala::isWorkTime(m_schedule, now))
         m_workTime = true;
     if (isMapTime(m_schedule, now))
         turn(false);
@@ -43,7 +43,7 @@ void ScreenKeeper::setSchedule(const ScreenSchedule &schedule)
 
 void ScreenKeeper::check(const QDateTime &now, qint64 idleMs)
 {
-    const bool workTime = netmon::isWorkTime(m_schedule, now);
+    const bool workTime = pingala::isWorkTime(m_schedule, now);
     const bool timeIsNew = workTime != m_workTime;
     m_workTime = workTime;
     // Once on, it stays until the user does something or work begins.
@@ -162,4 +162,4 @@ bool ScreenKeeper::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
-} // namespace netmon
+} // namespace pingala

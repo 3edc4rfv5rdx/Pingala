@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -389,4 +389,4 @@ void AreaItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, m_titleRect, m_title, m_titleFont);
 }
 
-} // namespace netmon
+} // namespace pingala

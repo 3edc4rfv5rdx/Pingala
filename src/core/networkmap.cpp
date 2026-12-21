@@ -7,11 +7,11 @@
 
 #include <climits>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
-const char FILE_TYPE_MAP[] = "netmon-map";
+const char FILE_TYPE_MAP[] = "pingala-map";
 // The newest format of the file this program reads.
 const int MAP_FORMAT = 1;
 
@@ -321,4 +321,4 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
     return true;
 }
 
-} // namespace netmon
+} // namespace pingala

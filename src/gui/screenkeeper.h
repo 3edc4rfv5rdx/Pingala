@@ -7,7 +7,7 @@
 #include <QPoint>
 #include <QTimer>
 
-namespace netmon {
+namespace pingala {
 
 // Decides when the screensaver takes the place of the map: by the schedule,
 // and by the keys and the mouse in the windows of the program. What ends the
@@ -61,4 +61,4 @@ private:
     QTimer m_timer;
 };
 
-} // namespace netmon
+} // namespace pingala

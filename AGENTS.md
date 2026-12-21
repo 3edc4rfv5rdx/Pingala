@@ -1,4 +1,4 @@
-# Working rules for NetMon
+# Working rules for Pingala
 
 Adapted from `../PocketPCB/AGENTS.md`, `../NetKit/AGENTS.md` and `../NetKit/CLAUDE.md`. The specification is `tz.ru.md`.
 

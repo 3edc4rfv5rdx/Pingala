@@ -1,5 +1,5 @@
-# GUI library: a thin layer over netmon_core. Tests link it too.
-add_library(netmon_gui STATIC
+# GUI library: a thin layer over pingala_core. Tests link it too.
+add_library(pingala_gui STATIC
     alarms.h alarms.cpp
     appsettings.h appsettings.cpp
     formdialog.h formdialog.cpp
@@ -19,22 +19,22 @@ add_library(netmon_gui STATIC
     statetext.h statetext.cpp
     theme.h theme.cpp
 )
-target_include_directories(netmon_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(netmon_gui PUBLIC netmon_core netmon_net Qt6::Widgets)
+target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets)
 
-# Translations: every translations/netmon_<code>.ts is compiled to .qm and
-# embedded under :/i18n. "cmake --build build --target netmon_gui_lupdate"
+# Translations: every translations/pingala_<code>.ts is compiled to .qm and
+# embedded under :/i18n. "cmake --build build --target pingala_gui_lupdate"
 # refreshes the .ts files from the sources. English is the language of the
 # code and has no file. Strings come from the core library too, so the sources
 # are listed here.
-file(GLOB NETMON_TRANSLATED_SOURCES CONFIGURE_DEPENDS
+file(GLOB PINGALA_TRANSLATED_SOURCES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/core/*.h ${PROJECT_SOURCE_DIR}/src/core/*.cpp
     ${PROJECT_SOURCE_DIR}/src/net/*.h ${PROJECT_SOURCE_DIR}/src/net/*.cpp
     ${PROJECT_SOURCE_DIR}/src/gui/*.h ${PROJECT_SOURCE_DIR}/src/gui/*.cpp
 )
-file(GLOB NETMON_TS_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/translations/netmon_*.ts)
-qt_add_translations(netmon_gui
-    SOURCES ${NETMON_TRANSLATED_SOURCES}
-    TS_FILES ${NETMON_TS_FILES}
+file(GLOB PINGALA_TS_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/translations/pingala_*.ts)
+qt_add_translations(pingala_gui
+    SOURCES ${PINGALA_TRANSLATED_SOURCES}
+    TS_FILES ${PINGALA_TS_FILES}
     RESOURCE_PREFIX "/i18n"
 )

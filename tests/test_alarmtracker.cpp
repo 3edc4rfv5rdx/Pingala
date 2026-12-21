@@ -2,7 +2,7 @@
 
 #include <QtTest>
 
-using namespace netmon;
+using namespace pingala;
 
 namespace {
 

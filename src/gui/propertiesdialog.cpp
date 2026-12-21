@@ -7,7 +7,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 
-namespace netmon {
+namespace pingala {
 
 PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &common,
                                    QWidget *parent)
@@ -103,4 +103,4 @@ bool PropertiesDialog::applyNode()
     return true;
 }
 
-} // namespace netmon
+} // namespace pingala

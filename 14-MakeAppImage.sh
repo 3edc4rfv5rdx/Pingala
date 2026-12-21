@@ -78,7 +78,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1
     --plugin qt
 
 # The Qt plugin brings Qt's translations in every language; only those of the
-# languages the program speaks (translations/netmon_<lang>.ts) are kept.
+# languages the program speaks (translations/pingala_<lang>.ts) are kept.
 keep_qt=" "
 for ts in translations/"$PROJECT"_*.ts; do
     lang=${ts##*_}

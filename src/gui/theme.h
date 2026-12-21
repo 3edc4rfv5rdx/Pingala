@@ -6,7 +6,7 @@
 #include <QPalette>
 #include <QPen>
 
-namespace netmon {
+namespace pingala {
 
 // The colours of the program; it has a dark look only.
 namespace color {
@@ -56,4 +56,4 @@ StateStyle stateStyle(NodeState state, bool maintenance = false);
 // The dark palette of the windows.
 QPalette darkPalette();
 
-} // namespace netmon
+} // namespace pingala

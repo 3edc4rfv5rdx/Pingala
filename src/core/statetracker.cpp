@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -383,4 +383,4 @@ StateTracker::Path StateTracker::pathTo(const Node &node, qint64 since) const
     return Path::Open;
 }
 
-} // namespace netmon
+} // namespace pingala

@@ -4,7 +4,7 @@
 
 #include <QHash>
 
-namespace netmon {
+namespace pingala {
 
 enum class NodeState {
     Unknown,     // not known yet: the program has just started
@@ -29,4 +29,4 @@ struct StateCounts
 // nothing of those under maintenance.
 StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &states);
 
-} // namespace netmon
+} // namespace pingala

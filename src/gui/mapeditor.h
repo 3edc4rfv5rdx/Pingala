@@ -10,7 +10,7 @@
 
 class QPainter;
 
-namespace netmon {
+namespace pingala {
 
 // Edits a map: turns presses and drags over it, and the actions of a menu, into
 // steps that can be undone. Positions are in map units.
@@ -160,4 +160,4 @@ private:
     MapSelection m_beforeMenu;
 };
 
-} // namespace netmon
+} // namespace pingala

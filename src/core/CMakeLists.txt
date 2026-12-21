@@ -1,5 +1,5 @@
 # Logic library: the map and all logic. Never QtWidgets.
-add_library(netmon_core STATIC
+add_library(pingala_core STATIC
     alarmtracker.h alarmtracker.cpp
     jsonio.h jsonio.cpp
     mapedit.h mapedit.cpp
@@ -9,9 +9,9 @@ add_library(netmon_core STATIC
     statetracker.h statetracker.cpp
     version.h version.cpp
 )
-target_include_directories(netmon_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(netmon_core PUBLIC Qt6::Core)
+target_include_directories(pingala_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(pingala_core PUBLIC Qt6::Core)
 # Given to this file alone: the version changes with every build, and would
 # compile the whole target again.
 set_property(SOURCE version.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-    NETMON_VERSION="${PROJECT_VERSION}")
+    PINGALA_VERSION="${PROJECT_VERSION}")

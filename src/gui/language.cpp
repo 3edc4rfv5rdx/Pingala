@@ -13,18 +13,18 @@
 // toolchain. Q_INIT_RESOURCE must be used outside any namespace.
 static void initTranslationResources()
 {
-    Q_INIT_RESOURCE(netmon_gui_translations);
+    Q_INIT_RESOURCE(pingala_gui_translations);
 }
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
 // The language of the strings in the code.
 const char CODE_LANGUAGE[] = "en";
-// The embedded translations: TRANSLATION_FOLDER/netmon_<code>.qm.
+// The embedded translations: TRANSLATION_FOLDER/pingala_<code>.qm.
 const char TRANSLATION_FOLDER[] = ":/i18n";
-const char TRANSLATION_PREFIX[] = "netmon_";
+const char TRANSLATION_PREFIX[] = "pingala_";
 const char TRANSLATION_SUFFIX[] = ".qm";
 
 // "ru-RU", "ru_RU", " RU " -> "ru"
@@ -43,7 +43,7 @@ QString languagePart(const QString &name)
 QStringList supportedLanguages()
 {
     // The language of the code, then one for every embedded translation
-    // (":/i18n/netmon_uk.qm"), in the order of their codes.
+    // (":/i18n/pingala_uk.qm"), in the order of their codes.
     static const QStringList languages = [] {
         initTranslationResources();
         QStringList result = {QLatin1String(CODE_LANGUAGE)};
@@ -126,4 +126,4 @@ void installLanguage()
         QCoreApplication::installTranslator(qtTranslator);
 }
 
-} // namespace netmon
+} // namespace pingala

@@ -39,7 +39,7 @@
 #include <algorithm>
 #include <utility>
 
-using namespace netmon;
+using namespace pingala;
 
 namespace {
 
@@ -287,7 +287,7 @@ private slots:
 
     void prefersFilesBesideProgram()
     {
-        const QString home = QDir::home().filePath(QStringLiteral(".NetMon"));
+        const QString home = QDir::home().filePath(QStringLiteral(".Pingala"));
         QTemporaryDir withMaps;
         QCOMPARE(AppSettings::dataFolderFor(withMaps.path()), home);
         QVERIFY(QDir(withMaps.path()).mkdir(QStringLiteral("maps")));
@@ -526,18 +526,18 @@ private slots:
         QVERIFY(folder.mkpath(QStringLiteral(".")));
         MainWindow window;
         window.openCurrentMap(); // none yet
-        QCOMPARE(window.windowTitle(), QStringLiteral("NetMon"));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Pingala"));
         for (const char *name : {"b.json", "a.json"}) {
             QFile file(folder.filePath(QLatin1String(name)));
             QVERIFY(file.open(QIODevice::WriteOnly));
-            file.write(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            file.write(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0}]})");
         }
         window.openCurrentMap(); // the first by name
-        QCOMPARE(window.windowTitle(), QStringLiteral("a - NetMon"));
+        QCOMPARE(window.windowTitle(), QStringLiteral("a - Pingala"));
         AppSettings::setCurrentMap(folder.filePath(QStringLiteral("b.json")));
         window.openCurrentMap();
-        QCOMPARE(window.windowTitle(), QStringLiteral("b - NetMon"));
+        QCOMPARE(window.windowTitle(), QStringLiteral("b - Pingala"));
     }
 
     void editsMap()
@@ -918,13 +918,13 @@ private slots:
             QVERIFY(supportedLanguages().contains(language));
             QTranslator translator;
             QVERIFY(loadTranslation(translator, language));
-            QVERIFY(!translator.translate("netmon::MainWindow", "&Quit").isEmpty());
+            QVERIFY(!translator.translate("pingala::MainWindow", "&Quit").isEmpty());
         }
     }
 
     void switchesLanguage()
     {
-        const auto quit = [] { return QCoreApplication::translate("netmon::MainWindow", "&Quit"); };
+        const auto quit = [] { return QCoreApplication::translate("pingala::MainWindow", "&Quit"); };
         AppSettings::setLanguage(QStringLiteral("ru"));
         installLanguage();
         const QString russian = quit();

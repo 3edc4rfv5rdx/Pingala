@@ -9,7 +9,7 @@
 #include <QList>
 #include <QSet>
 
-namespace netmon {
+namespace pingala {
 
 class LinkItem;
 class NodeItem;
@@ -28,7 +28,7 @@ public:
     void updateMap(const NetworkMap &map);
     // Repaints the node and its link towards the root. Ignores a number that
     // is not on the map.
-    void setNodeState(int id, netmon::NodeState state);
+    void setNodeState(int id, pingala::NodeState state);
 
     void setNodeStats(int id, const NodeStats &stats);
     QList<int> nodeIds() const { return m_nodes.keys(); }
@@ -64,4 +64,4 @@ private:
     QRectF m_contentRect;
 };
 
-} // namespace netmon
+} // namespace pingala

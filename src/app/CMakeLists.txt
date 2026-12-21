@@ -1,5 +1,5 @@
-add_executable(netmon main.cpp)
+add_executable(pingala main.cpp)
 # On Windows a program with windows only, opened without a console.
-set_target_properties(netmon PROPERTIES WIN32_EXECUTABLE TRUE)
-target_link_libraries(netmon PRIVATE netmon_gui)
-install(TARGETS netmon RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+set_target_properties(pingala PROPERTIES WIN32_EXECUTABLE TRUE)
+target_link_libraries(pingala PRIVATE pingala_gui)
+install(TARGETS pingala RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

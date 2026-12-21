@@ -9,7 +9,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace netmon {
+namespace pingala {
 
 // "<place>: <message>", or the message alone when there is no place.
 QString withPlace(const QString &place, const QString &message);
@@ -21,7 +21,7 @@ QString withPlace(const QString &place, const QString &message);
 // on and check ok() once at the end.
 class JsonReader
 {
-    Q_DECLARE_TR_FUNCTIONS(netmon::JsonReader)
+    Q_DECLARE_TR_FUNCTIONS(pingala::JsonReader)
 
 public:
     bool ok() const { return m_error.isEmpty(); }
@@ -75,7 +75,7 @@ private:
 // into 'error'.
 class JsonFile
 {
-    Q_DECLARE_TR_FUNCTIONS(netmon::JsonFile)
+    Q_DECLARE_TR_FUNCTIONS(pingala::JsonFile)
 
 public:
     // The start of a file that JsonReader::header() accepts.
@@ -95,4 +95,4 @@ private:
     static QString cannotWrite(const QString &path, const QString &reason);
 };
 
-} // namespace netmon
+} // namespace pingala

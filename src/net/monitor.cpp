@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -246,4 +246,4 @@ void Monitor::report()
         emit reported();
 }
 
-} // namespace netmon
+} // namespace pingala

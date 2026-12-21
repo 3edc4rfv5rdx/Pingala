@@ -6,7 +6,7 @@
 #include <QSet>
 #include <QString>
 
-namespace netmon {
+namespace pingala {
 
 // Parts of a map: nodes by number, links and areas by their place in the
 // lists.
@@ -52,4 +52,4 @@ void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 // areas, shifted by 'delta'; returns the copies.
 MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF &delta);
 
-} // namespace netmon
+} // namespace pingala

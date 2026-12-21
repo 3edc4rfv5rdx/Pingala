@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -133,4 +133,4 @@ void Alarms::followPending()
     emit pendingChanged();
 }
 
-} // namespace netmon
+} // namespace pingala

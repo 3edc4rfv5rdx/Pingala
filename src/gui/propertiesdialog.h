@@ -6,7 +6,7 @@
 class QCheckBox;
 class QComboBox;
 
-namespace netmon {
+namespace pingala {
 
 class MapEditor;
 
@@ -50,4 +50,4 @@ private:
     QLineEdit *m_slow = nullptr;
 };
 
-} // namespace netmon
+} // namespace pingala

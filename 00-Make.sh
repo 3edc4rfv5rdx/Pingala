@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Configure, build and test NetMon (Release build in ./build).
+# Configure, build and test Pingala (Release build in ./build).
 # Every run takes the next build number in build_number.txt.
-# A build that passed its tests is copied to ./OUT/netmon.
+# A build that passed its tests is copied to ./OUT/pingala.
 #
 #   Build and test:   ./00-Make.sh
 #   Fresh build:      ./00-Make.sh --clean
@@ -12,7 +12,7 @@ cd "$(dirname "$0")" || exit 1
 
 BUILD_DIR=build
 OUT_DIR=OUT
-BINARY=src/app/netmon
+BINARY=src/app/pingala
 
 if [[ "${1:-}" == "--clean" ]]; then
     rm -rf "$BUILD_DIR"
@@ -57,7 +57,7 @@ step "Version" version_bump
 [[ $status -eq 0 ]] && step "Build" cmake --build "$BUILD_DIR" --parallel
 [[ $status -eq 0 ]] && step "Test" run_tests
 # Only a tested build gets out; after a failure OUT keeps the last good one.
-[[ $status -eq 0 ]] && step "Copy to $OUT_DIR" install -D "$BUILD_DIR/$BINARY" "$OUT_DIR/netmon"
+[[ $status -eq 0 ]] && step "Copy to $OUT_DIR" install -D "$BUILD_DIR/$BINARY" "$OUT_DIR/pingala"
 
 echo
 if [[ $status -eq 0 ]]; then

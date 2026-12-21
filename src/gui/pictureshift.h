@@ -5,7 +5,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 
-namespace netmon {
+namespace pingala {
 
 // Keeps a still picture from burning into the screen: once a minute the
 // picture glides a little aside, in a random direction.
@@ -36,4 +36,4 @@ private:
     QVariantAnimation m_glide;
 };
 
-} // namespace netmon
+} // namespace pingala

@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=NetMon
+Name=Pingala
 Comment=A network map that stays on the screen
 Comment[uk]=Карта мережі, що завжди на екрані
 Comment[ru]=Карта сети, которая всегда на экране
-Exec=netmon
-Icon=netmon
+Exec=pingala
+Icon=pingala
 Categories=Network;Monitor;
 Terminal=false

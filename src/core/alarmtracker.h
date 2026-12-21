@@ -6,7 +6,7 @@
 #include <QHash>
 #include <QSet>
 
-namespace netmon {
+namespace pingala {
 
 // How alarms are given.
 struct AlarmConfig
@@ -75,4 +75,4 @@ private:
     bool m_networkLossRecorded = false;
 };
 
-} // namespace netmon
+} // namespace pingala

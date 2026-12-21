@@ -43,7 +43,7 @@
 
 #include <algorithm>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -796,7 +796,7 @@ void MainWindow::openMap(const QString &path)
         error = withPlace(path, tr("no map"));
     else
         m_hasMap = MapFile::read(path, map, error);
-    setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - NetMon") : QStringLiteral("NetMon"));
+    setWindowTitle(isFile ? mapName(path) + QStringLiteral(" - Pingala") : QStringLiteral("Pingala"));
 
     m_editor->open(map);
     m_alarms->reset();
@@ -870,4 +870,4 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QMainWindow::closeEvent(event);
 }
 
-} // namespace netmon
+} // namespace pingala

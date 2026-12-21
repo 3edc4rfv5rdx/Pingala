@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -273,4 +273,4 @@ void MapView::resizeEvent(QResizeEvent *event)
         fitMap();
 }
 
-} // namespace netmon
+} // namespace pingala

@@ -8,7 +8,7 @@
 #include <QSet>
 #include <QString>
 
-namespace netmon {
+namespace pingala {
 
 constexpr int MS_PER_SECOND = 1000;
 // What the numbers below may be, beside those a node can have of its own.
@@ -165,4 +165,4 @@ private:
     bool m_online = true;
 };
 
-} // namespace netmon
+} // namespace pingala

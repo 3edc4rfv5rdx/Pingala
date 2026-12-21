@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -722,4 +722,4 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
     }
 }
 
-} // namespace netmon
+} // namespace pingala

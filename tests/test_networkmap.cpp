@@ -5,14 +5,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace netmon;
+using namespace pingala;
 
 namespace {
 
 // A map with nodes 1, 2 and 3, and whatever 'rest' adds.
 QByteArray mapWith(const QByteArray &rest)
 {
-    return R"({"type": "netmon-map", "format": 1, "nodes": [
+    return R"({"type": "pingala-map", "format": 1, "nodes": [
         {"id": 1, "name": "A", "host": "10.0.0.1", "kind": "router", "x": 0, "y": 0},
         {"id": 2, "name": "B", "kind": "switch", "x": 100, "y": 50.5},
         {"id": 3, "name": "C", "host": "c.lan", "kind": "ap", "x": -100, "y": 50}
@@ -57,7 +57,7 @@ private slots:
     {
         NetworkMap map;
         QString error;
-        QVERIFY2(parseMap(R"({"type": "netmon-map", "format": 1, "nodes": []})", map, error),
+        QVERIFY2(parseMap(R"({"type": "pingala-map", "format": 1, "nodes": []})", map, error),
                  qPrintable(error));
         QCOMPARE(map.root, NO_NODE);
     }
@@ -70,7 +70,7 @@ private slots:
         QTest::newRow("another type")
             << QByteArray(R"({"type": "x", "format": 1, "nodes": []})") << QString();
         QTest::newRow("newer format")
-            << QByteArray(R"({"type": "netmon-map", "format": 2, "nodes": []})") << QString();
+            << QByteArray(R"({"type": "pingala-map", "format": 2, "nodes": []})") << QString();
         QTest::newRow("no root") << mapWith(R"("links": [])") << QString("root");
         QTest::newRow("unknown root") << mapWith(R"("root": 9)") << QString("root");
         QTest::newRow("link to nowhere")
@@ -86,26 +86,26 @@ private slots:
                                                 {"from": 1, "to": 3}])")
             << QString("links[2]");
         QTest::newRow("doubled id")
-            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            << QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0},
                 {"id": 1, "name": "B", "kind": "router", "x": 0, "y": 0}]})")
             << QString("nodes[1].id");
         QTest::newRow("unknown kind")
-            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            << QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "toaster", "x": 0, "y": 0}]})")
             << QString("nodes[0].kind");
         QTest::newRow("far away")
-            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            << QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 1e300, "y": 0}]})")
             << QString("nodes[0].x");
         QTest::newRow("huge items")
             << mapWith(R"("root": 1, "itemPercent": 9000)") << QString("itemPercent");
         QTest::newRow("too quick")
-            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            << QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0, "intervalMs": 1}]})")
             << QString("nodes[0].intervalMs");
         QTest::newRow("maintenance in words")
-            << QByteArray(R"({"type": "netmon-map", "format": 1, "root": 1, "nodes": [
+            << QByteArray(R"({"type": "pingala-map", "format": 1, "root": 1, "nodes": [
                 {"id": 1, "name": "A", "kind": "router", "x": 0, "y": 0,
                  "maintenance": "yes"}]})")
             << QString("nodes[0].maintenance");
@@ -206,7 +206,7 @@ private slots:
     {
         NetworkMap map;
         QString error;
-        QVERIFY2(MapFile::read(QStringLiteral(NETMON_SOURCE_DIR "/examples/map.json"), map, error),
+        QVERIFY2(MapFile::read(QStringLiteral(PINGALA_SOURCE_DIR "/examples/map.json"), map, error),
                  qPrintable(error));
         QCOMPARE(map.nodes.size(), 10);
     }

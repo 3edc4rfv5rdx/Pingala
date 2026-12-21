@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -185,4 +185,4 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
     return copies;
 }
 
-} // namespace netmon
+} // namespace pingala

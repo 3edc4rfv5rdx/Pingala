@@ -5,7 +5,7 @@
 
 #include <memory>
 
-namespace netmon {
+namespace pingala {
 
 enum class PingOutcome {
     Reply,
@@ -30,7 +30,7 @@ public:
 
 signals:
     // 'rttMs' is meant for a reply only.
-    void finished(int token, netmon::PingOutcome outcome, double rttMs);
+    void finished(int token, pingala::PingOutcome outcome, double rttMs);
 };
 
-} // namespace netmon
+} // namespace pingala

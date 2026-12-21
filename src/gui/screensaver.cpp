@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -126,4 +126,4 @@ void Screensaver::paintEvent(QPaintEvent *)
     }
 }
 
-} // namespace netmon
+} // namespace pingala

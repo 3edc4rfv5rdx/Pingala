@@ -5,7 +5,7 @@
 #include <QLabel>
 #include <QTimer>
 
-namespace netmon {
+namespace pingala {
 
 // How many nodes work and how many do not, and a clock, which also shows that
 // the program is alive.
@@ -30,4 +30,4 @@ private:
     QTimer m_timer;
 };
 
-} // namespace netmon
+} // namespace pingala

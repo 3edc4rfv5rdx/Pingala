@@ -1,6 +1,6 @@
 #include "nodestate.h"
 
-namespace netmon {
+namespace pingala {
 
 NodeState initialState(const MapNode &node)
 {
@@ -33,4 +33,4 @@ StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &stat
     return counts;
 }
 
-} // namespace netmon
+} // namespace pingala

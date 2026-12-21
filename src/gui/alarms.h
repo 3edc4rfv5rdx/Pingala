@@ -7,7 +7,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 
-namespace netmon {
+namespace pingala {
 
 // Gives the alarms: when the background flashes and how, what blinks, and
 // when all of it is repeated.
@@ -60,4 +60,4 @@ private:
     bool m_dim = false;
 };
 
-} // namespace netmon
+} // namespace pingala

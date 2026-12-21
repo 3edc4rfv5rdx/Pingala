@@ -1,54 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="uk_UA">
+<TS version="2.1" language="ru_RU">
 <context>
-    <name>netmon::JsonFile</name>
+    <name>pingala::JsonFile</name>
     <message>
         <source>cannot open</source>
-        <translation>не відкривається</translation>
+        <translation>не открывается</translation>
     </message>
     <message>
         <source>cannot read</source>
-        <translation>не читається</translation>
+        <translation>не читается</translation>
     </message>
     <message>
         <source>file damaged</source>
-        <translation>файл пошкоджено</translation>
+        <translation>файл повреждён</translation>
     </message>
     <message>
         <source>line %1</source>
-        <translation>рядок %1</translation>
+        <translation>строка %1</translation>
     </message>
     <message>
-        <source>not a NetMon file</source>
-        <translation>не файл NetMon</translation>
+        <source>not a Pingala file</source>
+        <translation>не файл Pingala</translation>
     </message>
     <message>
         <source>cannot write</source>
-        <translation>не записується</translation>
+        <translation>не записывается</translation>
     </message>
 </context>
 <context>
-    <name>netmon::JsonReader</name>
+    <name>pingala::JsonReader</name>
     <message>
         <source>wrong file type</source>
-        <translation>не той тип файлу</translation>
+        <translation>не тот тип файла</translation>
     </message>
     <message>
-        <source>made by a newer NetMon</source>
-        <translation>створено новішим NetMon</translation>
+        <source>made by a newer Pingala</source>
+        <translation>создан более новым Pingala</translation>
     </message>
     <message>
         <source>missing</source>
-        <translation>немає значення</translation>
+        <translation>нет значения</translation>
     </message>
     <message>
         <source>not a whole number from %1 to %2</source>
-        <translation>не ціле число від %1 до %2</translation>
+        <translation>не целое число от %1 до %2</translation>
     </message>
     <message>
         <source>not a number from %1 to %2</source>
-        <translation>не число від %1 до %2</translation>
+        <translation>не число от %1 до %2</translation>
     </message>
     <message>
         <source>not text</source>
@@ -56,11 +56,11 @@
     </message>
     <message>
         <source>empty</source>
-        <translation>порожньо</translation>
+        <translation>пусто</translation>
     </message>
     <message>
         <source>not one of</source>
-        <translation>не одне з</translation>
+        <translation>не одно из</translation>
     </message>
     <message>
         <source>not a list</source>
@@ -68,118 +68,118 @@
     </message>
     <message>
         <source>not an object</source>
-        <translation>не об'єкт</translation>
+        <translation>не объект</translation>
     </message>
     <message>
         <source>not true or false</source>
-        <translation>не true і не false</translation>
+        <translation>не true и не false</translation>
     </message>
 </context>
 <context>
-    <name>netmon::MainWindow</name>
+    <name>pingala::MainWindow</name>
     <message>
         <source>&amp;Fit</source>
-        <translation>&amp;Вписати</translation>
+        <translation>&amp;Вписать</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
-        <translation>В&amp;ийти</translation>
+        <translation>В&amp;ыход</translation>
     </message>
     <message>
         <source>&amp;Settings</source>
-        <translation>&amp;Налаштування</translation>
+        <translation>&amp;Настройки</translation>
     </message>
     <message>
         <source>no map</source>
-        <translation>карти немає</translation>
+        <translation>карты нет</translation>
     </message>
     <message>
         <source>the map is empty</source>
-        <translation>карта порожня</translation>
+        <translation>карта пуста</translation>
     </message>
     <message>
         <source>&amp;Choose</source>
-        <translation>Ви&amp;брати</translation>
+        <translation>Вы&amp;брать</translation>
     </message>
     <message>
         <source>&amp;Open</source>
-        <translation>Ві&amp;дкрити</translation>
+        <translation>&amp;Открыть</translation>
     </message>
     <message>
         <source>No network</source>
-        <translation>Немає мережі</translation>
+        <translation>Нет сети</translation>
     </message>
     <message>
         <source>&amp;New</source>
-        <translation>&amp;Нова</translation>
+        <translation>&amp;Новая</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Редагування</translation>
+        <translation>&amp;Правка</translation>
     </message>
     <message>
         <source>New map</source>
-        <translation>Нова карта</translation>
+        <translation>Новая карта</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation>Назва</translation>
+        <translation>Имя</translation>
     </message>
     <message>
         <source>wrong name</source>
-        <translation>неприпустима назва</translation>
+        <translation>недопустимое имя</translation>
     </message>
     <message>
         <source>already exists</source>
-        <translation>вже є</translation>
+        <translation>уже есть</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Скасувати</translation>
+        <translation>Отменить</translation>
     </message>
     <message>
         <source>Redo</source>
-        <translation>Повторити</translation>
+        <translation>Повторить</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation>Дублювати</translation>
+        <translation>Дублировать</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation>Видалити</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
         <source>Larger</source>
-        <translation>Більше</translation>
+        <translation>Крупнее</translation>
     </message>
     <message>
         <source>Smaller</source>
-        <translation>Менше</translation>
+        <translation>Мельче</translation>
     </message>
     <message>
         <source>New node</source>
-        <translation>Новий вузол</translation>
+        <translation>Новый узел</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation>Змінити</translation>
+        <translation>Изменить</translation>
     </message>
     <message>
         <source>Link</source>
-        <translation>З'єднати</translation>
+        <translation>Связать</translation>
     </message>
     <message>
         <source>New area</source>
-        <translation>Нова область</translation>
+        <translation>Новая область</translation>
     </message>
     <message>
         <source>Delete %1?</source>
-        <translation>Видалити %1?</translation>
+        <translation>Удалить %1?</translation>
     </message>
     <message>
         <source>%1 items</source>
-        <translation>елементів: %1</translation>
+        <translation>элементов: %1</translation>
     </message>
     <message>
         <source>area</source>
@@ -187,31 +187,31 @@
     </message>
     <message>
         <source>Lock</source>
-        <translation>Закріпити</translation>
+        <translation>Закрепить</translation>
     </message>
     <message>
         <source>Unlock</source>
-        <translation>Відкріпити</translation>
+        <translation>Открепить</translation>
     </message>
     <message>
         <source>Start maintenance</source>
-        <translation>На обслуговування</translation>
+        <translation>На обслуживание</translation>
     </message>
     <message>
         <source>End maintenance</source>
-        <translation>Зняти з обслуговування</translation>
+        <translation>Снять с обслуживания</translation>
     </message>
     <message>
         <source>Acknowledge</source>
-        <translation>Прийнято</translation>
+        <translation>Принял</translation>
     </message>
     <message>
         <source>F&amp;ull screen</source>
-        <translation>Повний &amp;екран</translation>
+        <translation>Полный &amp;экран</translation>
     </message>
     <message>
         <source>Still down</source>
-        <translation>Досі не працює</translation>
+        <translation>Не работает до сих пор</translation>
     </message>
     <message>
         <source>Was down</source>
@@ -219,11 +219,11 @@
     </message>
     <message>
         <source>The network was lost</source>
-        <translation>Зникала мережа</translation>
+        <translation>Пропадала сеть</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation>Закрити</translation>
+        <translation>Закрыть</translation>
     </message>
     <message>
         <source>Screensaver</source>
@@ -231,64 +231,64 @@
     </message>
     <message>
         <source>Always</source>
-        <translation>Постійно</translation>
+        <translation>Постоянно</translation>
     </message>
 </context>
 <context>
-    <name>netmon::MapFile</name>
+    <name>pingala::MapFile</name>
     <message>
         <source>no such node</source>
-        <translation>немає такого вузла</translation>
+        <translation>нет такого узла</translation>
     </message>
     <message>
         <source>duplicate number</source>
-        <translation>номер повторюється</translation>
+        <translation>номер повторяется</translation>
     </message>
     <message>
         <source>closes a ring</source>
-        <translation>замикає кільце</translation>
+        <translation>замыкает кольцо</translation>
     </message>
 </context>
 <context>
-    <name>netmon::Pinger</name>
+    <name>pingala::Pinger</name>
     <message>
         <source>ping is not allowed, run once</source>
-        <translation>ping заборонено, виконайте один раз</translation>
+        <translation>ping запрещён, выполните один раз</translation>
     </message>
     <message>
         <source>ping does not work</source>
-        <translation>ping не працює</translation>
+        <translation>ping не работает</translation>
     </message>
 </context>
 <context>
-    <name>netmon::StateText</name>
+    <name>pingala::StateText</name>
     <message>
         <source>unknown</source>
-        <translation>невідомо</translation>
+        <translation>неизвестно</translation>
     </message>
     <message>
         <source>not checked</source>
-        <translation>не перевіряється</translation>
+        <translation>не проверяется</translation>
     </message>
     <message>
         <source>up</source>
-        <translation>працює</translation>
+        <translation>работает</translation>
     </message>
     <message>
         <source>poor</source>
-        <translation>погано</translation>
+        <translation>плохо</translation>
     </message>
     <message>
         <source>down</source>
-        <translation>не працює</translation>
+        <translation>упал</translation>
     </message>
     <message>
         <source>likely down</source>
-        <translation>мабуть, не працює</translation>
+        <translation>вероятно, упал</translation>
     </message>
     <message>
         <source>unreachable</source>
-        <translation>недоступний</translation>
+        <translation>недоступен</translation>
     </message>
     <message>
         <source>%1 ms</source>
@@ -296,15 +296,15 @@
     </message>
     <message>
         <source>%1 d %2 h</source>
-        <translation>%1 д %2 год</translation>
+        <translation>%1 д %2 ч</translation>
     </message>
     <message>
         <source>%1 h %2 min</source>
-        <translation>%1 год %2 хв</translation>
+        <translation>%1 ч %2 мин</translation>
     </message>
     <message>
         <source>%1 min</source>
-        <translation>%1 хв</translation>
+        <translation>%1 мин</translation>
     </message>
     <message>
         <source>%1 s</source>
@@ -312,33 +312,33 @@
     </message>
     <message>
         <source>loss %1%</source>
-        <translation>втрати %1%</translation>
+        <translation>потери %1%</translation>
     </message>
     <message>
         <source>maintenance</source>
-        <translation>на обслуговуванні</translation>
+        <translation>на обслуживании</translation>
     </message>
     <message>
         <source>always pinged</source>
-        <translation>пінгується постійно</translation>
+        <translation>пингуется постоянно</translation>
     </message>
 </context>
 <context>
-    <name>netmon::MapEditor</name>
+    <name>pingala::MapEditor</name>
     <message>
         <source>Node</source>
-        <translation>Вузол</translation>
+        <translation>Узел</translation>
     </message>
 </context>
 <context>
-    <name>netmon::PropertiesDialog</name>
+    <name>pingala::PropertiesDialog</name>
     <message>
         <source>Name</source>
-        <translation>Ім'я</translation>
+        <translation>Имя</translation>
     </message>
     <message>
         <source>Address</source>
-        <translation>Адреса</translation>
+        <translation>Адрес</translation>
     </message>
     <message>
         <source>Type</source>
@@ -346,11 +346,11 @@
     </message>
     <message>
         <source>Note</source>
-        <translation>Нотатка</translation>
+        <translation>Заметка</translation>
     </message>
     <message>
         <source>This computer</source>
-        <translation>Цей комп'ютер</translation>
+        <translation>Этот компьютер</translation>
     </message>
     <message>
         <source>Router</source>
@@ -362,11 +362,11 @@
     </message>
     <message>
         <source>Switch</source>
-        <translation>Світч</translation>
+        <translation>Свитч</translation>
     </message>
     <message>
         <source>Access point</source>
-        <translation>Точка доступу</translation>
+        <translation>Точка доступа</translation>
     </message>
     <message>
         <source>Server</source>
@@ -374,19 +374,19 @@
     </message>
     <message>
         <source>TV</source>
-        <translation>Телевізор</translation>
+        <translation>Телевизор</translation>
     </message>
     <message>
         <source>Internet</source>
-        <translation>Інтернет</translation>
+        <translation>Интернет</translation>
     </message>
     <message>
         <source>Other</source>
-        <translation>Інше</translation>
+        <translation>Прочее</translation>
     </message>
     <message>
         <source>Interval, s</source>
-        <translation>Інтервал, с</translation>
+        <translation>Интервал, с</translation>
     </message>
     <message>
         <source>Misses</source>
@@ -394,19 +394,19 @@
     </message>
     <message>
         <source>Loss, %</source>
-        <translation>Втрати, %</translation>
+        <translation>Потери, %</translation>
     </message>
     <message>
         <source>Slow, ms</source>
-        <translation>Погано, мс</translation>
+        <translation>Плохо, мс</translation>
     </message>
     <message>
         <source>Node</source>
-        <translation>Вузол</translation>
+        <translation>Узел</translation>
     </message>
     <message>
         <source>Link</source>
-        <translation>Зв'язок</translation>
+        <translation>Связь</translation>
     </message>
     <message>
         <source>Area</source>
@@ -414,30 +414,30 @@
     </message>
     <message>
         <source>Label</source>
-        <translation>Підпис</translation>
+        <translation>Подпись</translation>
     </message>
     <message>
         <source>empty</source>
-        <translation>порожньо</translation>
+        <translation>пусто</translation>
     </message>
 </context>
 <context>
-    <name>netmon::SettingsDialog</name>
+    <name>pingala::SettingsDialog</name>
     <message>
         <source>Settings</source>
-        <translation>Налаштування</translation>
+        <translation>Настройки</translation>
     </message>
     <message>
         <source>System</source>
-        <translation>Системна</translation>
+        <translation>Системный</translation>
     </message>
     <message>
         <source>Language</source>
-        <translation>Мова</translation>
+        <translation>Язык</translation>
     </message>
     <message>
         <source>Interval, s</source>
-        <translation>Інтервал, с</translation>
+        <translation>Интервал, с</translation>
     </message>
     <message>
         <source>Timeout, s</source>
@@ -445,35 +445,35 @@
     </message>
     <message>
         <source>Down after misses</source>
-        <translation>Впав: пропусків</translation>
+        <translation>Упал: пропусков</translation>
     </message>
     <message>
         <source>Up after answers</source>
-        <translation>Піднявся: відповідей</translation>
+        <translation>Поднялся: ответов</translation>
     </message>
     <message>
         <source>Poor: loss, %</source>
-        <translation>Погано: втрати, %</translation>
+        <translation>Плохо: потери, %</translation>
     </message>
     <message>
         <source>Poor: RTT, ms</source>
-        <translation>Погано: RTT, мс</translation>
+        <translation>Плохо: RTT, мс</translation>
     </message>
     <message>
         <source>Good again after, s</source>
-        <translation>Знову добре через, с</translation>
+        <translation>Снова хорошо через, с</translation>
     </message>
     <message>
         <source>Grace after outage, s</source>
-        <translation>Відстрочка після аварії, с</translation>
+        <translation>Отсрочка после аварии, с</translation>
     </message>
     <message>
         <source>Repeat alarm, s</source>
-        <translation>Повтор тривоги, с</translation>
+        <translation>Повтор тревоги, с</translation>
     </message>
     <message>
         <source>Flash background</source>
-        <translation>Блимати фоном</translation>
+        <translation>Мигать фоном</translation>
     </message>
     <message>
         <source>Screensaver</source>
@@ -481,53 +481,53 @@
     </message>
     <message>
         <source>Work days</source>
-        <translation>Робочі дні</translation>
+        <translation>Рабочие дни</translation>
     </message>
     <message>
         <source>Work hours</source>
-        <translation>Робочі години</translation>
+        <translation>Рабочие часы</translation>
     </message>
     <message>
         <source>Screensaver after, min</source>
-        <translation>Заставка через, хв</translation>
+        <translation>Заставка через, мин</translation>
     </message>
     <message>
         <source>the end is not after the start</source>
-        <translation>кінець не пізніше за початок</translation>
+        <translation>конец не позже начала</translation>
     </message>
     <message>
         <source>Ping only the Always nodes after hours</source>
-        <translation>У неробочий час пінгувати лише постійні</translation>
+        <translation>В нерабочее время пинговать только постоянные</translation>
     </message>
     <message>
         <source>Notification script</source>
-        <translation>Скрипт сповіщення</translation>
+        <translation>Скрипт оповещения</translation>
     </message>
 </context>
 <context>
-    <name>netmon::StatusLine</name>
+    <name>pingala::StatusLine</name>
     <message>
         <source>Up</source>
-        <translation>Працює</translation>
+        <translation>Работает</translation>
     </message>
     <message>
         <source>Poor</source>
-        <translation>Погано</translation>
+        <translation>Плохо</translation>
     </message>
     <message>
         <source>Down</source>
-        <translation>Впало</translation>
+        <translation>Упало</translation>
     </message>
 </context>
 <context>
-    <name>netmon::ScriptNotifier</name>
+    <name>pingala::ScriptNotifier</name>
     <message>
         <source>cannot be run</source>
-        <translation>не запускається</translation>
+        <translation>не запускается</translation>
     </message>
     <message>
         <source>the message was not sent</source>
-        <translation>повідомлення не надіслано</translation>
+        <translation>сообщение не отправлено</translation>
     </message>
 </context>
 </TS>

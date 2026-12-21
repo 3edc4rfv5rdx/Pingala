@@ -8,7 +8,7 @@
 class QLabel;
 class QGridLayout;
 
-namespace netmon {
+namespace pingala {
 
 class MapEditor;
 class MapScene;
@@ -99,4 +99,4 @@ private:
     QPoint m_pressedAt;
 };
 
-} // namespace netmon
+} // namespace pingala

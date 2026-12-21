@@ -8,11 +8,11 @@
 
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
-const char DATA_FOLDER[] = ".NetMon";
+const char DATA_FOLDER[] = ".Pingala";
 const char SETTINGS_FILE[] = "settings.ini";
 const char MAPS_FOLDER[] = "maps";
 
@@ -289,4 +289,4 @@ void AppSettings::setWindowGeometry(const QByteArray &geometry)
     writeValue(KEY_WINDOW_GEOMETRY, geometry);
 }
 
-} // namespace netmon
+} // namespace pingala

@@ -2,14 +2,14 @@
 
 #include "jsonio.h"
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
 // A script that runs longer has hung.
 const int SCRIPT_TIMEOUT_MS = 60000;
 // The same script may send the messages of other programs too.
-const char HEADING[] = "NetMon";
+const char HEADING[] = "Pingala";
 
 } // namespace
 
@@ -95,4 +95,4 @@ void ScriptNotifier::setError(const QString &error)
     emit errorChanged();
 }
 
-} // namespace netmon
+} // namespace pingala

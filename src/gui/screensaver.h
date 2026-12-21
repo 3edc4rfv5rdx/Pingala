@@ -6,7 +6,7 @@
 #include <QTimer>
 #include <QWidget>
 
-namespace netmon {
+namespace pingala {
 
 // Closed Bezier curves that drift and change their colour over black. Moves
 // only while it is visible.
@@ -43,4 +43,4 @@ private:
     QTimer m_timer;
 };
 
-} // namespace netmon
+} // namespace pingala

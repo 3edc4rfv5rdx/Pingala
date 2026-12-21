@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -137,4 +137,4 @@ QSet<int> AlarmTracker::unacknowledged() const
     return ids;
 }
 
-} // namespace netmon
+} // namespace pingala

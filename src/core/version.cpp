@@ -1,10 +1,10 @@
 #include "version.h"
 
-namespace netmon {
+namespace pingala {
 
 const char *appVersion()
 {
-    return NETMON_VERSION;
+    return PINGALA_VERSION;
 }
 
-} // namespace netmon
+} // namespace pingala

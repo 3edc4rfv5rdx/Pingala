@@ -1,6 +1,6 @@
 #include "theme.h"
 
-namespace netmon {
+namespace pingala {
 
 namespace color {
 const QColor BACKGROUND(13, 17, 23);
@@ -94,4 +94,4 @@ QPalette darkPalette()
     return palette;
 }
 
-} // namespace netmon
+} // namespace pingala

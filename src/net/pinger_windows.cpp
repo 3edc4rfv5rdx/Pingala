@@ -15,7 +15,7 @@
 
 #include <utility>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -130,4 +130,4 @@ std::unique_ptr<Pinger> Pinger::create()
     return std::make_unique<WindowsPinger>();
 }
 
-} // namespace netmon
+} // namespace pingala

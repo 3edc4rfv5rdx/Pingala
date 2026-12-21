@@ -15,7 +15,7 @@ class QMenu;
 class QPushButton;
 class QStackedWidget;
 
-namespace netmon {
+namespace pingala {
 
 class Alarms;
 class MapView;
@@ -176,4 +176,4 @@ private:
     QAction *m_acknowledgeAction = nullptr;
 };
 
-} // namespace netmon
+} // namespace pingala

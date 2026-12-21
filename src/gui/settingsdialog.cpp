@@ -9,7 +9,7 @@
 #include <QLocale>
 #include <QTimeEdit>
 
-namespace netmon {
+namespace pingala {
 
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
@@ -144,4 +144,4 @@ void SettingsDialog::accept()
     FormDialog::accept();
 }
 
-} // namespace netmon
+} // namespace pingala

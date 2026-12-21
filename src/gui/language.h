@@ -5,7 +5,7 @@
 
 class QTranslator;
 
-namespace netmon {
+namespace pingala {
 
 // Language codes of the interface. The first one is the language of the
 // strings in the code: it is the fallback and needs no translation file;
@@ -32,4 +32,4 @@ QString currentLanguage();
 // applied before. Open windows get QEvent::LanguageChange.
 void installLanguage();
 
-} // namespace netmon
+} // namespace pingala

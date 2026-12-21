@@ -13,7 +13,7 @@
 
 #include <memory>
 
-namespace netmon {
+namespace pingala {
 
 // Asks every node of a map once per its interval, the requests spread evenly,
 // and tells how the states of the nodes change.
@@ -44,7 +44,7 @@ public:
     QString error() const { return m_error; }
 
 signals:
-    void stateChanged(int id, netmon::NodeState state);
+    void stateChanged(int id, pingala::NodeState state);
     // isOnline() or error() has changed.
     void conditionChanged();
     // All that has changed at once has been told of.
@@ -82,7 +82,7 @@ private:
     // Wakes askNext() for the earliest request.
     void waitForNext();
     void askNext();
-    void takeOutcome(int token, netmon::PingOutcome outcome, double rttMs);
+    void takeOutcome(int token, pingala::PingOutcome outcome, double rttMs);
     void report();
 
     MonitorConfig m_config;
@@ -107,4 +107,4 @@ private:
     QTimer m_resolveTimer;
 };
 
-} // namespace netmon
+} // namespace pingala

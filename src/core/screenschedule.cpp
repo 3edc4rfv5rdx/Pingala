@@ -1,6 +1,6 @@
 #include "screenschedule.h"
 
-namespace netmon {
+namespace pingala {
 
 bool isWorkTime(const ScreenSchedule &schedule, const QDateTime &now)
 {
@@ -16,4 +16,4 @@ bool isMapTime(const ScreenSchedule &schedule, const QDateTime &now)
     return !schedule.screensaver || isWorkTime(schedule, now);
 }
 
-} // namespace netmon
+} // namespace pingala

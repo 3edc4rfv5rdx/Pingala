@@ -5,7 +5,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-using namespace netmon;
+using namespace pingala;
 
 namespace {
 
@@ -46,9 +46,9 @@ private slots:
         notifier.setScript(writeScript(folder, "exit 0\n"));
         notifier.add(QStringLiteral("a \"b\" $(id); c"));
         notifier.add(QStringLiteral("second"));
-        QTRY_COMPARE(sentBy(folder), QByteArray("1|NetMon\na \"b\" $(id); c\nsecond\n"));
+        QTRY_COMPARE(sentBy(folder), QByteArray("1|Pingala\na \"b\" $(id); c\nsecond\n"));
         notifier.add(QStringLiteral("third"));
-        QTRY_VERIFY(sentBy(folder).endsWith("1|NetMon\nthird\n"));
+        QTRY_VERIFY(sentBy(folder).endsWith("1|Pingala\nthird\n"));
         QVERIFY(notifier.error().isEmpty());
     }
 

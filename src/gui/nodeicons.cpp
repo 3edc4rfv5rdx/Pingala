@@ -3,7 +3,7 @@
 #include <cmath>
 #include <initializer_list>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -154,4 +154,4 @@ QPainterPath nodeIcon(NodeKind kind)
     return otherIcon();
 }
 
-} // namespace netmon
+} // namespace pingala

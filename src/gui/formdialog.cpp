@@ -12,7 +12,7 @@
 
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -96,4 +96,4 @@ bool FormDialog::refuse(QWidget *field, const QString &reason)
     return false;
 }
 
-} // namespace netmon
+} // namespace pingala

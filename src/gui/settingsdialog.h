@@ -9,7 +9,7 @@ class QCheckBox;
 class QComboBox;
 class QTimeEdit;
 
-namespace netmon {
+namespace pingala {
 
 // The settings of the program. It only lets them be typed in: whoever opens
 // it takes them from here once it is accepted.
@@ -59,4 +59,4 @@ private:
     QLineEdit *m_notifyScript;
 };
 
-} // namespace netmon
+} // namespace pingala

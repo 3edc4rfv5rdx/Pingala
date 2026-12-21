@@ -2,7 +2,7 @@
 
 #include "statetracker.h"
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -82,4 +82,4 @@ QString StateText::times(double least, double average, double greatest)
                            + QLatin1String(" / ") + number(greatest));
 }
 
-} // namespace netmon
+} // namespace pingala

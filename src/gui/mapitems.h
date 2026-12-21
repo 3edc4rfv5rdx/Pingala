@@ -9,7 +9,7 @@
 #include <QLineF>
 #include <QPainterPath>
 
-namespace netmon {
+namespace pingala {
 
 // The filled circle of a node that is down: larger than the plain drawing.
 constexpr double DISC_RADIUS = 42.0;
@@ -104,4 +104,4 @@ private:
     QRectF m_bounds;
 };
 
-} // namespace netmon
+} // namespace pingala

@@ -6,7 +6,7 @@
 #include <QStringList>
 #include <QTimer>
 
-namespace netmon {
+namespace pingala {
 
 // Sends messages by running a script of the user with the text as its only
 // argument. Lines that come close together go as one message.
@@ -42,4 +42,4 @@ private:
     QProcess m_process;
 };
 
-} // namespace netmon
+} // namespace pingala

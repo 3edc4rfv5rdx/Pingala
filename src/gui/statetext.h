@@ -5,12 +5,12 @@
 #include <QCoreApplication>
 #include <QString>
 
-namespace netmon {
+namespace pingala {
 
 // What is said of a node in words.
 class StateText
 {
-    Q_DECLARE_TR_FUNCTIONS(netmon::StateText)
+    Q_DECLARE_TR_FUNCTIONS(pingala::StateText)
 
 public:
     static QString name(NodeState state);
@@ -25,4 +25,4 @@ public:
     static QString times(double least, double average, double greatest);
 };
 
-} // namespace netmon
+} // namespace pingala

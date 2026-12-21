@@ -8,7 +8,7 @@
 #include <QRectF>
 #include <QString>
 
-namespace netmon {
+namespace pingala {
 
 // What a node is; it decides the drawing on the map.
 enum class NodeKind { Router, WifiRouter, Switch, AccessPoint, Server, Tv, Internet, Other };
@@ -148,7 +148,7 @@ NetworkMap restingMap(const NetworkMap &map);
 // message for the user into 'error'; reading leaves 'map' as it was then.
 class MapFile
 {
-    Q_DECLARE_TR_FUNCTIONS(netmon::MapFile)
+    Q_DECLARE_TR_FUNCTIONS(pingala::MapFile)
 
 public:
     static bool read(const QString &path, NetworkMap &map, QString &error);
@@ -159,4 +159,4 @@ public:
     static QJsonObject toJson(const NetworkMap &map);
 };
 
-} // namespace netmon
+} // namespace pingala

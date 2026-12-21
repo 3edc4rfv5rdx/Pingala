@@ -6,7 +6,7 @@
 #include <QEvent>
 #include <QTime>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -63,4 +63,4 @@ void StatusLine::tick()
     m_timer.start(MS_PER_SECOND - QTime::currentTime().msec());
 }
 
-} // namespace netmon
+} // namespace pingala

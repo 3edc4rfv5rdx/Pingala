@@ -3,7 +3,7 @@
 #include "mapitems.h"
 #include "theme.h"
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -134,4 +134,4 @@ void MapScene::setNodeStats(int id, const NodeStats &stats)
         node->setStats(stats);
 }
 
-} // namespace netmon
+} // namespace pingala

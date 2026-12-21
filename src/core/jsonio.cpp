@@ -8,7 +8,7 @@
 #include <climits>
 #include <cmath>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -50,7 +50,7 @@ void JsonReader::header(const QJsonObject &root, const char *expectedType, int n
     }
     const int format = integer(root, KEY_FORMAT, QString(), 1, INT_MAX);
     if (ok() && format > newestFormat)
-        fail(QString(), tr("made by a newer NetMon"));
+        fail(QString(), tr("made by a newer Pingala"));
 }
 
 QString JsonReader::pathOf(const QString &where, const char *key)
@@ -258,11 +258,11 @@ bool JsonFile::parse(const QByteArray &data, const QString &place, QJsonObject &
         return false;
     }
     if (!document.isObject()) {
-        error = withPlace(place, tr("not a NetMon file"));
+        error = withPlace(place, tr("not a Pingala file"));
         return false;
     }
     root = document.object();
     return true;
 }
 
-} // namespace netmon
+} // namespace pingala

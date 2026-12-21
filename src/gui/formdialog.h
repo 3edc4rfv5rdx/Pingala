@@ -8,7 +8,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 
-namespace netmon {
+namespace pingala {
 
 // A dialog of named fields with OK and Cancel. With something wrong typed it
 // says what and stays open.
@@ -38,4 +38,4 @@ private:
     QLabel *m_hint;
 };
 
-} // namespace netmon
+} // namespace pingala

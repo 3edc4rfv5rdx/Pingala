@@ -1,4 +1,4 @@
-# NetMon
+# Pingala
 
 A network map that stays on the screen: routers, switches and the links between them. Linux first, Windows to follow; C++17 and Qt 6.
 
@@ -17,10 +17,10 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-tools-dev qt
 
 ## Permission to ping
 
-Once on every Linux computer NetMon runs on; the program says so itself when it is missing:
+Once on every Linux computer Pingala runs on; the program says so itself when it is missing:
 
 ```
-echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-netmon-ping.conf && sudo sysctl --system
+echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-pingala-ping.conf && sudo sysctl --system
 ```
 
 How often nodes are asked, and when they count as down, is set in the window of settings (Settings in the main menu).
@@ -28,13 +28,13 @@ How often nodes are asked, and when they count as down, is set in the window of 
 ## Run
 
 ```
-OUT/netmon                      # shows the map chosen last, from ~/.NetMon/maps
-OUT/netmon examples/map.json    # shows another map
+OUT/pingala                      # shows the map chosen last, from ~/.Pingala/maps
+OUT/pingala examples/map.json    # shows another map
 ```
 
 ## Files
 
-Settings and maps are in `~/.NetMon`. When there is a `settings.ini` or a `maps` folder beside the program (beside the AppImage file), that folder is used instead, for both; the program can then be carried along with its maps. Nothing is copied from one place to the other.
+Settings and maps are in `~/.Pingala`. When there is a `settings.ini` or a `maps` folder beside the program (beside the AppImage file), that folder is used instead, for both; the program can then be carried along with its maps. Nothing is copied from one place to the other.
 
 ## License
 

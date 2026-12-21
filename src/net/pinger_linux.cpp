@@ -18,7 +18,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -31,7 +31,7 @@ const double NS_PER_MS = 1000000.0;
 // Lets every group use ICMP sockets, from now on and after a restart.
 const char PERMISSION_COMMAND[] =
     "echo 'net.ipv4.ping_group_range = 0 2147483647'"
-    " | sudo tee /etc/sysctl.d/60-netmon-ping.conf && sudo sysctl --system";
+    " | sudo tee /etc/sysctl.d/60-pingala-ping.conf && sudo sysctl --system";
 
 // Whether sendto() failed because there is no network to send into.
 bool isNoNetwork(int error)
@@ -183,4 +183,4 @@ std::unique_ptr<Pinger> Pinger::create()
     return std::make_unique<LinuxPinger>();
 }
 
-} // namespace netmon
+} // namespace pingala

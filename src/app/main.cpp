@@ -11,20 +11,20 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("NetMon"));
-    QApplication::setApplicationVersion(QLatin1String(netmon::appVersion()));
-    QApplication::setDesktopFileName(QStringLiteral("netmon"));
+    QApplication::setApplicationName(QStringLiteral("Pingala"));
+    QApplication::setApplicationVersion(QLatin1String(pingala::appVersion()));
+    QApplication::setDesktopFileName(QStringLiteral("pingala"));
     // The same dark look on every system, whatever its theme.
     QApplication::setStyle(QStringLiteral("Fusion"));
-    QApplication::setPalette(netmon::darkPalette());
-    netmon::installLanguage();
+    QApplication::setPalette(pingala::darkPalette());
+    pingala::installLanguage();
 
     // The folder for the maps is there from the start.
-    QDir().mkpath(netmon::AppSettings::mapsFolder());
+    QDir().mkpath(pingala::AppSettings::mapsFolder());
 
-    // "netmon some.json" shows that map this time only.
+    // "pingala some.json" shows that map this time only.
     const QStringList arguments = QCoreApplication::arguments();
-    netmon::MainWindow window;
+    pingala::MainWindow window;
     if (arguments.size() > 1)
         window.openMap(arguments.at(1));
     else

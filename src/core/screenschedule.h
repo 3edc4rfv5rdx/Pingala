@@ -7,7 +7,7 @@
 #include <QString>
 #include <QTime>
 
-namespace netmon {
+namespace pingala {
 
 // The hours of work, and what is different out of them.
 struct ScreenSchedule
@@ -34,4 +34,4 @@ bool isWorkTime(const ScreenSchedule &schedule, const QDateTime &now);
 // Whether the map is to be shown at this time, whatever the user does.
 bool isMapTime(const ScreenSchedule &schedule, const QDateTime &now);
 
-} // namespace netmon
+} // namespace pingala

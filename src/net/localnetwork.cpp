@@ -4,7 +4,7 @@
 #include <QNetworkInterface>
 #include <QUdpSocket>
 
-namespace netmon {
+namespace pingala {
 
 namespace {
 
@@ -31,4 +31,4 @@ bool isCarrierOn(quint32 address)
     return true;
 }
 
-} // namespace netmon
+} // namespace pingala
