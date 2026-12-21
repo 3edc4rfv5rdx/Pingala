@@ -44,6 +44,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
+#include <QDateTime>
 #include <QTime>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -186,6 +187,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     if (!restoreGeometry(AppSettings::windowGeometry()))
         resize(DEFAULT_WINDOW_SIZE);
+    HistoryFiles::prune(AppSettings::historyFolder(), QDate::currentDate());
+    writeProgramEvent(HistoryEvent::Kind::Started);
 }
 
 MainWindow::~MainWindow()
@@ -637,8 +640,52 @@ void MainWindow::reviewAlarms()
     m_status->setCounts(countStates(m_set.joined(), states));
     if (!m_screenKeeper->isWorkTime())
         notifyOfNodes(states);
+    const QList<HistoryEvent> changes =
+        m_history.update(states, historyPlaces(), QDateTime::currentDateTime());
+    for (const HistoryEvent &change : changes)
+        writeHistory(change);
     showStates();
     followFalls();
+}
+
+QHash<int, HistoryPlace> MainWindow::historyPlaces() const
+{
+    QHash<int, HistoryPlace> places;
+    const QList<SetMap> &maps = m_set.maps();
+    for (int i = 0; i < int(maps.size()); ++i) {
+        const SetMap &setMap = maps.at(i);
+        for (auto it = setMap.ids.cbegin(); it != setMap.ids.cend(); ++it) {
+            // A pill and the way back of its branch are one node: it is
+            // where it is drawn.
+            if (m_set.mapOf(it.value()) != i)
+                continue;
+            const int index = nodeIndex(setMap.map, it.key());
+            if (index < 0)
+                continue;
+            const MapNode &node = setMap.map.nodes.at(index);
+            places.insert(it.value(), HistoryPlace{setMap.fileName.name, node.name, node.host});
+        }
+    }
+    return places;
+}
+
+void MainWindow::writeHistory(const HistoryEvent &event)
+{
+    QString error;
+    if (HistoryFiles::append(AppSettings::historyFolder(), event, error))
+        error.clear();
+    if (error == m_historyError)
+        return;
+    m_historyError = error;
+    showCondition();
+}
+
+void MainWindow::writeProgramEvent(HistoryEvent::Kind kind)
+{
+    HistoryEvent event;
+    event.time = QDateTime::currentDateTime();
+    event.kind = kind;
+    writeHistory(event);
 }
 
 void MainWindow::followFalls()
@@ -1142,6 +1189,8 @@ void MainWindow::showCondition()
         lines.append(m_alarms->sound().error());
     if (!m_screenAwake->error().isEmpty())
         lines.append(m_screenAwake->error());
+    if (!m_historyError.isEmpty())
+        lines.append(m_historyError);
     lines.append(m_set.problems());
     const NetworkMap &joined = m_set.joined();
     const QList<QList<int>> sameHost = sameHostNodes(joined);
@@ -1198,6 +1247,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
     AppSettings::setWindowGeometry(saveGeometry());
+    writeProgramEvent(HistoryEvent::Kind::Stopped);
     QMainWindow::closeEvent(event);
 }
 

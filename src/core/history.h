@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -46,6 +47,32 @@ std::optional<NodeState> stateFromCode(const QString &code);
 QString csvLine(const QStringList &fields);
 // A line read back; false when a quote is not closed.
 bool parseCsvLine(const QString &line, QStringList &fields);
+
+// Where a node of the joined map is drawn, and its address.
+struct HistoryPlace
+{
+    QString map;
+    QString node;
+    QString host;
+};
+
+// Tells what has changed since the states were seen last.
+class HistoryRecorder
+{
+public:
+    // The changes of state, with how long the state before has lasted. A
+    // node seen for the first time gives none; one that is gone is forgotten.
+    QList<HistoryEvent> update(const QHash<int, NodeState> &states,
+                               const QHash<int, HistoryPlace> &places, const QDateTime &now);
+
+private:
+    struct Seen
+    {
+        NodeState state = NodeState::Unknown;
+        QDateTime since;
+    };
+    QHash<int, Seen> m_seen;
+};
 
 // The history is kept in a folder as a CSV file for each month,
 // "2026-12.csv"; that of this month and of the one before are kept.

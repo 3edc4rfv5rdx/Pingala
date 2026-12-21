@@ -15,6 +15,7 @@ namespace {
 const char DATA_FOLDER[] = ".Pingala";
 const char SETTINGS_FILE[] = "settings.ini";
 const char MAPS_FOLDER[] = "maps";
+const char HISTORY_FOLDER[] = "history";
 
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
@@ -170,6 +171,11 @@ QString AppSettings::dataFolderFor(const QString &programFolder)
 QString AppSettings::mapsFolder()
 {
     return pathInDataFolder(MAPS_FOLDER);
+}
+
+QString AppSettings::historyFolder()
+{
+    return pathInDataFolder(HISTORY_FOLDER);
 }
 
 QString AppSettings::currentMap()

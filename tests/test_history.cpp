@@ -98,6 +98,40 @@ private slots:
         QVERIFY(errors.first().contains(QStringLiteral("2026-12.csv:4")));
     }
 
+    void recordsChanges()
+    {
+        HistoryRecorder recorder;
+        const QDateTime start(QDate(2026, 12, 21), QTime(9, 0));
+        const QHash<int, HistoryPlace> places{
+            {1, {QStringLiteral("Main"), QStringLiteral("Core"), QStringLiteral("10.0.0.1")}},
+            {2, {QStringLiteral("Office"), QStringLiteral("SW"), QStringLiteral("10.0.1.2")}}};
+        QHash<int, NodeState> states{{1, NodeState::Unknown}, {2, NodeState::Unknown}};
+        QVERIFY(recorder.update(states, places, start).isEmpty()); // seen first
+        QVERIFY(recorder.update(states, places, start.addSecs(5)).isEmpty());
+
+        states = {{1, NodeState::Up}, {2, NodeState::Down}};
+        QList<HistoryEvent> events = recorder.update(states, places, start.addSecs(10));
+        QCOMPARE(events.size(), 2);
+        QCOMPARE(events.at(0).node, QStringLiteral("Core"));
+        QCOMPARE(events.at(0).from, NodeState::Unknown);
+        QCOMPARE(events.at(0).to, NodeState::Up);
+        QCOMPARE(events.at(0).lastedSeconds, 10);
+        QCOMPARE(events.at(1).map, QStringLiteral("Office"));
+        QCOMPARE(events.at(1).host, QStringLiteral("10.0.1.2"));
+
+        states.insert(2, NodeState::Up);
+        events = recorder.update(states, places, start.addSecs(70));
+        QCOMPARE(events.size(), 1);
+        QCOMPARE(events.first().from, NodeState::Down);
+        QCOMPARE(events.first().lastedSeconds, 60); // down for so long
+
+        // Gone and back: seen anew, with no change.
+        states.remove(2);
+        QVERIFY(recorder.update(states, places, start.addSecs(80)).isEmpty());
+        states.insert(2, NodeState::Down);
+        QVERIFY(recorder.update(states, places, start.addSecs(90)).isEmpty());
+    }
+
     void keepsTwoMonths()
     {
         QTemporaryDir temporary;

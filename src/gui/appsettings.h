@@ -20,6 +20,8 @@ public:
     static QString dataFolderFor(const QString &programFolder);
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
+    // The folder of the history, a file for each month.
+    static QString historyFolder();
 
     // The map to show at start; empty when none was chosen yet.
     static QString currentMap();

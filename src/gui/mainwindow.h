@@ -1,6 +1,7 @@
 #pragma once
 
 #include "alarmtracker.h"
+#include "history.h"
 #include "mapeditor.h"
 #include "mapset.h"
 #include "networkmap.h"
@@ -101,8 +102,14 @@ private:
     void createOverlays();
     // Of the nodes of the joined map, by number.
     QHash<int, NodeState> nodeStates() const;
-    // Looks whether the states of now are an alarm.
+    // Looks whether the states of now are an alarm, and writes what has
+    // changed into the history.
     void reviewAlarms();
+    // Where each node of the joined map is drawn.
+    QHash<int, HistoryPlace> historyPlaces() const;
+    // A failure is shown over the map until a writing succeeds.
+    void writeHistory(const HistoryEvent &event);
+    void writeProgramEvent(HistoryEvent::Kind kind);
     void showAlarms();
     // Out of work hours: sends what the last review has found.
     void notifyOfNodes(const QHash<int, NodeState> &states);
@@ -165,8 +172,8 @@ private:
     void showStates();
 
     // That the map is not saved, why nothing is asked, that there is no
-    // network, why a message was not sent, or why alarms are not heard as
-    // chosen.
+    // network, why a message was not sent, why alarms are not heard as
+    // chosen, or why the history is not written.
     void showCondition();
     // Brings the numbers on the map up to date.
     void showStats();
@@ -196,6 +203,9 @@ private:
     bool m_backedUp = false;
     // Why the map is not saved; empty when it is.
     QString m_saveError;
+    HistoryRecorder m_history;
+    // Why the last event could not be written; empty when it was.
+    QString m_historyError;
     MapEditor *m_editor;
 
     QMenu *m_editMenu = nullptr;

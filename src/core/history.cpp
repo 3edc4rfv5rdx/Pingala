@@ -8,7 +8,9 @@
 #include <QRegularExpression>
 #include <QTextStream>
 
+#include <algorithm>
 #include <array>
+#include <tuple>
 #include <utility>
 
 namespace pingala {
@@ -176,6 +178,42 @@ bool parseCsvLine(const QString &line, QStringList &fields)
     }
     fields.append(field);
     return !quoted;
+}
+
+QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
+                                            const QHash<int, HistoryPlace> &places,
+                                            const QDateTime &now)
+{
+    QList<HistoryEvent> events;
+    QHash<int, Seen> seen;
+    for (auto it = states.cbegin(); it != states.cend(); ++it) {
+        const auto before = m_seen.constFind(it.key());
+        if (before == m_seen.cend()) {
+            seen.insert(it.key(), Seen{it.value(), now});
+            continue;
+        }
+        if (before->state == it.value()) {
+            seen.insert(it.key(), *before);
+            continue;
+        }
+        HistoryEvent event;
+        event.time = now;
+        const HistoryPlace place = places.value(it.key());
+        event.map = place.map;
+        event.node = place.node;
+        event.host = place.host;
+        event.from = before->state;
+        event.to = it.value();
+        event.lastedSeconds = std::max<qint64>(0, before->since.secsTo(now));
+        events.append(event);
+        seen.insert(it.key(), Seen{it.value(), now});
+    }
+    m_seen = seen;
+    // The same order every time.
+    std::sort(events.begin(), events.end(), [](const HistoryEvent &a, const HistoryEvent &b) {
+        return std::tie(a.map, a.node) < std::tie(b.map, b.node);
+    });
+    return events;
 }
 
 QString HistoryFiles::pathFor(const QString &folder, const QDate &date)
