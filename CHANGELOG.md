@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The backup of a map stays as the map was opened, also after a visit to another one
 - E: After Discard the map is again as it was saved last
 - E: Edit and Duplicate no longer make a second way back, one with parts, or a pill that is a part
 - I: The test of the doors waits for the menu to open
