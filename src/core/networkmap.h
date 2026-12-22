@@ -91,6 +91,15 @@ struct MapNode
     int partOf = NO_NODE;
 };
 
+// Maintenance and Always act on the node watched. A way back is only a second
+// drawing of its pill on the map above: it has no marks of its own.
+inline bool canBeMarked(const MapNode &node)
+{
+    return node.kind != NodeKind::Uplink;
+}
+// Takes the marks off a node that cannot have them.
+void dropUselessMarks(MapNode &node);
+
 // Where a text stands along a line, in percent of the way it can go.
 constexpr Range PLACE_RANGE{0, 100};
 constexpr int PLACE_MIDDLE = 50;

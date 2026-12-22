@@ -232,6 +232,29 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void wayBackHasNoMarks()
+    {
+        QTemporaryDir folder;
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        NetworkMap map;
+        for (const NodeKind kind : {NodeKind::Uplink, NodeKind::Switch}) {
+            MapNode node;
+            node.id = int(map.nodes.size()) + 1;
+            node.name = QStringLiteral("N");
+            node.kind = kind;
+            node.maintenance = true;
+            node.roundTheClock = true;
+            map.nodes.append(node);
+        }
+        map.root = 1;
+        QString error;
+        QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
+        NetworkMap again;
+        QVERIFY2(MapFile::read(path, again, error), qPrintable(error));
+        QVERIFY(!again.nodes.at(0).maintenance && !again.nodes.at(0).roundTheClock);
+        QVERIFY(again.nodes.at(1).maintenance && again.nodes.at(1).roundTheClock);
+    }
+
     void writesMap()
     {
         QTemporaryDir folder;

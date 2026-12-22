@@ -1048,6 +1048,29 @@ private slots:
         MapEditor *editor = window.findChild<MapEditor *>();
         QVERIFY(editor);
         editor->setFlag({2}, &MapNode::maintenance, true);
+        // The marks are those of the pill, not of the way back.
+        const auto menuAt = [view](const QPointF &position) {
+            QStringList texts;
+            QTimer::singleShot(300, [&texts] {
+                QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+                if (!menu)
+                    return;
+                const QList<QAction *> actions = menu->actions();
+                for (const QAction *action : actions)
+                    texts.append(action->text());
+                menu->close();
+            });
+            QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                              view->mapFromScene(position));
+            return texts;
+        };
+        QStringList texts = menuAt(view->mapScene()->nodeBounds(1).center());
+        QVERIFY(texts.contains(QStringLiteral("Back")));
+        QVERIFY(!texts.contains(QStringLiteral("Start maintenance")));
+        QVERIFY(!texts.contains(QStringLiteral("Always")));
+        texts = menuAt(QPointF(400, 0));
+        QVERIFY(texts.contains(QStringLiteral("End maintenance")));
+        QVERIFY(texts.contains(QStringLiteral("Always")));
         click(view->mapScene()->nodeBounds(1).center());
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());

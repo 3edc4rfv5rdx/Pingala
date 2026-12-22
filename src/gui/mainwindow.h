@@ -171,6 +171,8 @@ private:
     {
         const QAction *maintenance = nullptr;
         QAction *roundTheClock = nullptr;
+        // Those of the nodes that can be marked; with none there are no items.
+        QSet<int> nodes;
     };
     NodeMarks addMarks(QMenu &menu, const QSet<int> &nodes);
     // The item that goes to the map the one node leads to; null when it
@@ -182,7 +184,7 @@ private:
     // one open already.
     void showPing(int id);
     // Does nothing when another item was chosen, or none.
-    void applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes);
+    void applyMark(const NodeMarks &marks, const QAction *chosen);
     // All of these nodes have it.
     bool haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const;
     // The joined map of the set as the monitor is to know it now.

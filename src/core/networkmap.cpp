@@ -328,6 +328,14 @@ NetworkMap restingMap(const NetworkMap &map)
     return resting;
 }
 
+void dropUselessMarks(MapNode &node)
+{
+    if (canBeMarked(node))
+        return;
+    node.maintenance = false;
+    node.roundTheClock = false;
+}
+
 bool MapFile::read(const QString &path, NetworkMap &map, QString &error)
 {
     QJsonObject root;
@@ -457,6 +465,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
+        dropUselessMarks(node);
         node.branch = reader.optionalInteger(object, KEY_BRANCH, where, 1, INT_MAX, NO_BRANCH);
         node.pillPercent =
             reader.optionalInteger(object, KEY_PILL_PERCENT, where, MIN_ITEM_PERCENT,

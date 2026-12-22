@@ -132,6 +132,7 @@ bool PropertiesDialog::applyNode()
         node.branch = NO_BRANCH;
         node.pillPercent = USUAL_ITEM_PERCENT;
     }
+    dropUselessMarks(node);
     if (!node.host.isEmpty()) {
         const QString key = hostKey(node.host);
         QString other = m_taken.value(key);

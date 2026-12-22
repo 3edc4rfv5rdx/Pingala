@@ -529,24 +529,30 @@ bool MainWindow::haveFlag(const QSet<int> &nodes, bool MapNode::*flag) const
 MainWindow::NodeMarks MainWindow::addMarks(QMenu &menu, const QSet<int> &nodes)
 {
     NodeMarks marks;
-    marks.maintenance = menu.addAction(haveFlag(nodes, &MapNode::maintenance)
+    for (const MapNode &node : m_editor->map().nodes) {
+        if (nodes.contains(node.id) && canBeMarked(node))
+            marks.nodes.insert(node.id);
+    }
+    if (marks.nodes.isEmpty())
+        return marks;
+    marks.maintenance = menu.addAction(haveFlag(marks.nodes, &MapNode::maintenance)
                                            ? tr("End maintenance")
                                            : tr("Start maintenance"));
     marks.roundTheClock = menu.addAction(tr("Always"));
     marks.roundTheClock->setCheckable(true);
-    marks.roundTheClock->setChecked(haveFlag(nodes, &MapNode::roundTheClock));
+    marks.roundTheClock->setChecked(haveFlag(marks.nodes, &MapNode::roundTheClock));
     return marks;
 }
 
-void MainWindow::applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes)
+void MainWindow::applyMark(const NodeMarks &marks, const QAction *chosen)
 {
     if (!chosen)
         return;
     if (chosen == marks.maintenance)
-        m_editor->setFlag(nodes, &MapNode::maintenance,
-                          !haveFlag(nodes, &MapNode::maintenance));
+        m_editor->setFlag(marks.nodes, &MapNode::maintenance,
+                          !haveFlag(marks.nodes, &MapNode::maintenance));
     else if (chosen == marks.roundTheClock)
-        m_editor->setFlag(nodes, &MapNode::roundTheClock, chosen->isChecked());
+        m_editor->setFlag(marks.nodes, &MapNode::roundTheClock, chosen->isChecked());
 }
 
 void MainWindow::showLockedMenu(const QPointF &position)
@@ -573,7 +579,7 @@ void MainWindow::showLockedMenu(const QPointF &position)
         goToMap(doorTarget(*nodes.constBegin()), false);
     else if (chosen && chosen == ping)
         showPing(*nodes.constBegin());
-    applyMark(marks, chosen, nodes);
+    applyMark(marks, chosen);
 }
 
 void MainWindow::showMenu(const QPointF &position)
@@ -671,7 +677,7 @@ void MainWindow::showMenu(const QPointF &position)
         if (!editProperties())
             m_editor->undo();
     }
-    applyMark(marks, chosen, nodes);
+    applyMark(marks, chosen);
     m_editor->endMenu(chosen != nullptr);
 }
 
