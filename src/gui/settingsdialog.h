@@ -21,7 +21,8 @@ public:
     // 'language' is a code; empty: follow the system.
     SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                    const ScreenSchedule &schedule, const QString &language,
-                   bool confirmQuit, bool pingPaused, QWidget *parent = nullptr);
+                   bool confirmQuit, bool pingPaused, bool thinLinks,
+                   QWidget *parent = nullptr);
 
     const MonitorConfig &config() const { return m_config; }
     const AlarmConfig &alarms() const { return m_alarms; }
@@ -29,6 +30,7 @@ public:
     QString language() const;
     bool confirmQuit() const;
     bool pingPaused() const;
+    bool thinLinks() const;
 
     void accept() override;
 
@@ -44,6 +46,7 @@ private:
     QComboBox *m_language;
     QCheckBox *m_confirmQuit;
     QCheckBox *m_pingPaused;
+    QCheckBox *m_thinLinks;
     QLineEdit *m_interval;
     QLineEdit *m_timeout;
     QLineEdit *m_downAfter;

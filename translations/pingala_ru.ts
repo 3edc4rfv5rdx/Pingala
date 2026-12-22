@@ -580,6 +580,10 @@
         <translation>Не пинговать</translation>
     </message>
     <message>
+        <source>Thin links when up</source>
+        <translation>Тонкие исправные связи</translation>
+    </message>
+    <message>
         <source>Confirm quitting</source>
         <translation>Подтверждение выхода</translation>
     </message>

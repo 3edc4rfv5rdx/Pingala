@@ -580,6 +580,10 @@
         <translation>Не пінгувати</translation>
     </message>
     <message>
+        <source>Thin links when up</source>
+        <translation>Тонкі справні зв'язки</translation>
+    </message>
+    <message>
         <source>Confirm quitting</source>
         <translation>Підтвердження виходу</translation>
     </message>

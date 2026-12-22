@@ -67,6 +67,10 @@ public:
     // while this is on, to be edited, otherwise arrows at the nodes.
     void setUplinkLinesShown(bool shown);
 
+    // Whether the links that are up are thinner than the others, in this map
+    // and the next ones.
+    void setThinLinks(bool thin);
+
     // The part of the scene the map takes without the way back and the lines
     // to it, which the view keeps in its corner; empty when there is nothing
     // else.
@@ -98,6 +102,7 @@ private:
     QHash<int, LinkItem *> m_links;
     bool m_allAddressesShown = false;
     bool m_uplinkLinesShown = false;
+    bool m_thinLinks = true;
     QSet<int> m_doors;
     QSet<int> m_blinking;
     bool m_dim = false;

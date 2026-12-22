@@ -40,6 +40,9 @@ public:
     // The user is asked before the program quits; written down as those below.
     static bool confirmQuit();
     static void setConfirmQuit(bool confirm);
+    // Whether links with nothing wrong are thinner than the others.
+    static bool thinLinks();
+    static void setThinLinks(bool thin);
 
     // No node is asked, as while the maps are being drawn.
     static bool pingPaused();

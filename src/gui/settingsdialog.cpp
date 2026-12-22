@@ -21,7 +21,8 @@ namespace pingala {
 
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
-                               bool confirmQuit, bool pingPaused, QWidget *parent)
+                               bool confirmQuit, bool pingPaused, bool thinLinks,
+                               QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
@@ -39,6 +40,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addRow(tr("Language"), m_language);
     m_confirmQuit = addSwitch(tr("Confirm quitting"), confirmQuit);
     m_pingPaused = addSwitch(tr("Do not ping"), pingPaused);
+    m_thinLinks = addSwitch(tr("Thin links when up"), thinLinks);
     addPage(tr("Ping"));
 
     const MonitorConfig usual;
@@ -153,6 +155,11 @@ bool SettingsDialog::confirmQuit() const
 bool SettingsDialog::pingPaused() const
 {
     return m_pingPaused->isChecked();
+}
+
+bool SettingsDialog::thinLinks() const
+{
+    return m_thinLinks->isChecked();
 }
 
 void SettingsDialog::accept()

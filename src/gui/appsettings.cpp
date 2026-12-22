@@ -20,6 +20,7 @@ const char HISTORY_FOLDER[] = "history";
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
+const char KEY_THIN_LINKS[] = "interface/thinLinks";
 const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
@@ -247,6 +248,16 @@ bool AppSettings::confirmQuit()
 void AppSettings::setConfirmQuit(bool confirm)
 {
     writeValue(KEY_CONFIRM_QUIT, confirm);
+}
+
+bool AppSettings::thinLinks()
+{
+    return readFlag(KEY_THIN_LINKS, true);
+}
+
+void AppSettings::setThinLinks(bool thin)
+{
+    writeValue(KEY_THIN_LINKS, thin);
 }
 
 bool AppSettings::pingPaused()

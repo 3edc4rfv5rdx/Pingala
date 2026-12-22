@@ -695,6 +695,12 @@ void LinkItem::setState(NodeState state)
     update();
 }
 
+void LinkItem::setThinWhenUp(bool thin)
+{
+    m_thinWhenUp = thin;
+    update();
+}
+
 void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
 {
     Q_UNUSED(option);
@@ -702,7 +708,7 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_path.isEmpty())
         return;
     const StateStyle style = stateStyle(m_state);
-    const bool thin = m_look == Look::Thin || m_state == NodeState::Up;
+    const bool thin = m_look == Look::Thin || (m_thinWhenUp && m_state == NodeState::Up);
     QPen pen = linePen(style.color, thin ? THIN_LINE_PIXELS : style.linePixels);
     if (m_passed.isEmpty()) {
         painter->setPen(pen);

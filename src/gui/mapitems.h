@@ -133,6 +133,7 @@ public:
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.
     void setState(NodeState state);
+    void setThinWhenUp(bool thin);
 
     QRectF boundingRect() const override { return m_bounds; }
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
@@ -140,6 +141,7 @@ public:
 
 private:
     Look m_look;
+    bool m_thinWhenUp = true;
     QList<QPointF> m_path; // empty when the nodes are too close to show it
     // Of an arrow; null otherwise.
     QPainterPath m_head;

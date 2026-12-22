@@ -97,6 +97,13 @@ void MapScene::setUplinkLinesShown(bool shown)
     measure();
 }
 
+void MapScene::setThinLinks(bool thin)
+{
+    m_thinLinks = thin;
+    for (LinkItem *link : std::as_const(m_links))
+        link->setThinWhenUp(thin);
+}
+
 void MapScene::drawUplinkLinks()
 {
     const QList<MapLink> links = m_map.links;
@@ -155,6 +162,7 @@ void MapScene::drawLink(const MapLink &link)
                             isOfUplink(link) ? LinkItem::Look::Thin : LinkItem::Look::Line);
     }
     item->setState(state);
+    item->setThinWhenUp(m_thinLinks);
     item->setZValue(LINK_LAYER);
     addItem(item);
     m_links.insert(end, item);

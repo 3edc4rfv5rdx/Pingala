@@ -582,13 +582,52 @@ private slots:
         QCOMPARE(config.slowMs, MonitorConfig().slowMs);
     }
 
+    void thinsLinksThatAreUp()
+    {
+        NetworkMap map;
+        for (int i = 0; i < 2; ++i) {
+            MapNode node;
+            node.position = QPointF(i * 400, 0);
+            addNode(map, node);
+        }
+        map.links = {MapLink{1, 2, QString()}};
+        MapScene scene;
+        // How many pixels wide the link is in the middle.
+        const auto width = [&scene] {
+            QImage image(20, 20, QImage::Format_RGB32);
+            image.fill(color::BACKGROUND);
+            QPainter painter(&image);
+            scene.render(&painter, QRectF(image.rect()), QRectF(190, -10, 20, 20));
+            painter.end();
+            int count = 0;
+            for (int y = 0; y < image.height(); ++y)
+                count += image.pixelColor(10, y) != color::BACKGROUND;
+            return count;
+        };
+        scene.setMap(map);
+        scene.setNodeState(2, NodeState::Up);
+        const int thin = width();
+        QVERIFY(thin > 0);
+        scene.setThinLinks(false);
+        const int usual = width();
+        QVERIFY(usual > thin);
+        scene.setMap(map); // the next map too
+        scene.setNodeState(2, NodeState::Up);
+        QCOMPARE(width(), usual);
+        scene.setThinLinks(true);
+        QCOMPARE(width(), thin);
+        scene.setNodeState(2, NodeState::Unreachable);
+        QCOMPARE(width(), usual);
+    }
+
     void changesSettings()
     {
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false, true);
+                              false, true, false);
         QVERIFY(!dialog.confirmQuit());
+        QVERIFY(!dialog.thinLinks());
         QVERIFY(dialog.pingPaused());
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on. A
@@ -671,7 +710,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true, false)
+                               true, false, true)
                     .language()
                     .isEmpty());
     }

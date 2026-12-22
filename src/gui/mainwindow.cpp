@@ -172,6 +172,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
     connect(&m_alarms->sound(), &AlarmSound::errorChanged, this, &MainWindow::showCondition);
     m_pingPaused = AppSettings::pingPaused();
+    m_view->mapScene()->setThinLinks(AppSettings::thinLinks());
     m_alarms->setConfig(AppSettings::alarmConfig());
     showSound();
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
@@ -353,7 +354,8 @@ void MainWindow::editSettings()
 {
     const QString language = AppSettings::language();
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
-                          language, AppSettings::confirmQuit(), m_pingPaused, this);
+                          language, AppSettings::confirmQuit(), m_pingPaused,
+                          AppSettings::thinLinks(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) != QDialog::Accepted)
         return;
@@ -368,6 +370,8 @@ void MainWindow::editSettings()
     m_monitor->setConfig(dialog.config(), watchedMap());
     showCondition();
     AppSettings::setConfirmQuit(dialog.confirmQuit());
+    AppSettings::setThinLinks(dialog.thinLinks());
+    m_view->mapScene()->setThinLinks(dialog.thinLinks());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();
