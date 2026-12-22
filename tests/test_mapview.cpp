@@ -1051,7 +1051,9 @@ private slots:
         // The marks are those of the pill, not of the way back.
         const auto menuAt = [view](const QPointF &position) {
             QStringList texts;
-            QTimer::singleShot(300, [&texts] {
+            bool done = false;
+            QTimer::singleShot(300, [&texts, &done] {
+                done = true;
                 QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
                 if (!menu)
                     return;
@@ -1062,6 +1064,9 @@ private slots:
             });
             QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
                               view->mapFromScene(position));
+            // The menu opens after the click, not in it.
+            while (!done)
+                QTest::qWait(50);
             return texts;
         };
         QStringList texts = menuAt(view->mapScene()->nodeBounds(1).center());
