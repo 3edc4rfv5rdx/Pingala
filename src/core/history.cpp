@@ -109,6 +109,33 @@ bool eventOf(const QStringList &fields, HistoryEvent &event)
     return true;
 }
 
+bool isDown(NodeState state)
+{
+    return state == NodeState::Down || state == NodeState::LikelyDown;
+}
+
+HistoryEvent changeAt(const HistoryPlace &place, NodeState from, NodeState to,
+                      const QDateTime &since, const QDateTime &now)
+{
+    HistoryEvent event;
+    event.time = now;
+    event.map = place.map;
+    event.node = place.node;
+    event.host = place.host;
+    event.from = from;
+    event.to = to;
+    event.lastedSeconds = std::max<qint64>(0, since.secsTo(now));
+    return event;
+}
+
+// The same order every time.
+void sortByPlace(QList<HistoryEvent> &events)
+{
+    std::sort(events.begin(), events.end(), [](const HistoryEvent &a, const HistoryEvent &b) {
+        return std::tie(a.map, a.node, a.host) < std::tie(b.map, b.node, b.host);
+    });
+}
+
 QDate monthStart(const QDate &date)
 {
     return QDate(date.year(), date.month(), 1);
@@ -121,6 +148,11 @@ bool operator==(const HistoryEvent &a, const HistoryEvent &b)
     return a.time == b.time && a.kind == b.kind && a.map == b.map && a.node == b.node
            && a.host == b.host && a.from == b.from && a.to == b.to
            && a.lastedSeconds == b.lastedSeconds;
+}
+
+bool operator==(const HistoryPlace &a, const HistoryPlace &b)
+{
+    return a.map == b.map && a.node == b.node && a.host == b.host;
 }
 
 QString stateCode(NodeState state)
@@ -185,43 +217,42 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
                                             const QHash<int, HistoryPlace> &places,
                                             const QDateTime &now)
 {
-    QList<HistoryEvent> events;
+    // The ends come first: another node may take the place that is left.
+    QList<HistoryEvent> ends;
+    QList<HistoryEvent> changes;
+    const auto endAt = [&ends, &now](const Seen &last) {
+        ends.append(changeAt(last.place, last.state, NodeState::Unknown, last.since, now));
+    };
     QHash<int, Seen> seen;
     for (auto it = states.cbegin(); it != states.cend(); ++it) {
-        const auto before = m_seen.constFind(it.key());
-        if (before == m_seen.cend()) {
-            seen.insert(it.key(), Seen{it.value(), now});
-            continue;
-        }
-        if (before->state == it.value()) {
-            seen.insert(it.key(), *before);
-            continue;
-        }
-        HistoryEvent event;
-        event.time = now;
         const HistoryPlace place = places.value(it.key());
-        event.map = place.map;
-        event.node = place.node;
-        event.host = place.host;
-        event.from = before->state;
-        event.to = it.value();
-        event.lastedSeconds = std::max<qint64>(0, before->since.secsTo(now));
-        events.append(event);
-        seen.insert(it.key(), Seen{it.value(), now});
+        Seen current{it.value(), now, place};
+        const auto before = m_seen.constFind(it.key());
+        if (before != m_seen.cend()) {
+            if (isDown(before->state) && !(before->place == place)) {
+                endAt(*before);
+                if (isDown(it.value()))
+                    changes.append(changeAt(place, NodeState::Unknown, it.value(), now, now));
+            } else if (before->state == it.value()) {
+                current.since = before->since;
+            } else {
+                changes.append(changeAt(place, before->state, it.value(), before->since, now));
+            }
+        }
+        seen.insert(it.key(), current);
+    }
+    for (auto it = m_seen.cbegin(); it != m_seen.cend(); ++it) {
+        if (isDown(it->state) && !states.contains(it.key()))
+            endAt(*it);
     }
     m_seen = seen;
-    // The same order every time.
-    std::sort(events.begin(), events.end(), [](const HistoryEvent &a, const HistoryEvent &b) {
-        return std::tie(a.map, a.node) < std::tie(b.map, b.node);
-    });
-    return events;
+    sortByPlace(ends);
+    sortByPlace(changes);
+    return ends + changes;
 }
 
 QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end)
 {
-    const auto isDown = [](NodeState state) {
-        return state == NodeState::Down || state == NodeState::LikelyDown;
-    };
     QHash<QPair<QString, QString>, NodeSummary> summaries;
     // Of the nodes down now, since when; not known for those down before the
     // first of the events.
@@ -229,15 +260,20 @@ QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime 
     const auto endDown = [&](const QPair<QString, QString> &key, const QDateTime &time) {
         summaries[key].downSeconds += std::max<qint64>(0, downSince.take(key).secsTo(time));
     };
+    const auto endAll = [&](const QDateTime &time) {
+        const QList<QPair<QString, QString>> down = downSince.keys();
+        for (const auto &key : down)
+            endDown(key, time);
+    };
+    QDateTime lastTime; // of the event before
     for (const HistoryEvent &event : events) {
-        if (event.kind == HistoryEvent::Kind::Stopped) {
-            const QList<QPair<QString, QString>> down = downSince.keys();
-            for (const auto &key : down)
-                endDown(key, event.time);
+        const QDateTime before = std::exchange(lastTime, event.time);
+        if (event.kind != HistoryEvent::Kind::State) {
+            // After a stop nothing is down any more. A start that finds
+            // something down follows a crash.
+            endAll(event.kind == HistoryEvent::Kind::Stopped ? event.time : before);
             continue;
         }
-        if (event.kind != HistoryEvent::Kind::State)
-            continue;
         const QPair<QString, QString> key(event.map, event.node);
         const bool wasDown = isDown(event.from);
         const bool nowDown = isDown(event.to);
@@ -257,9 +293,7 @@ QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime 
                 summary.downSeconds += event.lastedSeconds;
         }
     }
-    const QList<QPair<QString, QString>> down = downSince.keys();
-    for (const auto &key : down)
-        endDown(key, end);
+    endAll(end);
 
     QList<NodeSummary> list = summaries.values();
     std::sort(list.begin(), list.end(), [](const NodeSummary &a, const NodeSummary &b) {

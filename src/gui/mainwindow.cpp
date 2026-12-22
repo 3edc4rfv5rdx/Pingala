@@ -801,10 +801,7 @@ void MainWindow::reviewAlarms()
     m_status->setCounts(countStates(m_set.joined(), states));
     if (!m_screenKeeper->isWorkTime())
         notifyOfNodes(states);
-    const QList<HistoryEvent> changes =
-        m_history.update(states, historyPlaces(), QDateTime::currentDateTime());
-    for (const HistoryEvent &change : changes)
-        writeHistory(change);
+    recordHistory(states);
     showStates();
     followFalls();
 }
@@ -828,6 +825,14 @@ QHash<int, HistoryPlace> MainWindow::historyPlaces() const
         }
     }
     return places;
+}
+
+void MainWindow::recordHistory(const QHash<int, NodeState> &states)
+{
+    const QList<HistoryEvent> changes =
+        m_history.update(states, historyPlaces(), QDateTime::currentDateTime());
+    for (const HistoryEvent &change : changes)
+        writeHistory(change);
 }
 
 void MainWindow::writeHistory(const HistoryEvent &event)
@@ -1399,7 +1404,9 @@ void MainWindow::openMap(const QString &path, const QString &top)
     m_alarms->reset();
     m_summary->hide();
     m_monitor->setMap(watchedMap());
-    m_status->setCounts(countStates(m_set.joined(), nodeStates()));
+    const QHash<int, NodeState> states = nodeStates();
+    recordHistory(states); // what was down on the map left is watched no more
+    m_status->setCounts(countStates(m_set.joined(), states));
     showSetMap();
     m_message->setText(error);
     m_pages->setCurrentWidget(m_hasMap ? static_cast<QWidget *>(m_view) : m_message);

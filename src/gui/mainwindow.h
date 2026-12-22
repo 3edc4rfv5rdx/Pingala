@@ -109,6 +109,8 @@ private:
     void reviewAlarms();
     // Where each node of the joined map is drawn.
     QHash<int, HistoryPlace> historyPlaces() const;
+    // Writes down what has changed since the last time.
+    void recordHistory(const QHash<int, NodeState> &states);
     // A failure is shown over the map until a writing succeeds.
     void writeHistory(const HistoryEvent &event);
     void writeProgramEvent(HistoryEvent::Kind kind);

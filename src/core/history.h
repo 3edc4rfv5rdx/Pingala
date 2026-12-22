@@ -56,12 +56,16 @@ struct HistoryPlace
     QString host;
 };
 
+bool operator==(const HistoryPlace &a, const HistoryPlace &b);
+
 // Tells what has changed since the states were seen last.
 class HistoryRecorder
 {
 public:
     // The changes of state, with how long the state before has lasted. A
     // node seen for the first time gives none; one that is gone is forgotten.
+    // One that was down when it went, or was given another place, becomes
+    // unknown at the place it had, and goes down anew at the other one.
     QList<HistoryEvent> update(const QHash<int, NodeState> &states,
                                const QHash<int, HistoryPlace> &places, const QDateTime &now);
 
@@ -70,6 +74,7 @@ private:
     {
         NodeState state = NodeState::Unknown;
         QDateTime since;
+        HistoryPlace place;
     };
     QHash<int, Seen> m_seen;
 };
@@ -83,8 +88,9 @@ struct NodeSummary
     qint64 downSeconds = 0;
 };
 // Of the nodes that went down or were down in these events, given in their
-// order: the longest down first. Down counts until the node works again,
-// the program stops, or 'end'.
+// order: the longest down first. Down counts until the node works again or is
+// no longer watched, the program stops, or 'end'. Of a program that started
+// with no stop before, nothing is known after its last event.
 QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end);
 
 // The history is kept in a folder as a CSV file for each month,

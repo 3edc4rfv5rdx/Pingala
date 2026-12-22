@@ -132,6 +132,73 @@ private slots:
         QVERIFY(recorder.update(states, places, start.addSecs(90)).isEmpty());
     }
 
+    void endsDownOfNodesNoLongerWatched()
+    {
+        HistoryRecorder recorder;
+        const QDateTime start(QDate(2026, 12, 21), QTime(9, 0));
+        QHash<int, HistoryPlace> places{
+            {1, {QStringLiteral("Main"), QStringLiteral("A"), QStringLiteral("10.0.0.1")}},
+            {2, {QStringLiteral("Main"), QStringLiteral("B"), QStringLiteral("10.0.0.2")}},
+            {3, {QStringLiteral("Main"), QStringLiteral("C"), QStringLiteral("10.0.0.3")}}};
+        QHash<int, NodeState> states{
+            {1, NodeState::Up}, {2, NodeState::Up}, {3, NodeState::Up}};
+        QList<HistoryEvent> all = recorder.update(states, places, start);
+        states = {{1, NodeState::Down}, {2, NodeState::Down}, {3, NodeState::Up}};
+        all += recorder.update(states, places, start.addSecs(10));
+        QCOMPARE(all.size(), 2);
+
+        // The first is deleted, the second renamed; the third, which works,
+        // is renamed with nothing to tell.
+        states.remove(1);
+        places.remove(1);
+        places[2].node = QStringLiteral("B2");
+        places[3].node = QStringLiteral("C2");
+        const QList<HistoryEvent> events = recorder.update(states, places, start.addSecs(70));
+        QCOMPARE(events.size(), 3);
+        QCOMPARE(events.at(0).node, QStringLiteral("A"));
+        QCOMPARE(events.at(0).to, NodeState::Unknown);
+        QCOMPARE(events.at(0).lastedSeconds, 60);
+        QCOMPARE(events.at(1).node, QStringLiteral("B"));
+        QCOMPARE(events.at(1).to, NodeState::Unknown);
+        QCOMPARE(events.at(2).node, QStringLiteral("B2"));
+        QCOMPARE(events.at(2).from, NodeState::Unknown);
+        QCOMPARE(events.at(2).to, NodeState::Down);
+        all += events;
+        states.insert(2, NodeState::Up);
+        all += recorder.update(states, places, start.addSecs(100));
+
+        const QList<NodeSummary> summaries = summarize(all, start.addSecs(1000));
+        QCOMPARE(summaries.size(), 3);
+        QCOMPARE(summaries.at(0).node, QStringLiteral("A"));
+        QCOMPARE(summaries.at(0).downSeconds, 60);
+        QCOMPARE(summaries.at(1).node, QStringLiteral("B"));
+        QCOMPARE(summaries.at(1).downSeconds, 60);
+        QCOMPARE(summaries.at(2).node, QStringLiteral("B2"));
+        QCOMPARE(summaries.at(2).downSeconds, 30);
+    }
+
+    void endsDownAtCrash()
+    {
+        const QDateTime nine(QDate(2026, 12, 21), QTime(9, 0));
+        const QString a = QStringLiteral("A");
+        const QString b = QStringLiteral("B");
+        const QList<HistoryEvent> events{
+            change(nine, a, NodeState::Up, NodeState::Down, 10),
+            change(nine.addSecs(10), b, NodeState::Up, NodeState::Down, 10),
+            change(nine.addSecs(60), QStringLiteral("C"), NodeState::Up, NodeState::Degraded, 10),
+            program(nine.addSecs(500), HistoryEvent::Kind::Started), // no stop before
+            change(nine.addSecs(510), a, NodeState::Unknown, NodeState::Up, 10),
+            change(nine.addSecs(510), b, NodeState::Unknown, NodeState::Down, 10),
+            change(nine.addSecs(540), b, NodeState::Down, NodeState::Up, 30),
+        };
+        const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
+        QCOMPARE(summaries.size(), 2);
+        QCOMPARE(summaries.at(0).node, b);
+        QCOMPARE(summaries.at(0).downSeconds, 50 + 30);
+        QCOMPARE(summaries.at(1).node, a);
+        QCOMPARE(summaries.at(1).downSeconds, 60);
+    }
+
     void sumsUpNodes()
     {
         const QDateTime nine(QDate(2026, 12, 21), QTime(9, 0));
