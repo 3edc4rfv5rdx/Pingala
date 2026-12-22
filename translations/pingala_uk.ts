@@ -949,8 +949,32 @@
         <translation>немає відповіді</translation>
     </message>
     <message>
-        <source>sent %1</source>
-        <translation>надіслано %1</translation>
+        <source>Step</source>
+        <translation>Крок</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адреса</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Вузол</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Надіслано</translation>
+    </message>
+    <message>
+        <source>Loss, %</source>
+        <translation>Втрати, %</translation>
+    </message>
+    <message>
+        <source>Last</source>
+        <translation>Останній</translation>
+    </message>
+    <message>
+        <source>Min / average / max</source>
+        <translation>Мін / середнє / макс</translation>
     </message>
 </context>
 <context>

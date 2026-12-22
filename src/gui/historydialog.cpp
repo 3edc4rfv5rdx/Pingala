@@ -1,5 +1,6 @@
 #include "historydialog.h"
 
+#include "datatable.h"
 #include "statetext.h"
 #include "statetracker.h"
 #include "theme.h"
@@ -8,7 +9,6 @@
 #include <QDateEdit>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
-#include <QHeaderView>
 #include <QLabel>
 #include <QPair>
 #include <QSet>
@@ -26,18 +26,6 @@ const char DATE_FORMAT[] = "yyyy-MM-dd";
 const char TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
 // So many lines of what cannot be read are shown; the rest are counted.
 const int SHOWN_ERRORS = 5;
-
-QTableWidget *newTable(const QStringList &headers)
-{
-    QTableWidget *table = new QTableWidget(0, int(headers.size()));
-    table->setHorizontalHeaderLabels(headers);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
-    table->verticalHeader()->hide();
-    table->horizontalHeader()->setStretchLastSection(true);
-    return table;
-}
 
 QTableWidgetItem *stateItem(NodeState state)
 {
@@ -59,9 +47,9 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
     , m_from(new QDateEdit)
     , m_to(new QDateEdit)
     , m_node(new QComboBox)
-    , m_summaries(newTable({tr("Map"), tr("Node"), tr("Falls"), tr("Down for")}))
-    , m_table(newTable({tr("Time"), tr("Map"), tr("Node"), tr("Address"), tr("Was"),
-                        tr("Became"), tr("Lasted")}))
+    , m_summaries(newDataTable({tr("Map"), tr("Node"), tr("Falls"), tr("Down for")}))
+    , m_table(newDataTable({tr("Time"), tr("Map"), tr("Node"), tr("Address"), tr("Was"),
+                            tr("Became"), tr("Lasted")}))
     , m_errors(new QLabel)
 {
     setWindowTitle(tr("History"));

@@ -10,6 +10,26 @@
 
 namespace pingala {
 
+namespace {
+
+// The farthest a router is looked for.
+const int MAX_HOPS = 30;
+// While the distance is not known, so many steps beyond the farthest answer
+// are asked at once: some routers are silent.
+const int SEARCH_HOPS = 5;
+
+} // namespace
+
+void HostPing::Totals::addAnswer(double rttMs)
+{
+    last = rttMs;
+    least = answered > 0 ? std::min(least, rttMs) : rttMs;
+    greatest = std::max(greatest, rttMs);
+    sum += rttMs;
+    ++asked;
+    ++answered;
+}
+
 int HostPing::Totals::lossPercent() const
 {
     return asked > 0 ? qRound(100.0 * (asked - answered) / asked) : 0;
@@ -45,9 +65,33 @@ void HostPing::ask()
     setError(error);
     if (!open)
         return;
+    send(DEFAULT_TTL);
+    // The step of the host itself is asked too: a router that answers there
+    // tells that the way has become longer.
+    const int farthest =
+        m_distance > 0 ? m_distance : std::min(farthestHop() + SEARCH_HOPS, MAX_HOPS);
+    for (int ttl = 1; ttl <= farthest; ++ttl)
+        send(ttl);
+}
+
+void HostPing::send(int ttl)
+{
     const int token = ++m_lastToken;
-    m_requests.insert(token, QTime::currentTime());
-    m_pinger->ping(token, m_address, m_timeoutMs);
+    m_requests.insert(token, Request{QTime::currentTime(), ttl});
+    m_pinger->ping(token, m_address, m_timeoutMs, ttl);
+}
+
+int HostPing::farthestHop() const
+{
+    int farthest = int(m_hops.size());
+    while (farthest > 0 && m_hops.at(farthest - 1).address == 0)
+        --farthest;
+    return farthest;
+}
+
+QList<HostPing::Hop> HostPing::hops() const
+{
+    return m_hops.mid(0, m_distance > 0 ? m_distance - 1 : farthestHop());
 }
 
 void HostPing::lookUp()
@@ -65,19 +109,45 @@ void HostPing::lookUp()
     });
 }
 
-void HostPing::takeOutcome(int token, PingOutcome outcome, double rttMs)
+void HostPing::takeOutcome(int token, PingOutcome outcome, double rttMs, quint32 from)
 {
-    const QTime sentAt = m_requests.take(token);
+    const Request request = m_requests.take(token);
+    if (request.ttl != DEFAULT_TTL) {
+        takeHop(request.ttl, outcome, rttMs, from);
+        return;
+    }
     if (outcome == PingOutcome::Timeout && !isCarrierOn(m_address))
         outcome = PingOutcome::NoNetwork;
-    ++m_totals.asked;
+    if (outcome == PingOutcome::Reply)
+        m_totals.addAnswer(rttMs);
+    else
+        m_totals.addMiss();
+    emit ended(request.sentAt, outcome, rttMs);
+}
+
+void HostPing::takeHop(int ttl, PingOutcome outcome, double rttMs, quint32 from)
+{
     if (outcome == PingOutcome::Reply) {
-        m_totals.least = m_totals.answered > 0 ? std::min(m_totals.least, rttMs) : rttMs;
-        m_totals.greatest = std::max(m_totals.greatest, rttMs);
-        m_totals.sum += rttMs;
-        ++m_totals.answered;
+        // The host itself: the nearest step it answers from is its distance.
+        if (m_distance == 0 || ttl < m_distance) {
+            m_distance = ttl;
+            m_hops.resize(ttl - 1);
+        }
+        return;
     }
-    emit ended(sentAt, outcome, rttMs);
+    if (outcome == PingOutcome::Expired && ttl == m_distance)
+        m_distance = 0; // the way is longer now
+    if (m_distance > 0 && ttl >= m_distance)
+        return;
+    if (ttl > m_hops.size())
+        m_hops.resize(ttl);
+    Hop &hop = m_hops[ttl - 1];
+    if (outcome == PingOutcome::Expired) {
+        hop.address = from;
+        hop.totals.addAnswer(rttMs);
+    } else {
+        hop.totals.addMiss();
+    }
 }
 
 void HostPing::setError(const QString &error)

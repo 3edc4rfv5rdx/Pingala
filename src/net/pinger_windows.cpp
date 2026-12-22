@@ -3,6 +3,7 @@
 #include "jsonio.h"
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QWinEventNotifier>
 
@@ -25,6 +26,7 @@ const int PAYLOAD_SIZE = 32;
 const int REPLY_EXTRA_SIZE = 8 + 16;
 // Given to the last requests above their timeout when the program closes.
 const DWORD CLOSE_WAIT_MS = 5000;
+const double NS_PER_MS = 1000000.0;
 
 // The system's own ping, which needs no administrator.
 class WindowsPinger : public Pinger
@@ -53,20 +55,25 @@ public:
         return false;
     }
 
-    void ping(int token, quint32 address, int timeoutMs) override
+    void ping(int token, quint32 address, int timeoutMs, int ttl) override
     {
         QByteArray payload(PAYLOAD_SIZE, '\0');
         Request *request = new Request;
         request->reply.resize(int(sizeof(ICMP_ECHO_REPLY)) + PAYLOAD_SIZE + REPLY_EXTRA_SIZE);
+        request->reply.fill('\0');
         request->event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         request->notifier = new QWinEventNotifier(request->event);
         connect(request->notifier, &QWinEventNotifier::activated, this,
                 [this, token] { complete(token); });
         m_waiting.insert(token, request);
+        IP_OPTION_INFORMATION options = {};
+        options.Ttl = UCHAR(ttl);
+        request->clock.start();
 
         const DWORD count = IcmpSendEcho2(m_icmp, request->event, nullptr, nullptr,
                                           htonl(address), payload.data(), WORD(payload.size()),
-                                          nullptr, request->reply.data(),
+                                          ttl == DEFAULT_TTL ? nullptr : &options,
+                                          request->reply.data(),
                                           DWORD(request->reply.size()), DWORD(timeoutMs));
         const DWORD code = GetLastError();
         if (count != 0 || code == ERROR_IO_PENDING)
@@ -79,7 +86,7 @@ public:
                                || code == IP_DEST_HOST_UNREACHABLE;
         const PingOutcome outcome = noNetwork ? PingOutcome::NoNetwork : PingOutcome::Timeout;
         QMetaObject::invokeMethod(
-            this, [this, token, outcome] { emit finished(token, outcome, 0.0); },
+            this, [this, token, outcome] { emit finished(token, outcome, 0.0, 0); },
             Qt::QueuedConnection);
     }
 
@@ -89,6 +96,7 @@ private:
         HANDLE event = nullptr;
         QWinEventNotifier *notifier = nullptr;
         QByteArray reply;
+        QElapsedTimer clock;
     };
 
     void complete(int token)
@@ -99,16 +107,20 @@ private:
         request->notifier->setEnabled(false);
         PingOutcome outcome = PingOutcome::Timeout;
         double rttMs = 0.0;
-        if (IcmpParseReplies(request->reply.data(), DWORD(request->reply.size())) > 0) {
-            const auto *reply =
-                reinterpret_cast<const ICMP_ECHO_REPLY *>(request->reply.constData());
-            if (reply->Status == IP_SUCCESS) {
-                outcome = PingOutcome::Reply;
-                rttMs = reply->RoundTripTime;
-            }
+        const bool parsed =
+            IcmpParseReplies(request->reply.data(), DWORD(request->reply.size())) > 0;
+        const auto *reply = reinterpret_cast<const ICMP_ECHO_REPLY *>(request->reply.constData());
+        const quint32 from = ntohl(reply->Address);
+        if (parsed && reply->Status == IP_SUCCESS) {
+            outcome = PingOutcome::Reply;
+            rttMs = reply->RoundTripTime;
+        } else if (reply->Status == IP_TTL_EXPIRED_TRANSIT) {
+            outcome = PingOutcome::Expired;
+            // The system gives no time for these.
+            rttMs = request->clock.nsecsElapsed() / NS_PER_MS;
         }
         release(request);
-        emit finished(token, outcome, rttMs);
+        emit finished(token, outcome, rttMs, from);
     }
 
     static void release(Request *request)

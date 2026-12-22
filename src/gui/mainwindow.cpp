@@ -1316,8 +1316,14 @@ void MainWindow::showPing(int id)
         }
     }
     // Not modal: the map goes on being watched. It deletes itself when closed.
-    PingDialog *dialog = new PingDialog(
-        node.name, node.host, m_monitor->config().forNode(node.limits).timeoutMs, this);
+    QHash<QString, QString> names;
+    for (const MapNode &other : m_set.joined().nodes) {
+        if (!other.host.isEmpty())
+            names.insert(hostKey(other.host), other.name);
+    }
+    PingDialog *dialog =
+        new PingDialog(node.name, node.host, m_monitor->config().forNode(node.limits).timeoutMs,
+                       names, this);
     setTextPixels(dialog, EDIT_TEXT_PIXELS);
     dialog->show();
 }

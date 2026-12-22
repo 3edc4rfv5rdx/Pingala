@@ -949,8 +949,32 @@
         <translation>нет ответа</translation>
     </message>
     <message>
-        <source>sent %1</source>
-        <translation>отправлено %1</translation>
+        <source>Step</source>
+        <translation>Шаг</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Узел</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Отправлено</translation>
+    </message>
+    <message>
+        <source>Loss, %</source>
+        <translation>Потери, %</translation>
+    </message>
+    <message>
+        <source>Last</source>
+        <translation>Последнее</translation>
+    </message>
+    <message>
+        <source>Min / average / max</source>
+        <translation>Мин / среднее / макс</translation>
     </message>
 </context>
 <context>

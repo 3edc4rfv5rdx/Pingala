@@ -13,6 +13,7 @@
 #include <utility>
 
 #include <arpa/inet.h>
+#include <linux/errqueue.h>
 #include <netinet/in.h>
 #include <netinet/ip_icmp.h>
 #include <sys/socket.h>
@@ -24,6 +25,10 @@ namespace {
 
 const int PAYLOAD_SIZE = 32;
 const int RECEIVE_SIZE = 1500;
+// For what comes beside an ICMP error.
+const int CONTROL_SIZE = 512;
+// Tells the kernel to use its own TTL.
+const int SYSTEM_TTL = -1;
 // How often requests without an answer are looked through.
 const int SWEEP_MS = 50;
 const double NS_PER_MS = 1000000.0;
@@ -77,8 +82,10 @@ public:
         return true;
     }
 
-    void ping(int token, quint32 address, int timeoutMs) override
+    void ping(int token, quint32 address, int timeoutMs, int ttl) override
     {
+        if (ttl != m_ttl)
+            setTtl(ttl);
         const quint16 sequence = m_nextSequence++;
 
         char packet[sizeof(icmphdr) + PAYLOAD_SIZE] = {};
@@ -93,11 +100,18 @@ public:
 
         const Request request{token, address, m_clock.nsecsElapsed(),
                               m_clock.elapsed() + timeoutMs};
-        const ssize_t sent = ::sendto(m_socket, packet, sizeof(packet), 0,
-                                      reinterpret_cast<const sockaddr *>(&to), sizeof(to));
+        const auto send = [&] {
+            return ::sendto(m_socket, packet, sizeof(packet), 0,
+                            reinterpret_cast<const sockaddr *>(&to), sizeof(to));
+        };
+        ssize_t sent = send();
+        // An ICMP error to an earlier request is told here too, once, in
+        // place of sending.
+        if (sent < 0 && m_takesErrors)
+            sent = send();
         if (sent < 0 && isNoNetwork(errno)) {
             QMetaObject::invokeMethod(
-                this, [this, token] { emit finished(token, PingOutcome::NoNetwork, 0.0); },
+                this, [this, token] { emit finished(token, PingOutcome::NoNetwork, 0.0, 0); },
                 Qt::QueuedConnection);
             return;
         }
@@ -117,9 +131,81 @@ private:
         qint64 deadlineMs;
     };
 
+    void setTtl(int ttl)
+    {
+        // Only a socket that needs them asks for the ICMP errors: they make
+        // its other calls fail.
+        if (!m_takesErrors) {
+            const int on = 1;
+            m_takesErrors =
+                ::setsockopt(m_socket, IPPROTO_IP, IP_RECVERR, &on, sizeof(on)) == 0;
+        }
+        const int value = ttl == DEFAULT_TTL ? SYSTEM_TTL : ttl;
+        if (::setsockopt(m_socket, IPPROTO_IP, IP_TTL, &value, sizeof(value)) == 0)
+            m_ttl = ttl;
+    }
+
+    // Takes every error a router on the way has sent.
+    void receiveErrors()
+    {
+        while (true) {
+            // The request the error is about comes back, and its address.
+            icmphdr header = {};
+            iovec data = {&header, sizeof(header)};
+            sockaddr_in to = {};
+            alignas(cmsghdr) char control[CONTROL_SIZE];
+            msghdr message = {};
+            message.msg_name = &to;
+            message.msg_namelen = sizeof(to);
+            message.msg_iov = &data;
+            message.msg_iovlen = 1;
+            message.msg_control = control;
+            message.msg_controllen = sizeof(control);
+            const ssize_t size = ::recvmsg(m_socket, &message, MSG_ERRQUEUE);
+            if (size < 0) {
+                if (errno == EINTR)
+                    continue;
+                return; // nothing more
+            }
+            if (size < ssize_t(sizeof(header)))
+                continue;
+            for (cmsghdr *part = CMSG_FIRSTHDR(&message); part;
+                 part = CMSG_NXTHDR(&message, part)) {
+                if (part->cmsg_level != IPPROTO_IP || part->cmsg_type != IP_RECVERR)
+                    continue;
+                // The error, and after it the address of its sender.
+                sock_extended_err error;
+                sockaddr_in from;
+                if (part->cmsg_len < CMSG_LEN(sizeof(error) + sizeof(from)))
+                    continue;
+                std::memcpy(&error, CMSG_DATA(part), sizeof(error));
+                std::memcpy(&from, CMSG_DATA(part) + sizeof(error), sizeof(from));
+                // Any other error is a request without an answer.
+                if (error.ee_origin == SO_EE_ORIGIN_ICMP && error.ee_type == ICMP_TIME_EXCEEDED)
+                    finish(ntohs(header.un.echo.sequence), ntohl(to.sin_addr.s_addr),
+                           PingOutcome::Expired, ntohl(from.sin_addr.s_addr));
+            }
+        }
+    }
+
+    // The request of this number to this address is answered; one not waited
+    // for any more, or somebody else's, is passed over.
+    void finish(quint16 sequence, quint32 address, PingOutcome outcome, quint32 from)
+    {
+        const auto it = m_waiting.find(sequence);
+        if (it == m_waiting.end() || it->address != address)
+            return;
+        const Request request = it.value();
+        m_waiting.erase(it);
+        emit finished(request.token, outcome,
+                      (m_clock.nsecsElapsed() - request.sentNs) / NS_PER_MS, from);
+    }
+
     // Takes every answer that has come.
     void receive()
     {
+        if (m_takesErrors)
+            receiveErrors();
         char buffer[RECEIVE_SIZE];
         while (true) {
             sockaddr_in from = {};
@@ -137,14 +223,8 @@ private:
             std::memcpy(&header, buffer, sizeof(header));
             if (header.type != ICMP_ECHOREPLY)
                 continue;
-            const auto it = m_waiting.find(ntohs(header.un.echo.sequence));
-            // Not waited for any more, or somebody else's answer.
-            if (it == m_waiting.end() || it->address != ntohl(from.sin_addr.s_addr))
-                continue;
-            const Request request = it.value();
-            m_waiting.erase(it);
-            emit finished(request.token, PingOutcome::Reply,
-                          (m_clock.nsecsElapsed() - request.sentNs) / NS_PER_MS);
+            const quint32 address = ntohl(from.sin_addr.s_addr);
+            finish(ntohs(header.un.echo.sequence), address, PingOutcome::Reply, address);
         }
     }
 
@@ -165,10 +245,12 @@ private:
         if (m_waiting.isEmpty())
             m_sweep.stop();
         for (int token : std::as_const(expired))
-            emit finished(token, PingOutcome::Timeout, 0.0);
+            emit finished(token, PingOutcome::Timeout, 0.0, 0);
     }
 
     int m_socket = -1;
+    int m_ttl = DEFAULT_TTL;
+    bool m_takesErrors = false;
     QSocketNotifier *m_notifier = nullptr;
     QElapsedTimer m_clock;
     QTimer m_sweep;

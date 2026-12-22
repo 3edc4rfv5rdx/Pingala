@@ -1,34 +1,42 @@
 #pragma once
 
-#include <QDialog>
+#include "hostping.h"
 
-class QLabel;
+#include <QDialog>
+#include <QHash>
+#include <QString>
+
 class QPlainTextEdit;
-class QTime;
+class QTableWidget;
 
 namespace pingala {
 
-class HostPing;
-
-// Pings one node every second while it is open, whatever the settings and the
-// hours; a line for each request, and the totals under them.
+// Pings one node and the routers on the way to it every second while it is
+// open, whatever the settings and the hours: above, the steps of the way, the
+// node last; below, a line for each request to the node.
 class PingDialog : public QDialog
 {
     Q_OBJECT
 
 public:
+    // 'names' are those of the nodes by hostKey(), to tell the routers by.
     PingDialog(const QString &name, const QString &host, int timeoutMs,
-               QWidget *parent = nullptr);
+               const QHash<QString, QString> &names, QWidget *parent = nullptr);
 
     QString host() const;
 
 private:
     void addLine(const QTime &time, const QString &text);
-    void showTotals();
+    void showRoute();
+    // The line 0 is the nearest step; 'step' 0 is not known.
+    void showStep(int row, int step, const QString &address, const QString &name,
+                  const HostPing::Totals &totals);
 
+    QString m_name;
+    QHash<QString, QString> m_names;
     HostPing *m_ping;
+    QTableWidget *m_route;
     QPlainTextEdit *m_lines;
-    QLabel *m_totals;
 };
 
 } // namespace pingala

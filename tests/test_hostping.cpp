@@ -45,6 +45,37 @@ private slots:
         QVERIFY(ping.totals().lossPercent() >= 50);
     }
 
+    void findsTheRouters()
+    {
+        auto owned = std::make_unique<FakePinger>();
+        FakePinger *pinger = owned.get();
+        pinger->routers = {0x0a000001u, 0, 0x0a000003u};
+        HostPing ping(QStringLiteral("127.0.0.1"), TIMEOUT_MS, std::move(owned), nullptr,
+                      INTERVAL_MS);
+        ping.start();
+        QTRY_COMPARE(ping.distance(), 4);
+        QCOMPARE(int(ping.hops().size()), 3);
+        QCOMPARE(ping.hops().at(0).address, 0x0a000001u);
+        QCOMPARE(ping.hops().at(1).address, 0u);
+        QCOMPARE(ping.hops().at(1).totals.lossPercent(), 100);
+        QCOMPARE(ping.hops().at(2).address, 0x0a000003u);
+        QCOMPARE(ping.hops().at(2).totals.lossPercent(), 0);
+
+        // The way becomes longer, then short.
+        pinger->routers.append(0x0a000004u);
+        QTRY_COMPARE(ping.distance(), 5);
+        QCOMPARE(ping.hops().at(3).address, 0x0a000004u);
+        pinger->routers.clear();
+        QTRY_COMPARE(ping.distance(), 1);
+        QVERIFY(ping.hops().isEmpty());
+
+        // A silent host stays where it was.
+        pinger->outcome = PingOutcome::Timeout;
+        const int asked = ping.totals().asked;
+        QTRY_VERIFY(ping.totals().asked > asked + 2);
+        QCOMPARE(ping.distance(), 1);
+    }
+
     void tellsAnErrorOnceAndTriesOn()
     {
         auto owned = std::make_unique<FakePinger>();
