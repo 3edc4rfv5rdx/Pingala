@@ -20,6 +20,8 @@ public:
     static QString dataFolder();
     static QString dataFolderFor(const QString &programFolder);
     static QString settingsFile();
+    // Whether what was to be written last did not reach the file.
+    static bool cannotWrite();
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
     // The folder of the history, a file for each day.

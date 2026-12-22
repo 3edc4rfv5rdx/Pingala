@@ -15,6 +15,14 @@ namespace pingala {
 
 namespace {
 
+// "<path>: <what> (<reason>)"; with no reason nothing about one.
+QString withReason(const QString &path, const QString &what, const QString &reason)
+{
+    return withPlace(path, reason.isEmpty() ? what
+                                            : what + QLatin1String(" (") + reason
+                                                  + QLatin1Char(')'));
+}
+
 const char BACKUP_FOLDER[] = "bak";
 const char BACKUP_SUFFIX[] = ".bak";
 
@@ -277,20 +285,17 @@ bool JsonFile::replace(const QString &path, const QByteArray &data, QString &err
 
 QString JsonFile::cannotOpen(const QString &path, const QString &reason)
 {
-    return withPlace(path, tr("cannot open") + QLatin1String(" (") + reason
-                               + QLatin1Char(')'));
+    return withReason(path, tr("cannot open"), reason);
 }
 
 QString JsonFile::cannotRead(const QString &path, const QString &reason)
 {
-    return withPlace(path, tr("cannot read") + QLatin1String(" (") + reason
-                               + QLatin1Char(')'));
+    return withReason(path, tr("cannot read"), reason);
 }
 
 QString JsonFile::cannotWrite(const QString &path, const QString &reason)
 {
-    return withPlace(path, tr("cannot write") + QLatin1String(" (") + reason
-                               + QLatin1Char(')'));
+    return withReason(path, tr("cannot write"), reason);
 }
 
 bool JsonFile::parse(const QByteArray &data, const QString &place, QJsonObject &root,

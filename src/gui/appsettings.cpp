@@ -76,10 +76,14 @@ QVariant readValue(const char *key)
         .value(QLatin1String(key));
 }
 
+bool lastWriteFailed = false;
+
 void writeValue(const char *key, const QVariant &value)
 {
-    QSettings(pathInDataFolder(SETTINGS_FILE), QSettings::IniFormat)
-        .setValue(QLatin1String(key), value);
+    QSettings settings(pathInDataFolder(SETTINGS_FILE), QSettings::IniFormat);
+    settings.setValue(QLatin1String(key), value);
+    settings.sync();
+    lastWriteFailed = settings.status() != QSettings::NoError;
 }
 
 // A whole number kept within the limits; 'usual' when there is none, and it
@@ -172,6 +176,11 @@ QString AppSettings::dataFolderFor(const QString &programFolder)
         || QFileInfo(beside.filePath(QLatin1String(MAPS_FOLDER))).isDir())
         return programFolder;
     return QDir::home().filePath(QLatin1String(DATA_FOLDER));
+}
+
+bool AppSettings::cannotWrite()
+{
+    return lastWriteFailed;
 }
 
 QString AppSettings::mapsFolder()

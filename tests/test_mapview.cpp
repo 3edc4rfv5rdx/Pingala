@@ -538,6 +538,33 @@ private slots:
         QCOMPARE(AppSettings::monitorConfig().graceMs, 30000);
     }
 
+    void tellsOfSettingsNotWritten()
+    {
+        AppSettings::setConfirmQuit(false);
+        QVERIFY(!AppSettings::cannotWrite());
+        const QString path = AppSettings::settingsFile();
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
+        if (QFile(path).open(QIODevice::ReadWrite))
+            QSKIP("This user may write anything");
+        MainWindow window;
+        window.openMap(QStringLiteral("/nowhere.json"));
+        window.show();
+        const auto tells = [&window, &path] {
+            const QList<QLabel *> labels = window.findChildren<QLabel *>();
+            return std::any_of(labels.cbegin(), labels.cend(), [&path](const QLabel *label) {
+                return label->text().contains(path);
+            });
+        };
+        AppSettings::setConfirmQuit(false);
+        QVERIFY(AppSettings::cannotWrite());
+        QTRY_VERIFY(tells());
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
+        AppSettings::setConfirmQuit(false);
+        QVERIFY(!AppSettings::cannotWrite());
+        QTRY_VERIFY(!tells());
+        QVERIFY(window.close());
+    }
+
     void readsSecondsFromFile()
     {
         const QString path =

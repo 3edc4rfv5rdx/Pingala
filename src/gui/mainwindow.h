@@ -244,6 +244,8 @@ private:
     NetworkMap m_savedMap;
     // That its file was changed by another program; empty when it was not.
     QString m_outsideChange;
+    // The settings cannot be written.
+    bool m_settingsLost = false;
     // Why the map is not saved; empty when it is.
     QString m_saveError;
     HistoryRecorder m_history;

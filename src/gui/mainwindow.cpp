@@ -188,6 +188,13 @@ MainWindow::MainWindow(QWidget *parent)
     });
     QTimer *statsTimer = new QTimer(this);
     connect(statsTimer, &QTimer::timeout, this, &MainWindow::showStats);
+    // Settings are written in many places, dialogs too: looked at from here.
+    connect(statsTimer, &QTimer::timeout, this, [this] {
+        if (m_settingsLost == AppSettings::cannotWrite())
+            return;
+        m_settingsLost = !m_settingsLost;
+        showCondition();
+    });
     statsTimer->start(STATS_INTERVAL_MS);
 
     if (!restoreGeometry(AppSettings::windowGeometry()))
@@ -1480,6 +1487,8 @@ void MainWindow::showCondition()
         lines.append(m_screenAwake->error());
     if (!m_historyError.isEmpty())
         lines.append(m_historyError);
+    if (m_settingsLost)
+        lines.append(JsonFile::cannotWrite(AppSettings::settingsFile(), QString()));
     lines.append(m_set.problems());
     const NetworkMap &joined = m_set.joined();
     const QList<QList<int>> sameHost = sameHostNodes(joined);
