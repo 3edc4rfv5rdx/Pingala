@@ -1215,13 +1215,25 @@ void MainWindow::createBranch(int node)
 bool MainWindow::saveMap()
 {
     QString error;
-    if (backUp(m_path, error) && MapFile::write(m_path, m_editor->map(), error)) {
+    if (keepOutsideChange(error) && backUp(m_path, error)
+        && MapFile::write(m_path, m_editor->map(), error)) {
         error.clear();
         m_savedMap = m_editor->map();
     }
     m_saveError = error;
     showCondition();
     return m_saveError.isEmpty();
+}
+
+bool MainWindow::keepOutsideChange(QString &error)
+{
+    if (!QFile::exists(m_path) || MapFile::holds(m_path, m_savedMap))
+        return true;
+    const QString kept = JsonFile::keepAside(m_path, error);
+    if (kept.isEmpty())
+        return false;
+    m_outsideChange = withPlace(m_path, tr("changed by another program, kept as %1").arg(kept));
+    return true;
 }
 
 bool MainWindow::backUp(const QString &path, QString &error)
@@ -1381,6 +1393,7 @@ void MainWindow::goToMap(int index, bool automatic)
     m_shown = index;
     m_autoShown = automatic;
     m_saveError.clear();
+    m_outsideChange.clear();
     showSetMap();
 }
 
@@ -1426,6 +1439,7 @@ void MainWindow::openMap(const QString &path, const QString &top)
     if (top.isEmpty())
         m_backedUp.clear();
     m_saveError.clear();
+    m_outsideChange.clear();
     QString error;
     m_hasMap = m_set.load(m_path, error, top);
     if (!QFileInfo(m_path).isFile())
@@ -1449,6 +1463,8 @@ void MainWindow::showCondition()
     QStringList lines;
     if (!m_saveError.isEmpty())
         lines.append(m_saveError);
+    if (!m_outsideChange.isEmpty())
+        lines.append(m_outsideChange);
     // Said all the time, not to be forgotten.
     if (m_pingPaused)
         lines.append(tr("Not pinging"));

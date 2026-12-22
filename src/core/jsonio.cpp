@@ -1,5 +1,6 @@
 #include "jsonio.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -223,8 +224,19 @@ bool JsonFile::backUp(const QString &path, QString &error)
 {
     if (!QFile::exists(path))
         return true;
-    const QString backup = backupPath(path);
-    const QString folder = QFileInfo(backup).absolutePath();
+    return copy(path, backupPath(path), error);
+}
+
+QString JsonFile::keepAside(const QString &path, QString &error)
+{
+    const QString time = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    const QString target = backupPath(path + QLatin1Char('.') + time);
+    return copy(path, target, error) ? target : QString();
+}
+
+bool JsonFile::copy(const QString &path, const QString &target, QString &error)
+{
+    const QString folder = QFileInfo(target).absolutePath();
     if (!QDir().mkpath(folder)) {
         error = withPlace(folder, tr("cannot write"));
         return false;
@@ -239,7 +251,7 @@ bool JsonFile::backUp(const QString &path, QString &error)
         error = cannotRead(path, current.errorString());
         return false;
     }
-    return replace(backup, data, error);
+    return replace(target, data, error);
 }
 
 bool JsonFile::write(const QString &path, const QJsonObject &root, QString &error)

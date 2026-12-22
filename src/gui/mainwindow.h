@@ -133,6 +133,9 @@ private:
     // map until a writing succeeds. The file as it was opened is kept as a
     // backup.
     bool saveMap();
+    // What another program has written into the file of the map shown is kept
+    // aside, and told; false when it could not be.
+    bool keepOutsideChange(QString &error);
     // Makes the backup of the file of a map of the set before its first
     // change; done already, it stays as it is.
     bool backUp(const QString &path, QString &error);
@@ -239,6 +242,8 @@ private:
     QSet<QString> m_backedUp;
     // The map shown as its file has it.
     NetworkMap m_savedMap;
+    // That its file was changed by another program; empty when it was not.
+    QString m_outsideChange;
     // Why the map is not saved; empty when it is.
     QString m_saveError;
     HistoryRecorder m_history;

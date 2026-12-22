@@ -229,6 +229,10 @@ public:
     // A map that could not be read again is not written.
     static bool write(const QString &path, const NetworkMap &map, QString &error);
     static QJsonObject toJson(const NetworkMap &map);
+
+    // Whether the file holds this map, but for the place of the way back: that
+    // follows the window. False when it cannot be read.
+    static bool holds(const QString &path, const NetworkMap &map);
 };
 
 } // namespace pingala

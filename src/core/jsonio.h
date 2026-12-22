@@ -88,6 +88,9 @@ public:
     // Copies the file, if there is one, to backupPath(). A copy there already
     // is replaced at once or not at all.
     static bool backUp(const QString &path, QString &error);
+    // Copies the file beside its backup, under a name with the time in it, which
+    // is returned; empty when that failed.
+    static QString keepAside(const QString &path, QString &error);
     // Replaces the file at once or not at all.
     static bool write(const QString &path, const QJsonObject &root, QString &error);
     // Like read(), for what a file named 'place' holds, already in memory.
@@ -101,6 +104,7 @@ public:
     static QString cannotWrite(const QString &path, const QString &reason);
 
 private:
+    static bool copy(const QString &path, const QString &target, QString &error);
     // Puts the data in the place of the file at once or not at all.
     static bool replace(const QString &path, const QByteArray &data, QString &error);
 };

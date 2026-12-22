@@ -359,6 +359,23 @@ bool MapFile::write(const QString &path, const NetworkMap &map, QString &error)
     return JsonFile::write(path, root, error);
 }
 
+bool MapFile::holds(const QString &path, const NetworkMap &map)
+{
+    // As it is once written and read again.
+    const auto settled = [](NetworkMap each) {
+        for (MapNode &node : each.nodes) {
+            if (node.kind == NodeKind::Uplink)
+                node.position = QPointF();
+        }
+        QString ignored;
+        fromJson(toJson(each), each, ignored);
+        return toJson(each);
+    };
+    NetworkMap held;
+    QString ignored;
+    return read(path, held, ignored) && settled(held) == settled(map);
+}
+
 QJsonObject MapFile::toJson(const NetworkMap &map)
 {
     QJsonArray nodes;

@@ -286,6 +286,10 @@
         <translation>Переименовать</translation>
     </message>
     <message>
+        <source>changed by another program, kept as %1</source>
+        <translation>изменена другой программой, её вариант сохранён в %1</translation>
+    </message>
+    <message>
         <source>&amp;History</source>
         <translation>Ис&amp;тория</translation>
     </message>

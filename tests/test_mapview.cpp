@@ -28,6 +28,7 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QKeySequence>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
@@ -81,6 +82,25 @@ NetworkMap sampleMap()
     // Written from the far end.
     map.links = {MapLink{2, 1, QString()}};
     return map;
+}
+
+// A main map whose node 2 is the pill of a branch, that has its way back at 1,
+// with nothing to ping; returns the path of the main one.
+QString writeBranchedMaps(const QTemporaryDir &folder)
+{
+    NetworkMap main = sampleMap();
+    for (MapNode &node : main.nodes)
+        node.host.clear();
+    NetworkMap branch = main;
+    main.isMain = true;
+    main.nodes[1].branch = 5;
+    branch.nodes[0].kind = NodeKind::Uplink;
+    const QString path = folder.filePath(QStringLiteral("Main.json"));
+    QString error;
+    const bool written =
+        MapFile::write(path, main, error)
+        && MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error);
+    return written ? path : QString();
 }
 
 // The scene around 'center', one pixel to a map unit.
@@ -1081,23 +1101,63 @@ private slots:
         QVERIFY(window.close());
     }
 
+    void outsideChangeIsKept()
+    {
+        QTemporaryDir folder;
+        const QString mainPath = writeBranchedMaps(folder);
+        const QDir bak(QFileInfo(JsonFile::backupPath(mainPath)).absolutePath());
+        MainWindow window;
+        window.openMap(mainPath);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+        const auto tells = [&window] {
+            const QList<QLabel *> labels = window.findChildren<QLabel *>();
+            return std::any_of(labels.cbegin(), labels.cend(), [](const QLabel *label) {
+                return label->text().contains(QStringLiteral("changed by another program"));
+            });
+        };
+        const auto click = [view](const QPointF &position) {
+            QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view->mapFromScene(position));
+        };
+        // Its own changes, there and back, are nobody else's.
+        editor->setFlag({1}, &MapNode::maintenance, true);
+        click(QPointF(400, 0)); // the pill
+        editor->setFlag({2}, &MapNode::maintenance, true);
+        editor->setFlag({2}, &MapNode::roundTheClock, true);
+        click(view->mapScene()->nodeBounds(1).center()); // the way back
+        click(QPointF(400, 0));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        editor->setFlag({2}, &MapNode::maintenance, false);
+        click(view->mapScene()->nodeBounds(1).center());
+        editor->setFlag({1}, &MapNode::maintenance, false);
+        QCOMPARE(bak.entryList(QDir::Files).size(), 2); // the backups
+        QVERIFY(!tells());
+
+        QFile file(mainPath);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("{ by hand");
+        file.close();
+        editor->setFlag({1}, &MapNode::maintenance, true);
+        QVERIFY(tells());
+        const QStringList kept = bak.entryList(QDir::Files);
+        QCOMPARE(kept.size(), 3);
+        const bool found = std::any_of(kept.cbegin(), kept.cend(), [&bak](const QString &name) {
+            QFile copy(bak.filePath(name));
+            return copy.open(QIODevice::ReadOnly) && copy.readAll() == "{ by hand";
+        });
+        QVERIFY(found);
+        editor->setFlag({1}, &MapNode::maintenance, false); // no copy at every step
+        QCOMPARE(bak.entryList(QDir::Files).size(), 3);
+        QVERIFY(window.close());
+    }
+
     void backupIsOfMapAsOpened()
     {
         QTemporaryDir folder;
-        NetworkMap main = sampleMap();
-        for (MapNode &node : main.nodes)
-            node.host.clear(); // nothing is pinged here
-        main.isMain = true;
-        main.nodes[1].branch = 5;
-        NetworkMap branch = sampleMap();
-        for (MapNode &node : branch.nodes)
-            node.host.clear();
-        branch.nodes[0].kind = NodeKind::Uplink;
-        QString error;
-        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
-        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
-        QVERIFY2(MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error),
-                 qPrintable(error));
+        const QString mainPath = writeBranchedMaps(folder);
         MainWindow window;
         window.openMap(mainPath);
         window.show();
@@ -1115,6 +1175,7 @@ private slots:
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         editor->setFlag({1}, &MapNode::roundTheClock, true);
         NetworkMap backup;
+        QString error;
         QVERIFY2(MapFile::read(JsonFile::backupPath(mainPath), backup, error),
                  qPrintable(error));
         QVERIFY(!backup.nodes.at(0).maintenance);
@@ -1124,20 +1185,7 @@ private slots:
     void discardedChangesAreGone()
     {
         QTemporaryDir folder;
-        NetworkMap main = sampleMap();
-        for (MapNode &node : main.nodes)
-            node.host.clear(); // nothing is pinged here
-        main.isMain = true;
-        main.nodes[1].branch = 5;
-        NetworkMap branch = sampleMap();
-        for (MapNode &node : branch.nodes)
-            node.host.clear();
-        branch.nodes[0].kind = NodeKind::Uplink;
-        QString error;
-        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
-        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
-        QVERIFY2(MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error),
-                 qPrintable(error));
+        const QString mainPath = writeBranchedMaps(folder);
         // In the place of the folder of the backups: nothing can be saved.
         QFile inTheWay(QFileInfo(JsonFile::backupPath(mainPath)).absolutePath());
         QVERIFY(inTheWay.open(QIODevice::WriteOnly));
