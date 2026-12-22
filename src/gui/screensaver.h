@@ -8,8 +8,8 @@
 
 namespace pingala {
 
-// Closed Bezier curves that drift and change their colour over black. Moves
-// only while it is visible.
+// A closed Bezier curve that drifts over black and goes through all the
+// colours. Moves only while it is visible.
 class Screensaver : public QWidget
 {
     Q_OBJECT
@@ -26,20 +26,15 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    struct Shape
-    {
-        // Places of the points, the newest first; as parts of the width and
-        // the height of the window, from 0 to 1.
-        QList<QPolygonF> trail;
-        // Of each point, in one step.
-        QPolygonF speeds;
-        // From 0 to 1.
-        double hue;
-    };
-
     void advance();
 
-    QList<Shape> m_shapes;
+    // Places of the points, the newest first; as parts of the width and the
+    // height of the window, from 0 to 1.
+    QList<QPolygonF> m_trail;
+    // Of each point, in one step.
+    QPolygonF m_speeds;
+    // From 0 to 1.
+    double m_hue = 0;
     QTimer m_timer;
 };
 

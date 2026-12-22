@@ -13,16 +13,15 @@ namespace pingala {
 namespace {
 
 const int STEP_MS = 40;
-const int SHAPE_COUNT = 2;
 const int POINT_COUNT = 5;
-// Each shape is followed by its own fading copies, so many steps apart.
+// The curve is followed by its own fading copies, so many steps apart.
 const int COPY_COUNT = 8;
 const int COPY_STEPS = 10;
-// Parts of the window in one step: across it in half a minute to a minute.
-const double MIN_SPEED = 0.0007;
-const double MAX_SPEED = 0.0014;
-// Around the colours in about two minutes.
-const double HUE_STEP = 0.0003;
+// Parts of the window in one step: across it in 20 to 40 seconds.
+const double MIN_SPEED = 0.001;
+const double MAX_SPEED = 0.002;
+// Through all the colours in 40 seconds.
+const double HUE_STEP = 0.001;
 const double SATURATION = 0.8;
 
 double randomSpeed()
@@ -50,17 +49,12 @@ Screensaver::Screensaver(QWidget *parent)
     setAttribute(Qt::WA_OpaquePaintEvent);
     setCursor(Qt::BlankCursor);
     QRandomGenerator *random = QRandomGenerator::global();
-    for (int i = 0; i < SHAPE_COUNT; ++i) {
-        Shape shape;
-        QPolygonF points;
-        for (int j = 0; j < POINT_COUNT; ++j) {
-            points.append(QPointF(random->generateDouble(), random->generateDouble()));
-            shape.speeds.append(QPointF(randomSpeed(), randomSpeed()));
-        }
-        shape.trail.append(points);
-        shape.hue = double(i) / SHAPE_COUNT;
-        m_shapes.append(shape);
+    QPolygonF points;
+    for (int i = 0; i < POINT_COUNT; ++i) {
+        points.append(QPointF(random->generateDouble(), random->generateDouble()));
+        m_speeds.append(QPointF(randomSpeed(), randomSpeed()));
     }
+    m_trail.append(points);
     connect(&m_timer, &QTimer::timeout, this, &Screensaver::advance);
 }
 
@@ -92,17 +86,15 @@ void Screensaver::hideEvent(QHideEvent *event)
 
 void Screensaver::advance()
 {
-    for (Shape &shape : m_shapes) {
-        QPolygonF points = shape.trail.first();
-        for (int i = 0; i < points.size(); ++i) {
-            advanceWithin(points[i].rx(), shape.speeds[i].rx());
-            advanceWithin(points[i].ry(), shape.speeds[i].ry());
-        }
-        shape.trail.prepend(points);
-        while (shape.trail.size() > (COPY_COUNT - 1) * COPY_STEPS + 1)
-            shape.trail.removeLast();
-        shape.hue = std::fmod(shape.hue + HUE_STEP, 1.0);
+    QPolygonF points = m_trail.first();
+    for (int i = 0; i < points.size(); ++i) {
+        advanceWithin(points[i].rx(), m_speeds[i].rx());
+        advanceWithin(points[i].ry(), m_speeds[i].ry());
     }
+    m_trail.prepend(points);
+    while (m_trail.size() > (COPY_COUNT - 1) * COPY_STEPS + 1)
+        m_trail.removeLast();
+    m_hue = std::fmod(m_hue + HUE_STEP, 1.0);
     update();
 }
 
@@ -112,17 +104,15 @@ void Screensaver::paintEvent(QPaintEvent *)
     painter.fillRect(rect(), Qt::black);
     painter.setRenderHint(QPainter::Antialiasing);
     const QTransform toWindow = QTransform::fromScale(width(), height());
-    for (const Shape &shape : m_shapes) {
-        // The newest one over its copies.
-        for (int copy = COPY_COUNT - 1; copy >= 0; --copy) {
-            const int age = copy * COPY_STEPS;
-            if (age >= shape.trail.size())
-                continue;
-            const QColor color = QColor::fromHsvF(
-                float(shape.hue), float(SATURATION), float(COPY_COUNT - copy) / COPY_COUNT);
-            painter.setPen(linePen(color, LINE_PIXELS));
-            painter.drawPath(closedCurve(toWindow.map(shape.trail.at(age))));
-        }
+    // The newest one over its copies.
+    for (int copy = COPY_COUNT - 1; copy >= 0; --copy) {
+        const int age = copy * COPY_STEPS;
+        if (age >= m_trail.size())
+            continue;
+        const QColor color = QColor::fromHsvF(float(m_hue), float(SATURATION),
+                                              float(COPY_COUNT - copy) / COPY_COUNT);
+        painter.setPen(linePen(color, LINE_PIXELS));
+        painter.drawPath(closedCurve(toWindow.map(m_trail.at(age))));
     }
 }
 
