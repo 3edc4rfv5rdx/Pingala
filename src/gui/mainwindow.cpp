@@ -625,7 +625,7 @@ void MainWindow::showMenu(const QPointF &position)
         marks = addMarks(menu, selection.nodes);
     }
     // A link is copied only together with its nodes.
-    if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
+    if (hasCopyable(m_editor->map(), selection))
         duplicate = menu.addAction(tr("Duplicate"));
     if (!selection.isEmpty())
         remove = menu.addAction(tr("Delete"));

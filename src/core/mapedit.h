@@ -32,9 +32,19 @@ int nodeIndex(const NetworkMap &map, int id);
 // NO_NODE when there is none.
 int uplinkNode(const NetworkMap &map);
 
+// Whether other nodes are parts of this one.
+bool hasParts(const NetworkMap &map, int id);
+
 // Whether the node can lead to a branch of its own: it leads to none yet, is
 // no way back and no board, and has no parts, which a pill has no place for.
 bool canLeadToBranch(const NetworkMap &map, int id);
+
+// Whether the node can be given this kind, or has it already: a map has one way
+// back, which has no parts, and a pill is no part of a node.
+bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind);
+
+// Whether copyParts() would copy anything of the selection.
+bool hasCopyable(const NetworkMap &map, const MapSelection &parts);
 
 // Adds the node under a new number, which is returned. The first node of a
 // map becomes its root.
@@ -64,7 +74,8 @@ void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 
 // Adds copies of the selected nodes, the links between them and the selected
 // areas, shifted by 'delta'; returns the copies. A part copied without its
-// node is a node of its own. A copy leads to no branch,
+// node is a node of its own. The way back is not copied: a map has one. A copy
+// leads to no branch,
 // and of an IPv4 address it keeps all but the last number: "10.0.0."; of a
 // name, nothing.
 // A copy whose original is linked towards the root to a node not copied is

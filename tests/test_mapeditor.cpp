@@ -2,6 +2,7 @@
 #include "mapitems.h"
 #include "propertiesdialog.h"
 
+#include <QComboBox>
 #include <QLineEdit>
 #include <QSignalSpy>
 #include <QtTest>
@@ -271,6 +272,32 @@ private slots:
         const MapNode node = editor.map().nodes.at(1);
         editor.changeNode(node, true);
         QCOMPARE(editor.map().root, 2);
+    }
+
+    void offersFittingKinds()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].kind = NodeKind::Uplink;
+        map.nodes[1].branch = 7;
+        MapEditor editor;
+        editor.open(map);
+        click(editor, map.nodes.at(1).position);
+        QCOMPARE(editor.selection().nodes, QSet<int>{map.nodes.at(1).id});
+        PropertiesDialog dialog(&editor, MonitorConfig());
+        QComboBox *kinds = nullptr;
+        const QList<QComboBox *> boxes = dialog.findChildren<QComboBox *>();
+        for (QComboBox *box : boxes) {
+            if (box->findText(QStringLiteral("Router")) >= 0)
+                kinds = box;
+        }
+        QVERIFY(kinds);
+        QCOMPARE(kinds->currentData().toInt(), int(map.nodes.at(1).kind));
+        QVERIFY(kinds->findData(int(NodeKind::Uplink)) < 0);
+        QVERIFY(kinds->findData(int(NodeKind::Ilo)) < 0);
+        QVERIFY(kinds->findData(int(NodeKind::Interface)) < 0);
+        QVERIFY(kinds->findData(int(NodeKind::Server)) >= 0);
+        dialog.accept(); // nothing has been changed
+        QVERIFY(editor.undoStack().isClean());
     }
 
     void refusesSameAddress()

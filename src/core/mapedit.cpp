@@ -27,6 +27,12 @@ int topOf(const QHash<int, int> &parents, int id)
     return id;
 }
 
+// A map has one way back.
+bool isCopied(const MapNode &node, const MapSelection &parts)
+{
+    return parts.nodes.contains(node.id) && node.kind != NodeKind::Uplink;
+}
+
 } // namespace
 
 bool MapSelection::contains(const MapSelection &other) const
@@ -72,6 +78,12 @@ int uplinkNode(const NetworkMap &map)
     return NO_NODE;
 }
 
+bool hasParts(const NetworkMap &map, int id)
+{
+    return std::any_of(map.nodes.cbegin(), map.nodes.cend(),
+                       [id](const MapNode &node) { return node.partOf == id; });
+}
+
 bool canLeadToBranch(const NetworkMap &map, int id)
 {
     const int index = nodeIndex(map, id);
@@ -81,11 +93,30 @@ bool canLeadToBranch(const NetworkMap &map, int id)
     if (node.branch != NO_BRANCH || node.partOf != NO_NODE || node.kind == NodeKind::Uplink
         || node.kind == NodeKind::Ilo || node.kind == NodeKind::Interface)
         return false;
-    for (const MapNode &other : map.nodes) {
-        if (other.partOf == id)
-            return false;
-    }
+    return !hasParts(map, id);
+}
+
+bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind)
+{
+    const int index = nodeIndex(map, id);
+    if (index < 0)
+        return false;
+    const MapNode &node = map.nodes.at(index);
+    if (node.kind == kind)
+        return true;
+    if (kind == NodeKind::Uplink)
+        return uplinkNode(map) == NO_NODE && !hasParts(map, id);
+    if (kind == NodeKind::Ilo || kind == NodeKind::Interface)
+        return node.branch == NO_BRANCH;
     return true;
+}
+
+bool hasCopyable(const NetworkMap &map, const MapSelection &parts)
+{
+    return !parts.areas.isEmpty()
+           || std::any_of(map.nodes.cbegin(), map.nodes.cend(), [&parts](const MapNode &node) {
+                  return isCopied(node, parts);
+              });
 }
 
 int addNode(NetworkMap &map, MapNode node)
@@ -226,7 +257,7 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
     QHash<int, int> numbers; // of the copies, by those of the originals
     const QList<MapNode> nodes = map.nodes;
     for (const MapNode &node : nodes) {
-        if (!parts.nodes.contains(node.id))
+        if (!isCopied(node, parts))
             continue;
         // A branch has one way to it, and an address one node.
         MapNode copy = node;

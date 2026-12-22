@@ -175,6 +175,47 @@ private slots:
         QCOMPARE(map.nodes.at(1).position, QPointF(100, 0));
     }
 
+    void wayBackIsNotCopied()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].kind = NodeKind::Uplink;
+        const MapSelection wayBack{{1}, {}, {}};
+        QVERIFY(!hasCopyable(map, wayBack));
+        QVERIFY(copyParts(map, wayBack, QPointF(0, 100)).isEmpty());
+        QCOMPARE(map.nodes.size(), 4);
+
+        const MapSelection both{{1, 2}, {}, {}};
+        QVERIFY(hasCopyable(map, both));
+        const MapSelection copies = copyParts(map, both, QPointF(0, 100));
+        QCOMPARE(copies.nodes.size(), 1);
+        QCOMPARE(map.nodes.size(), 5);
+        // Hung on the way back there is.
+        QCOMPARE(map.links.size(), 3);
+        QCOMPARE(map.links.last().from, 1);
+        QCOMPARE(map.links.last().to, *copies.nodes.constBegin());
+        QVERIFY(hasCopyable(map, MapSelection{{}, {}, {0}}));
+        QVERIFY(!hasCopyable(map, MapSelection{{}, {0}, {}}));
+    }
+
+    void allowsKinds()
+    {
+        NetworkMap map = sampleMap();
+        QVERIFY(canBeOfKind(map, 1, NodeKind::Uplink)); // there is none yet
+        map.nodes[2].kind = NodeKind::Ilo;
+        map.nodes[2].partOf = 2;
+        QVERIFY(!canBeOfKind(map, 2, NodeKind::Uplink)); // it has a part
+        QVERIFY(canBeOfKind(map, 2, NodeKind::Server));
+        map.nodes[3].branch = 7;
+        QVERIFY(!canBeOfKind(map, 4, NodeKind::Ilo));
+        QVERIFY(!canBeOfKind(map, 4, NodeKind::Interface));
+        QVERIFY(canBeOfKind(map, 4, NodeKind::Router));
+        map.nodes[0].kind = NodeKind::Uplink;
+        QVERIFY(canBeOfKind(map, 1, NodeKind::Uplink)); // it is that one
+        QVERIFY(!canBeOfKind(map, 3, NodeKind::Uplink));
+        removeParts(map, MapSelection{{1}, {}, {}});
+        QVERIFY(canBeOfKind(map, 3, NodeKind::Uplink)); // made again
+    }
+
     void copyLeadsToNoBranch()
     {
         NetworkMap map = sampleMap();

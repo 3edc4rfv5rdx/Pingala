@@ -62,15 +62,17 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_kind->addItem(tr("Computer"), int(NodeKind::Computer));
     m_kind->addItem(tr("Other"), int(NodeKind::Other));
     m_kind->addItem(tr("Return"), int(NodeKind::Uplink));
+    const NetworkMap &map = m_editor->map();
+    for (int i = m_kind->count() - 1; i >= 0; --i) {
+        if (!canBeOfKind(map, node.id, static_cast<NodeKind>(m_kind->itemData(i).toInt())))
+            m_kind->removeItem(i);
+    }
     m_kind->setCurrentIndex(m_kind->findData(int(node.kind)));
     addRow(tr("Type"), m_kind);
 
     // A node that is no part, no pill and no way back; only an iLO or an
-    // interface is a part.
-    const NetworkMap &map = m_editor->map();
-    bool isWhole = false;
-    for (const MapNode &other : map.nodes)
-        isWhole = isWhole || other.partOf == node.id;
+    // interface is a part, and no pill.
+    const bool canBePart = !hasParts(map, node.id) && node.branch == NO_BRANCH;
     m_partOf = new QComboBox;
     m_partOf->addItem(QStringLiteral("—"), NO_NODE);
     for (const MapNode &other : map.nodes) {
@@ -79,9 +81,9 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
             m_partOf->addItem(other.name, other.id);
     }
     m_partOf->setCurrentIndex(std::max(0, m_partOf->findData(node.partOf)));
-    const auto enablePartOf = [this, isWhole] {
+    const auto enablePartOf = [this, canBePart] {
         const int kind = m_kind->currentData().toInt();
-        m_partOf->setEnabled(!isWhole
+        m_partOf->setEnabled(canBePart
                              && (kind == int(NodeKind::Ilo) || kind == int(NodeKind::Interface)));
     };
     enablePartOf();
