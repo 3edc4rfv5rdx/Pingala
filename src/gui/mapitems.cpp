@@ -702,12 +702,8 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_path.isEmpty())
         return;
     const StateStyle style = stateStyle(m_state);
-    double pixels = style.linePixels;
-    if (m_look == Look::Thin)
-        pixels = THIN_LINE_PIXELS;
-    else if (m_state == NodeState::Up)
-        pixels = UP_LINK_PIXELS;
-    QPen pen = linePen(style.color, pixels);
+    const bool thin = m_look == Look::Thin || m_state == NodeState::Up;
+    QPen pen = linePen(style.color, thin ? THIN_LINE_PIXELS : style.linePixels);
     if (m_passed.isEmpty()) {
         painter->setPen(pen);
         painter->drawPolyline(m_path.constData(), int(m_path.size()));
