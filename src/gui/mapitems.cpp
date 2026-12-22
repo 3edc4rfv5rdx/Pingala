@@ -362,6 +362,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     , m_shown(m_state)
     , m_maintenance(node.maintenance)
     , m_roundTheClock(node.roundTheClock)
+    , m_isUplink(node.kind == NodeKind::Uplink)
 {
     setPos(node.position);
 
@@ -417,6 +418,11 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     m_bounds = (drawing | m_nameRect | m_noteRect | m_hostRect | m_rttRect)
                    .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
     setStats(NodeStats()); // the tool tip, before anything is known
+}
+
+QRectF NodeItem::drawnRect() const
+{
+    return m_bounds.adjusted(LINE_MARGIN, LINE_MARGIN, -LINE_MARGIN, -LINE_MARGIN);
 }
 
 double NodeItem::placeNote(double top)
@@ -521,7 +527,9 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
             painter->drawRoundedRect(m_square, SQUARE_CORNER, SQUARE_CORNER);
         }
         painter->setPen(linePen(drawing, style.linePixels));
-        painter->setBrush(Qt::NoBrush);
+        // The map moves under the way back, which stays where it is.
+        painter->setBrush(m_isUplink && !style.filled ? QBrush(color::BACKGROUND)
+                                                      : QBrush(Qt::NoBrush));
         painter->drawPath(m_icon);
         if (!m_boardText.isEmpty()) {
             painter->setFont(boardFont());

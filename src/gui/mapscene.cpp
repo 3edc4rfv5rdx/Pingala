@@ -1,5 +1,6 @@
 #include "mapscene.h"
 
+#include "mapedit.h"
 #include "mapitems.h"
 #include "theme.h"
 
@@ -15,6 +16,8 @@ const double LINK_LAYER = 1.0;
 // Over the links, which it cuts, under the nodes.
 const double AREA_TITLE_LAYER = 1.5;
 const double NODE_LAYER = 2.0;
+// Over the nodes the map brings under it.
+const double UPLINK_LAYER = 3.0;
 
 // Empty room around the largest map, so that any part of it can be moved to
 // the middle of the view.
@@ -39,18 +42,14 @@ void MapScene::setMap(const NetworkMap &map)
     m_nodes.clear();
     m_links.clear();
     m_doors.clear();
+    m_frames.clear();
+    m_map = map;
+    m_uplink = uplinkNode(map);
+    m_parents = nodeParents(map);
 
     const double scale = map.itemScale();
-    QList<QLineF> lines;
-    for (const MapLink &link : map.links) {
-        const QLineF line = visibleLink(map, link);
-        if (!line.isNull())
-            lines.append(line);
-    }
+    drawFrames();
     for (const MapArea &area : map.areas) {
-        AreaItem *frame = new AreaItem(area, lines, scale);
-        frame->setZValue(AREA_LAYER);
-        addItem(frame);
         AreaTitleItem *title = new AreaTitleItem(area, scale);
         title->setZValue(AREA_TITLE_LAYER);
         addItem(title);
@@ -60,30 +59,92 @@ void MapScene::setMap(const NetworkMap &map)
         ++parts[node.partOf];
     for (const MapNode &node : map.nodes) {
         NodeItem *item = new NodeItem(node, parts.value(node.id));
-        item->setZValue(NODE_LAYER);
+        item->setZValue(node.id == m_uplink ? UPLINK_LAYER : NODE_LAYER);
         item->setScale(scale);
         item->setAddressShown(m_allAddressesShown);
         addItem(item);
         m_nodes.insert(node.id, item);
     }
-    const QHash<int, int> parents = nodeParents(map);
+    // The way back and its links come after the rest is measured.
     for (const MapLink &link : map.links) {
-        const NodeItem *from = m_nodes.value(link.from);
-        const NodeItem *to = m_nodes.value(link.to);
-        if (!from || !to)
-            continue;
-        const int farEnd = parents.value(link.from) == link.to ? link.from : link.to;
-        const QLineF visible = visibleLink(map, link);
-        LinkItem *item =
-            new LinkItem(visible, link, scale, passedAreas(map, link, visible));
-        item->setState(m_nodes.value(farEnd)->state());
-        item->setZValue(LINK_LAYER);
-        addItem(item);
-        m_links.insert(farEnd, item);
+        if (!isOfUplink(link))
+            drawLink(link);
     }
-
+    m_contentRect = QRectF();
+    const QList<QGraphicsItem *> all = items();
+    for (const QGraphicsItem *item : all) {
+        if (item != m_nodes.value(m_uplink))
+            m_contentRect |= item->sceneBoundingRect();
+    }
+    for (const MapLink &link : map.links) {
+        if (isOfUplink(link))
+            drawLink(link);
+    }
     showBlinking();
-    m_contentRect = items().isEmpty() ? QRectF() : itemsBoundingRect();
+}
+
+bool MapScene::isOfUplink(const MapLink &link) const
+{
+    return m_uplink != NO_NODE && (link.from == m_uplink || link.to == m_uplink);
+}
+
+void MapScene::drawFrames()
+{
+    qDeleteAll(m_frames);
+    m_frames.clear();
+    QList<QLineF> lines;
+    for (const MapLink &link : std::as_const(m_map.links)) {
+        const QLineF line = visibleLink(m_map, link);
+        if (!line.isNull())
+            lines.append(line);
+    }
+    for (const MapArea &area : std::as_const(m_map.areas)) {
+        AreaItem *frame = new AreaItem(area, lines, m_map.itemScale());
+        frame->setZValue(AREA_LAYER);
+        addItem(frame);
+        m_frames.append(frame);
+    }
+}
+
+void MapScene::drawLink(const MapLink &link)
+{
+    if (!m_nodes.contains(link.from) || !m_nodes.contains(link.to))
+        return;
+    const int farEnd = m_parents.value(link.from) == link.to ? link.from : link.to;
+    const LinkItem *before = m_links.take(farEnd);
+    const NodeState state = before ? before->state() : m_nodes.value(farEnd)->state();
+    delete before;
+    const QLineF visible = visibleLink(m_map, link);
+    LinkItem *item =
+        new LinkItem(visible, link, m_map.itemScale(), passedAreas(m_map, link, visible));
+    item->setState(state);
+    item->setZValue(LINK_LAYER);
+    addItem(item);
+    m_links.insert(farEnd, item);
+}
+
+QRectF MapScene::uplinkRect() const
+{
+    const NodeItem *node = m_nodes.value(m_uplink);
+    if (!node)
+        return QRectF();
+    const QRectF drawn = node->drawnRect();
+    return QRectF(drawn.topLeft() * node->scale(), drawn.size() * node->scale());
+}
+
+void MapScene::placeUplink(const QPointF &position)
+{
+    NodeItem *item = m_nodes.value(m_uplink);
+    if (!item || item->pos() == position)
+        return;
+    item->setPos(position);
+    m_map.nodes[nodeIndex(m_map, m_uplink)].position = position;
+    const QList<MapLink> links = m_map.links;
+    for (const MapLink &link : links) {
+        if (isOfUplink(link))
+            drawLink(link);
+    }
+    drawFrames();
 }
 
 void MapScene::setBlinking(const QSet<int> &ids)
@@ -134,6 +195,9 @@ int MapScene::nodeAt(const QPointF &position) const
 
 int MapScene::doorAt(const QPointF &position) const
 {
+    // The way back is over a pill at the same place.
+    if (m_doors.contains(m_uplink) && nodeBounds(m_uplink).contains(position))
+        return m_uplink;
     for (int id : m_doors) {
         const NodeItem *node = m_nodes.value(id);
         if (node && node->sceneBoundingRect().contains(position))

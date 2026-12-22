@@ -64,6 +64,8 @@ public:
     void setDim(bool dim);
 
     QRectF boundingRect() const override { return m_bounds; }
+    // The same without the room left for the width of the lines.
+    QRectF drawnRect() const;
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
                QWidget *widget) override;
 
@@ -101,6 +103,7 @@ private:
     bool m_roundTheClock;
     bool m_dim = false;
     bool m_isPart = false;
+    bool m_isUplink;
 };
 
 // A link between two nodes; it stops short of their drawings.

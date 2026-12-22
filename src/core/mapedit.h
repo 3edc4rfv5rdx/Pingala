@@ -28,6 +28,10 @@ bool operator==(const MapSelection &a, const MapSelection &b);
 // The place of the node in the list, or -1.
 int nodeIndex(const NetworkMap &map, int id);
 
+// The way back of a branch, the node that the pill leading to it stands for;
+// NO_NODE when there is none.
+int uplinkNode(const NetworkMap &map);
+
 // Adds the node under a new number, which is returned. The first node of a
 // map becomes its root.
 int addNode(NetworkMap &map, MapNode node);

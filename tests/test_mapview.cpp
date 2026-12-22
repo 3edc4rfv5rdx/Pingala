@@ -32,6 +32,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -756,6 +757,43 @@ private slots:
         }
     }
 
+    void wayBackStaysInCorner()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].kind = NodeKind::Uplink;
+        MapEditor editor;
+        editor.open(map);
+        MapView view;
+        view.setEditor(&editor);
+        view.resize(800, 600);
+        const QPoint place(10, 60);
+        view.setUplinkPlace(place);
+        view.setMap(map);
+        view.show();
+        MapScene *scene = view.mapScene();
+        const auto isInPlace = [&](const QPoint &shift) {
+            const QPointF position = editor.map().nodes.at(0).position;
+            const QPointF corner = view.viewportTransform().map(
+                position + scene->uplinkRect().topLeft());
+            return (corner - (place + shift)).manhattanLength() < 0.01
+                   && scene->nodeBounds(1).contains(position);
+        };
+        QVERIFY(isInPlace(QPoint()));
+        // Nothing of the map is under it.
+        const QRectF taken =
+            scene->uplinkRect().translated(editor.map().nodes.at(0).position);
+        QVERIFY(!taken.intersects(scene->contentRect()));
+        scene->setNodeState(2, NodeState::Up);
+        view.scale(2, 2);
+        view.horizontalScrollBar()->setValue(view.horizontalScrollBar()->value() + 150);
+        QVERIFY(isInPlace(QPoint()));
+        view.setShift(QPoint(3, -2));
+        QVERIFY(isInPlace(QPoint(3, -2)));
+        view.fitMap();
+        QVERIFY(isInPlace(QPoint(3, -2)));
+        QVERIFY(editor.undoStack().isClean());
+    }
+
     void shiftsWithinLimits()
     {
         QPoint shift;
@@ -892,7 +930,7 @@ private slots:
         click(QPointF(400, 0)); // a node of the branch: its window
         QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
         QCOMPARE(view->infoNode(), 2);
-        click(QPointF(0, 0)); // the way back
+        click(view->mapScene()->nodeBounds(1).center()); // the way back
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());
     }

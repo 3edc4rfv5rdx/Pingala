@@ -958,6 +958,7 @@ void MainWindow::createMenuButton()
     // A page comes out on top of all when it is shown.
     connect(m_pages, &QStackedWidget::currentChanged, m_menuButton, &QWidget::raise);
     m_view->setTitlePlace(MENU_BUTTON_PLACE + QPoint(side + MENU_BUTTON_GAP, side / 2));
+    m_view->setUplinkPlace(MENU_BUTTON_PLACE + QPoint(0, side + MENU_BUTTON_GAP));
 }
 
 void MainWindow::retranslate()
@@ -1172,7 +1173,7 @@ void MainWindow::takeEditedMap()
 
 void MainWindow::drawEditedMap()
 {
-    m_view->mapScene()->setMap(m_editor->shownMap());
+    m_view->redrawMap(m_editor->shownMap());
     showDoors();
     showStates();
     showTitle();

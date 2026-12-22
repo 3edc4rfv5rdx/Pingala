@@ -117,6 +117,15 @@ void MapEditor::open(const NetworkMap &map)
     clearSelection();
 }
 
+void MapEditor::placeUplink(const QPointF &position)
+{
+    for (NetworkMap *map : {&m_map, &m_shown}) {
+        const int index = nodeIndex(*map, uplinkNode(*map));
+        if (index >= 0)
+            map->nodes[index].position = position;
+    }
+}
+
 void MapEditor::setLocked(bool locked)
 {
     cancelDrag();
@@ -561,6 +570,9 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
         m_anchor = m_map.nodes.at(nodeIndex(m_map, *m_grabbed.nodes.constBegin())).position;
     else if (!m_grabbed.areas.isEmpty())
         m_anchor = m_map.areas.at(*m_grabbed.areas.constBegin()).rect.topLeft();
+    // The way back stands off the grid; what is selected with it does not.
+    if (m_grabbed.nodes.contains(uplinkNode(m_map)))
+        m_anchor = onGrid(m_anchor);
     m_drag = Drag::Move;
 }
 

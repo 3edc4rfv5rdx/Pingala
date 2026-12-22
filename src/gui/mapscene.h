@@ -11,6 +11,7 @@
 
 namespace pingala {
 
+class AreaItem;
 class LinkItem;
 class NodeItem;
 
@@ -60,12 +61,27 @@ public:
     // The door drawn at 'position'; NO_NODE when there is none.
     int doorAt(const QPointF &position) const;
 
-    // The part of the scene the map takes; empty for an empty map.
+    // The part of the scene the map takes without the way back, which the
+    // view keeps in its corner; empty when there is nothing else.
     QRectF contentRect() const { return m_contentRect; }
+
+    // What the way back takes around its position; null when there is none.
+    QRectF uplinkRect() const;
+    // Moves the way back with its links; the states stay.
+    void placeUplink(const QPointF &position);
 
 private:
     void showBlinking();
+    // Draws the frames of the areas anew, open where the links cross them.
+    void drawFrames();
+    // Draws the link, in the place and the state of the one drawn before.
+    void drawLink(const MapLink &link);
+    bool isOfUplink(const MapLink &link) const;
 
+    NetworkMap m_map;
+    int m_uplink = NO_NODE;
+    QHash<int, int> m_parents;
+    QList<AreaItem *> m_frames;
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;

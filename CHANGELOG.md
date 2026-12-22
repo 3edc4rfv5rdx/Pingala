@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The circle of the way back stays in the corner under the menu button and the title, at any zoom
 - N: A selected pill has handles at its corners that resize it with the texts inside
 - F: Pills and the texts inside them are a quarter larger
 - F: The circle of the way back is smaller still

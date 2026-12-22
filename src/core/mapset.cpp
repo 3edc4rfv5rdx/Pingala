@@ -1,6 +1,7 @@
 #include "mapset.h"
 
 #include "jsonio.h"
+#include "mapedit.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -27,16 +28,6 @@ const char BRANCH_NAME_PATTERN[] = R"(^(\d+)\.(.+)$)";
 QString absolute(const QString &path)
 {
     return QFileInfo(path).absoluteFilePath();
-}
-
-// The node of a branch that the node leading to it stands for.
-int uplinkOf(const NetworkMap &map)
-{
-    for (const MapNode &node : map.nodes) {
-        if (node.kind == NodeKind::Uplink)
-            return node.id;
-    }
-    return NO_NODE;
 }
 
 } // namespace
@@ -178,7 +169,7 @@ QList<int> MapSet::behind(int index, int node) const
                 continue;
             under.insert(i);
         }
-        const int uplink = uplinkOf(branch.map);
+        const int uplink = uplinkNode(branch.map);
         for (const MapNode &each : branch.map.nodes) {
             if (each.id != uplink && !each.maintenance)
                 ids.append(branch.ids.value(each.id));
@@ -304,7 +295,7 @@ void MapSet::join()
         set.ids.clear();
         // Parents come first, so the door has its number already.
         const int door = i > 0 ? m_maps.at(set.parent).ids.value(set.door) : NO_NODE;
-        const int uplink = i > 0 ? uplinkOf(map) : NO_NODE;
+        const int uplink = i > 0 ? uplinkNode(map) : NO_NODE;
         const int first = int(m_joined.nodes.size());
         for (const MapNode &node : map.nodes) {
             if (node.id == uplink) {

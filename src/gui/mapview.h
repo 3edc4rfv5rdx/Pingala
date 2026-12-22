@@ -41,10 +41,15 @@ public:
     bool isFitted() const { return m_fitted; }
 
     void setMap(const NetworkMap &map);
+    // The same map after a change: the view stays where it is.
+    void redrawMap(const NetworkMap &map);
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
     // The middle of the left edge of the title.
     void setTitlePlace(const QPoint &place);
+    // The left top corner of the way back of a branch: it stays there at any
+    // zoom, as large as the zoom makes it, and its links follow.
+    void setUplinkPlace(const QPoint &place);
     // Puts the widget over the map, at this edge or corner or in the middle; it moves
     // with the shift. The view takes it.
     void addOverlay(QWidget *widget, Qt::Alignment place);
@@ -95,6 +100,7 @@ private:
     // Puts the title to its place, with the shift.
     void placeTitle();
     void placeOverlays();
+    void placeUplink();
     void scrollBy(const QPoint &pixels);
     // A left click on a locked map.
     void clickAt(const QPointF &position);
@@ -105,6 +111,7 @@ private:
     MapScene *m_scene;
     QLabel *m_title;
     QPoint m_titlePlace;
+    QPoint m_uplinkPlace;
     QGridLayout *m_overlays;
     QFrame *m_info;
     QLabel *m_infoText;

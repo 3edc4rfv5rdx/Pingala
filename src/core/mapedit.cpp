@@ -63,6 +63,15 @@ int nodeIndex(const NetworkMap &map, int id)
     return -1;
 }
 
+int uplinkNode(const NetworkMap &map)
+{
+    for (const MapNode &node : map.nodes) {
+        if (node.kind == NodeKind::Uplink)
+            return node.id;
+    }
+    return NO_NODE;
+}
+
 int addNode(NetworkMap &map, MapNode node)
 {
     QSet<int> used;

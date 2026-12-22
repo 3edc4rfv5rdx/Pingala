@@ -29,6 +29,9 @@ public:
     const NetworkMap &map() const { return m_map; }
     // The map with the drag going on now, if any.
     const NetworkMap &shownMap() const { return m_shown; }
+    // The way back stands where the view keeps it, whatever is done to it:
+    // that is no step.
+    void placeUplink(const QPointF &position);
     const QUndoStack &undoStack() const { return m_undoStack; }
 
     // A locked map is not to be changed, but for the marks of its nodes:

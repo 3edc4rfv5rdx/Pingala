@@ -106,6 +106,12 @@ void MapView::setMap(const NetworkMap &map)
     fitMap();
 }
 
+void MapView::redrawMap(const NetworkMap &map)
+{
+    m_scene->setMap(map);
+    placeUplink();
+}
+
 bool MapView::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_title && event->type() == QEvent::MouseButtonRelease
@@ -159,6 +165,7 @@ void MapView::placeInfo()
 void MapView::scrollContentsBy(int dx, int dy)
 {
     QGraphicsView::scrollContentsBy(dx, dy);
+    placeUplink();
     placeInfo();
 }
 
@@ -173,6 +180,29 @@ void MapView::setTitlePlace(const QPoint &place)
 {
     m_titlePlace = place;
     placeTitle();
+}
+
+void MapView::setUplinkPlace(const QPoint &place)
+{
+    m_uplinkPlace = place;
+    placeUplink();
+}
+
+void MapView::placeUplink()
+{
+    const QRectF rect = m_scene->uplinkRect();
+    if (rect.isNull())
+        return;
+    const QPointF corner =
+        viewportTransform().inverted().map(QPointF(m_uplinkPlace + m_shift));
+    const QPointF position = corner - rect.topLeft();
+    // A map with a node beyond the limits could not be saved.
+    const double most = MAX_COORDINATE;
+    const QPointF place(std::clamp(position.x(), -most, most),
+                        std::clamp(position.y(), -most, most));
+    m_scene->placeUplink(place);
+    if (m_editor)
+        m_editor->placeUplink(place);
 }
 
 void MapView::placeTitle()
@@ -224,14 +254,17 @@ void MapView::showCursor()
 void MapView::fitMap()
 {
     m_fitted = true;
-    const QRectF content = m_scene->contentRect();
+    // The way back has a strip of its own on the left.
+    const QRectF content =
+        m_scene->contentRect().adjusted(-m_scene->uplinkRect().width(), 0, 0, 0);
     const QSizeF view = viewport()->size();
     if (view.isEmpty())
         return;
-    if (content.isEmpty()) {
+    if (m_scene->contentRect().isEmpty()) {
         resetTransform();
         centerOn(0, 0);
         scrollBy(-m_shift);
+        placeUplink();
         return;
     }
     const double wanted =
@@ -241,6 +274,7 @@ void MapView::fitMap()
     setTransform(QTransform::fromScale(scale, scale));
     centerOn(content.center());
     scrollBy(-m_shift);
+    placeUplink();
     placeInfo();
 }
 
@@ -249,6 +283,7 @@ void MapView::setShift(const QPoint &shift)
     const QPoint change = shift - m_shift;
     m_shift = shift;
     scrollBy(-change);
+    placeUplink();
     placeTitle();
     placeOverlays();
 }
@@ -276,6 +311,7 @@ void MapView::wheelEvent(QWheelEvent *event)
     scale(target / current, target / current);
     centerOn(under);
     scrollBy(-m_shift);
+    placeUplink();
     QCursor::setPos(viewport()->mapToGlobal(mapFromScene(under)));
     placeInfo();
 }
@@ -391,6 +427,8 @@ void MapView::resizeEvent(QResizeEvent *event)
     QGraphicsView::resizeEvent(event);
     if (m_fitted)
         fitMap();
+    else
+        placeUplink();
 }
 
 } // namespace pingala
