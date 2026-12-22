@@ -6,6 +6,8 @@
 #include <QPalette>
 #include <QPen>
 
+class QStyle;
+
 namespace pingala {
 
 // The colours of the program; it has a dark look only.
@@ -36,6 +38,9 @@ extern const QColor FALL_FRAME;
 constexpr double LINE_PIXELS = 3.0;
 constexpr double THICK_LINE_PIXELS = 6.0;
 
+// The border of what opens over the map: the menus and the window of a node.
+constexpr int POPUP_BORDER_PIXELS = 3;
+
 // A line of this width on screen, whatever the zoom.
 QPen linePen(const QColor &color, double pixels);
 
@@ -55,5 +60,8 @@ StateStyle stateStyle(NodeState state, bool maintenance = false);
 
 // The dark palette of the windows.
 QPalette darkPalette();
+
+// Fusion with a border round every menu; the caller owns it.
+QStyle *createStyle();
 
 } // namespace pingala

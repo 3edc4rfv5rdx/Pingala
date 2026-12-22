@@ -36,8 +36,6 @@ const double FIT_MARGIN = 4.0 + PictureShift::MAX_SHIFT;
 const int TITLE_TEXT_PIXELS = 24;
 const int INFO_TEXT_PIXELS = 22;
 // Between the window and its node, and the edges of the view.
-// Of the frame around the window of a node.
-const int INFO_BORDER_PIXELS = 3;
 const int INFO_GAP = 12;
 const char CLOSE_SIGN[] = "\u00D7"; // a cross
 const double FRAME_PIXELS = 10.0;
@@ -56,7 +54,7 @@ MapView::MapView(QWidget *parent)
     m_info->setObjectName(QStringLiteral("nodeInfo"));
     m_info->setStyleSheet(QStringLiteral("#nodeInfo { background-color: palette(window);"
                                          " border: %1px solid %2; border-radius: 6px; }")
-                              .arg(INFO_BORDER_PIXELS)
+                              .arg(POPUP_BORDER_PIXELS)
                               .arg(color::TEXT.name()));
     m_info->setAutoFillBackground(true);
     QHBoxLayout *infoLayout = new QHBoxLayout(m_info);

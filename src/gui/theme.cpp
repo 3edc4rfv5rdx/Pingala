@@ -1,5 +1,10 @@
 #include "theme.h"
 
+#include <QPainter>
+#include <QProxyStyle>
+#include <QStyleOption>
+#include <qdrawutil.h>
+
 namespace pingala {
 
 namespace color {
@@ -29,6 +34,32 @@ const QColor WINDOW_COLOR(30, 36, 46);
 const QColor BUTTON_COLOR(48, 56, 70);
 const QColor HIGHLIGHT_COLOR(40, 100, 220);
 const QColor DISABLED_TEXT_COLOR(150, 160, 175);
+
+class ProgramStyle : public QProxyStyle
+{
+public:
+    ProgramStyle()
+        : QProxyStyle(QStringLiteral("Fusion"))
+    {
+    }
+
+    int pixelMetric(PixelMetric metric, const QStyleOption *option,
+                    const QWidget *widget) const override
+    {
+        if (metric == PM_MenuPanelWidth)
+            return POPUP_BORDER_PIXELS;
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
+                       const QWidget *widget) const override
+    {
+        if (element == PE_FrameMenu)
+            qDrawPlainRect(painter, option->rect, color::TEXT, POPUP_BORDER_PIXELS);
+        else
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+};
 
 } // namespace
 
@@ -92,6 +123,11 @@ QPalette darkPalette()
         palette.setColor(QPalette::Disabled, role, DISABLED_TEXT_COLOR);
     }
     return palette;
+}
+
+QStyle *createStyle()
+{
+    return new ProgramStyle;
 }
 
 } // namespace pingala

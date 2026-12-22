@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QLatin1String(pingala::appVersion()));
     QApplication::setDesktopFileName(QStringLiteral("pingala"));
     // The same dark look on every system, whatever its theme.
-    QApplication::setStyle(QStringLiteral("Fusion"));
+    QApplication::setStyle(pingala::createStyle());
     QApplication::setPalette(pingala::darkPalette());
     pingala::installLanguage();
 
