@@ -141,6 +141,16 @@ QRectF pillRttSize()
     return textSize(StateText::milliseconds(LONGEST_RTT_MS), pillFont());
 }
 
+double pillScale(const MapNode &node)
+{
+    return node.pillPercent / 100.0;
+}
+
+QRectF scaled(const QRectF &rect, double scale)
+{
+    return QRectF(rect.topLeft() * scale, rect.size() * scale);
+}
+
 // The pill around the name and, for a node with an address, the time of
 // answer under it; centred at (0, 0).
 QRectF pillRect(const MapNode &node)
@@ -150,7 +160,7 @@ QRectF pillRect(const MapNode &node)
     const double width =
         std::max(PILL_MIN_WIDTH, std::max(name.width(), rtt.width()) + PILL_HEIGHT);
     const double height = std::max(PILL_HEIGHT, name.height() + rtt.height());
-    return QRectF(-width / 2, -height / 2, width, height);
+    return scaled(QRectF(-width / 2, -height / 2, width, height), pillScale(node));
 }
 
 QFont labelFont(double scale)
@@ -368,6 +378,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     } else if (node.branch != NO_BRANCH) {
         // The name and the time of answer inside, the address under it.
         m_pill = drawing;
+        m_pillScale = pillScale(node);
         m_nameRect = textSize(m_name, pillFont());
         if (!m_host.isEmpty())
             m_rttRect = pillRttSize();
@@ -375,6 +386,8 @@ NodeItem::NodeItem(const MapNode &node, int parts)
         m_nameRect.moveCenter(QPointF(0, top + m_nameRect.height() / 2));
         if (!m_host.isEmpty())
             m_rttRect.moveCenter(QPointF(0, m_nameRect.bottom() + m_rttRect.height() / 2));
+        m_nameRect = scaled(m_nameRect, m_pillScale);
+        m_rttRect = scaled(m_rttRect, m_pillScale);
         m_textTop = placeNote(m_pill.bottom() + TEXT_GAP);
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
@@ -488,11 +501,17 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setBrush(style.filled ? fill : color::BACKGROUND);
         const double corner = m_pill.height() / 2;
         painter->drawRoundedRect(m_pill, corner, corner);
+        // The texts grow with the pill exactly, not by whole sizes of a font.
+        painter->save();
+        painter->scale(m_pillScale, m_pillScale);
         painter->setFont(pillFont());
         painter->setPen(style.filled ? QColor(Qt::black) : nameInk);
-        painter->drawText(m_nameRect, Qt::AlignCenter | Qt::TextSingleLine, m_name);
+        painter->drawText(scaled(m_nameRect, 1 / m_pillScale),
+                          Qt::AlignCenter | Qt::TextSingleLine, m_name);
         painter->setPen(style.filled ? QColor(Qt::black) : color::TEXT);
-        painter->drawText(m_rttRect, Qt::AlignCenter | Qt::TextSingleLine, m_rtt);
+        painter->drawText(scaled(m_rttRect, 1 / m_pillScale),
+                          Qt::AlignCenter | Qt::TextSingleLine, m_rtt);
+        painter->restore();
         questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
         maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
     } else {

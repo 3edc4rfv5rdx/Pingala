@@ -80,6 +80,8 @@ private:
     QString m_rtt;
     // Null for a node that is no pill.
     QRectF m_pill;
+    // Of the pill and the texts inside it.
+    double m_pillScale = 1.0;
     // Filled when the node is down; null for a pill.
     QRectF m_square;
     QRectF m_nameRect;

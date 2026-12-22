@@ -32,6 +32,8 @@ const QPointF COPY_SHIFT(2 * MapEditor::GRID_STEP, 2 * MapEditor::GRID_STEP);
 
 // One step of the size of drawings and texts, in percent.
 const int ITEM_PERCENT_STEP = 25;
+// The same for a pill that is dragged: pills are easily made equal.
+const int PILL_PERCENT_STEP = 5;
 
 // What a press on the node falls into; 'scale' is that of the map's items.
 QRectF nodeRect(const MapNode &node, double scale)
@@ -40,6 +42,14 @@ QRectF nodeRect(const MapNode &node, double scale)
     const QRectF scaled(drawing.topLeft() * scale,
                         QSizeF(drawing.width(), drawing.height() + NODE_TEXT_HEIGHT) * scale);
     return scaled.translated(node.position);
+}
+
+// The pill where it stands on the map.
+QRectF pillOnMap(const NetworkMap &map, const MapNode &pill)
+{
+    const QRectF drawing = nodeDrawingRect(pill);
+    const double scale = map.itemScale();
+    return QRectF(drawing.topLeft() * scale, drawing.size() * scale).translated(pill.position);
 }
 
 double onGrid(double value)
@@ -330,6 +340,14 @@ int MapEditor::resizableArea() const
                : -1;
 }
 
+int MapEditor::resizablePill() const
+{
+    if (m_selection.count() != 1 || m_selection.nodes.isEmpty())
+        return -1;
+    const int index = nodeIndex(m_map, *m_selection.nodes.constBegin());
+    return index >= 0 && m_map.nodes.at(index).branch != NO_BRANCH ? index : -1;
+}
+
 QList<QPointF> MapEditor::handles(const NetworkMap &map) const
 {
     QList<QPointF> points;
@@ -343,6 +361,9 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
                     points.append(QPointF(x, y));
             }
         }
+    } else if (const int pill = resizablePill(); pill >= 0) {
+        const QRectF rect = pillOnMap(map, map.nodes.at(pill));
+        points = {rect.topLeft(), rect.topRight(), rect.bottomLeft(), rect.bottomRight()};
     } else if (m_selection.count() == 1 && !m_selection.links.isEmpty()) {
         const QLineF visible = visibleLink(map, map.links.at(*m_selection.links.constBegin()));
         if (!visible.isNull())
@@ -386,13 +407,17 @@ bool MapEditor::pressOnHandle(const QPointF &position)
         m_drag = Drag::Link;
         return true;
     }
+    m_drag = Drag::Resize;
+    if (const int pill = resizablePill(); pill >= 0) {
+        m_pillCorner = handle - m_map.nodes.at(pill).position;
+        return true;
+    }
     const QRectF rect = m_map.areas.at(resizableArea()).rect;
     m_sides = Qt::Edges();
     m_sides.setFlag(Qt::LeftEdge, handle.x() == rect.left());
     m_sides.setFlag(Qt::RightEdge, handle.x() == rect.right());
     m_sides.setFlag(Qt::TopEdge, handle.y() == rect.top());
     m_sides.setFlag(Qt::BottomEdge, handle.y() == rect.bottom());
-    m_drag = Drag::Resize;
     return true;
 }
 
@@ -431,6 +456,17 @@ void MapEditor::resizeArea(QRectF &area, const QPointF &shift) const
         area.setTop(before(area.top() + shift.y(), area.bottom()));
     if (m_sides & Qt::BottomEdge)
         area.setBottom(after(area.bottom() + shift.y(), area.top()));
+}
+
+void MapEditor::resizePill(MapNode &pill, const QPointF &shift) const
+{
+    // As far along the way from the middle to the corner as the pointer is.
+    const double share = QPointF::dotProduct(m_pillCorner + shift, m_pillCorner)
+                         / QPointF::dotProduct(m_pillCorner, m_pillCorner);
+    const double steps = std::clamp<double>(pill.pillPercent * share, MIN_ITEM_PERCENT,
+                                            MAX_ITEM_PERCENT)
+                         / PILL_PERCENT_STEP;
+    pill.pillPercent = qRound(steps) * PILL_PERCENT_STEP;
 }
 
 MapSelection MapEditor::partsInBand() const
@@ -546,7 +582,10 @@ void MapEditor::move(const QPointF &position)
         emit dragged();
     } else if (m_drag == Drag::Resize) {
         m_shown = m_map;
-        resizeArea(m_shown.areas[resizableArea()].rect, position - m_pressed);
+        if (const int pill = resizablePill(); pill >= 0)
+            resizePill(m_shown.nodes[pill], position - m_pressed);
+        else
+            resizeArea(m_shown.areas[resizableArea()].rect, position - m_pressed);
         emit dragged();
     } else if (m_drag == Drag::Label) {
         m_shown = m_map;

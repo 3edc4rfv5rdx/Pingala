@@ -125,11 +125,15 @@ private:
     bool isDrawingNewLink() const { return m_drag == Drag::Link && m_movedLink < 0; }
     // The single area selected, or -1.
     int resizableArea() const;
+    // The place in the list of the single pill selected, or -1.
+    int resizablePill() const;
     bool isOnFrame(const QRectF &area, const QPointF &position) const;
     // Whether the link being drawn may end at the node. One that is moved to
     // another node does not stand in its own way.
     bool mayLinkTo(int node) const;
     void resizeArea(QRectF &area, const QPointF &shift) const;
+    // The corner taken goes by 'shift', the middle stays.
+    void resizePill(MapNode &pill, const QPointF &shift) const;
 
     NetworkMap m_map;
     NetworkMap m_shown;
@@ -150,6 +154,8 @@ private:
     QPointF m_anchor;
     // The sides of the area being resized that follow the pointer.
     Qt::Edges m_sides;
+    // The corner of the pill being resized, from its middle.
+    QPointF m_pillCorner;
     // A click without a drag leaves only the part pressed on selected, or
     // nothing when there is none.
     bool m_narrow = false;

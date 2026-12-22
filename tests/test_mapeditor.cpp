@@ -430,6 +430,35 @@ private slots:
         QVERIFY(editor.map().areas == map.areas);
     }
 
+    void resizesPill()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[2].branch = 7;
+        MapEditor editor;
+        editor.open(map);
+        const QPointF middle = map.nodes.at(2).position;
+        const QRectF usual = nodeDrawingRect(map.nodes.at(2));
+        click(editor, middle);
+        drag(editor, middle + usual.bottomRight(), middle + 2 * usual.bottomRight());
+        QCOMPARE(editor.map().nodes.at(2).pillPercent, 200);
+        QCOMPARE(editor.map().nodes.at(2).position, middle);
+        const QRectF large = nodeDrawingRect(editor.map().nodes.at(2));
+        QVERIFY(qAbs(large.width() - 2 * usual.width()) < 1e-9);
+        QVERIFY(qAbs(large.height() - 2 * usual.height()) < 1e-9);
+        QCOMPARE(editor.undoStack().count(), 1);
+
+        // Neither turned inside out nor too large.
+        drag(editor, middle + large.topLeft(), middle + usual.bottomRight());
+        QCOMPARE(editor.map().nodes.at(2).pillPercent, MIN_ITEM_PERCENT);
+        const QRectF least = nodeDrawingRect(editor.map().nodes.at(2));
+        drag(editor, middle + least.topRight(), middle + 100 * least.topRight());
+        QCOMPARE(editor.map().nodes.at(2).pillPercent, MAX_ITEM_PERCENT);
+        editor.undo();
+        editor.undo();
+        editor.undo();
+        QVERIFY(editor.map().nodes == map.nodes);
+    }
+
     void handlesComeFirst()
     {
         // A node covers the middle of the upper side, a link goes through the

@@ -132,6 +132,7 @@ bool PropertiesDialog::applyNode()
     if (isUplink) {
         node.host.clear();
         node.branch = NO_BRANCH;
+        node.pillPercent = USUAL_ITEM_PERCENT;
     }
     if (!node.host.isEmpty()) {
         const QString key = hostKey(node.host);

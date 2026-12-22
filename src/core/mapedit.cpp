@@ -193,6 +193,7 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         // A branch has one way to it, and an address one node.
         MapNode copy = node;
         copy.branch = NO_BRANCH;
+        copy.pillPercent = USUAL_ITEM_PERCENT;
         copy.host = addressStart(node.host);
         const int id = addNode(map, copy);
         numbers.insert(node.id, id);

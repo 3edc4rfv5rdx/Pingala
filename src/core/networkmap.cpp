@@ -37,6 +37,7 @@ const char KEY_SLOW[] = "slowMs";
 const char KEY_MAINTENANCE[] = "maintenance";
 const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
 const char KEY_BRANCH[] = "branch";
+const char KEY_PILL_PERCENT[] = "pillPercent";
 const char KEY_PART_OF[] = "partOf";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
@@ -353,6 +354,7 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         if (node.roundTheClock)
             object.insert(QLatin1String(KEY_ROUND_THE_CLOCK), true);
         putUnusual(object, KEY_BRANCH, node.branch, NO_BRANCH);
+        putUnusual(object, KEY_PILL_PERCENT, node.pillPercent, USUAL_ITEM_PERCENT);
         putUnusual(object, KEY_PART_OF, node.partOf, NO_NODE);
         nodes.append(object);
     }
@@ -431,6 +433,9 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
         node.branch = reader.optionalInteger(object, KEY_BRANCH, where, 1, INT_MAX, NO_BRANCH);
+        node.pillPercent =
+            reader.optionalInteger(object, KEY_PILL_PERCENT, where, MIN_ITEM_PERCENT,
+                                   MAX_ITEM_PERCENT, USUAL_ITEM_PERCENT);
         node.partOf = reader.optionalInteger(object, KEY_PART_OF, where, 1, INT_MAX, NO_NODE);
         groups.insert(node.id, node.id);
         result.nodes.append(node);

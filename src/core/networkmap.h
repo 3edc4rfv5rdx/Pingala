@@ -80,6 +80,9 @@ struct MapNode
     // as a pill. With no address it stands for the nodes of the branch the
     // way back is linked to.
     int branch = NO_BRANCH;
+    // How large that pill is with the texts inside it, over the size of the
+    // items of the whole map; as limited as that one.
+    int pillPercent = USUAL_ITEM_PERCENT;
     // The node whose body this one is a part of, as an iLO of its server or
     // the outer interface of a router: the parts of a node stand under it
     // one under another, in the order of the map, at partPlace(), and have
@@ -142,7 +145,7 @@ inline bool operator==(const MapNode &a, const MapNode &b)
            && a.position == b.position && a.note == b.note
            && a.limits == b.limits && a.maintenance == b.maintenance
            && a.roundTheClock == b.roundTheClock && a.branch == b.branch
-           && a.partOf == b.partOf;
+           && a.pillPercent == b.pillPercent && a.partOf == b.partOf;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)
