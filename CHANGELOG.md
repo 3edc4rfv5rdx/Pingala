@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: An edit of a branch no longer ends the pinging of the other maps
 - N: The windows of Ping and History open in the size they were closed in
 - N: The window of Ping shows the routers on the way to the node, with the losses and times of each
 - N: Ping in the menu of a node opens a window that pings it every second, with the losses and times
