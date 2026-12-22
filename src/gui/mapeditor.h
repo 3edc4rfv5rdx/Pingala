@@ -72,6 +72,8 @@ public:
     void changeNode(const MapNode &node, bool isRoot);
     void changeLinkLabel(int index, const QString &label);
     void changeAreaTitle(int index, const QString &title);
+    // Takes the bends of a link away.
+    void straightenLink(int index);
 
     // Drawings and texts of the whole map; 'steps' up or, when negative, down.
     void enlargeItems(int steps);
@@ -104,7 +106,7 @@ signals:
 
 private:
     class Step;
-    enum class Drag { None, Move, Resize, Band, Link, Label };
+    enum class Drag { None, Move, Resize, Band, Link, Label, Bend };
 
     void pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers);
     void commit(const NetworkMap &after, const MapSelection &selection);
@@ -134,6 +136,12 @@ private:
     // The place in the list of the single pill selected, or -1.
     int resizablePill() const;
     bool isOnFrame(const QRectF &area, const QPointF &position) const;
+    // A drag of the line of the only link selected bends it there. That of a
+    // link to the way back does not: it is seen as an arrow.
+    bool startNewBend(const QPointF &position);
+    // Puts the bend dragged there; one nearly on the straight way between its
+    // neighbours goes away.
+    void moveBend(NetworkMap &map, const QPointF &position) const;
     // Whether the link being drawn may end at the node. One that is moved to
     // another node does not stand in its own way.
     bool mayLinkTo(int node) const;
@@ -169,6 +177,10 @@ private:
     int m_linkFrom = NO_NODE;
     // The link whose other end is being moved; -1 for a new link.
     int m_movedLink = -1;
+    // The place of the bend being dragged among those of the link, and
+    // whether it is a new one there.
+    int m_bend = 0;
+    bool m_isNewBend = false;
     // The properties are asked for when the button goes up: a dialog opened
     // before would take the release away.
     bool m_propertiesOnRelease = false;

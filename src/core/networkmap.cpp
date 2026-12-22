@@ -48,6 +48,7 @@ const char KEY_TO[] = "to";
 const char KEY_LABEL[] = "label";
 const char KEY_TITLE[] = "title";
 const char KEY_LABEL_PLACE[] = "labelPlace";
+const char KEY_BENDS[] = "bends";
 const char KEY_TITLE_X[] = "titleX";
 const char KEY_TITLE_Y[] = "titleY";
 
@@ -273,6 +274,22 @@ QLineF linkLine(const NetworkMap &map, const MapLink &link)
     return QLineF(from->position, to->position);
 }
 
+QList<QPointF> linkPath(const NetworkMap &map, const MapLink &link)
+{
+    const MapNode *from = nodeById(map, link.from);
+    const MapNode *to = nodeById(map, link.to);
+    if (!from || !to)
+        return {};
+    if (link.bends.isEmpty()) {
+        const QLineF line = linkLine(map, link);
+        return {line.p1(), line.p2()};
+    }
+    QList<QPointF> path = link.bends;
+    path.prepend(from->position);
+    path.append(to->position);
+    return path;
+}
+
 QList<QList<int>> sameHostNodes(const NetworkMap &map)
 {
     QStringList order;
@@ -365,6 +382,14 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         object.insert(QLatin1String(KEY_TO), link.to);
         putOptional(object, KEY_LABEL, link.label);
         putUnusual(object, KEY_LABEL_PLACE, link.labelPlace, MapLink().labelPlace);
+        QJsonArray bends;
+        for (const QPointF &bend : link.bends) {
+            QJsonObject point;
+            putPosition(point, bend);
+            bends.append(point);
+        }
+        if (!bends.isEmpty())
+            object.insert(QLatin1String(KEY_BENDS), bends);
         links.append(object);
     }
     QJsonArray areas;
@@ -467,6 +492,12 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         link.labelPlace =
             reader.optionalInteger(object, KEY_LABEL_PLACE, where, PLACE_RANGE.least,
                                    PLACE_RANGE.most, link.labelPlace);
+        const QList<QJsonObject> bends = reader.optionalObjectList(object, KEY_BENDS, where);
+        for (int k = 0; k < int(bends.size()); ++k) {
+            link.bends.append(readPosition(
+                reader, bends.at(k),
+                JsonReader::pathOf(JsonReader::pathOf(where, KEY_BENDS), k)));
+        }
         if (reader.ok()) {
             const int fromGroup = groupOf(groups, link.from);
             const int toGroup = groupOf(groups, link.to);

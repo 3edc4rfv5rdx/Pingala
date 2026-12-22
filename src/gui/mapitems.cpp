@@ -208,16 +208,47 @@ int titlePlace(double wanted, double start, double end, double size)
     return room > 0 ? placeOf((wanted - start - TEXT_GAP) / room) : PLACE_RANGE.least;
 }
 
-// The way the middle of a label can go without leaving the line; a point when
-// the line is too short for it.
-QLineF labelWay(const QLineF &visible, const QSizeF &label)
+double lengthOf(const QList<QPointF> &path)
 {
-    const double length = visible.length();
-    const double half = (std::abs(visible.dx()) * label.width()
-                         + std::abs(visible.dy()) * label.height())
-                        / (2 * length);
-    const double share = std::min(half / length, 0.5);
-    return QLineF(visible.pointAt(share), visible.pointAt(1 - share));
+    double length = 0;
+    for (const QLineF &piece : piecesOf(path))
+        length += piece.length();
+    return length;
+}
+
+// The way the middle of a label can go without leaving the line, from 'start'
+// to 'end' along it; a point when the line is too short for it.
+struct LabelWay
+{
+    double start;
+    double end;
+};
+
+LabelWay labelWay(const QList<QPointF> &visible, const QSizeF &label)
+{
+    // Half of what the label takes of a piece going so.
+    const auto halfOn = [&label](const QLineF &piece) {
+        const double length = piece.length();
+        return length > 0 ? (std::abs(piece.dx()) * label.width()
+                             + std::abs(piece.dy()) * label.height())
+                                / (2 * length)
+                          : 0.0;
+    };
+    const QList<QLineF> pieces = piecesOf(visible);
+    const double length = lengthOf(visible);
+    return {std::min(halfOn(pieces.first()), length / 2),
+            length - std::min(halfOn(pieces.last()), length / 2)};
+}
+
+QPointF pointAlong(const QList<QPointF> &path, double way)
+{
+    for (const QLineF &piece : piecesOf(path)) {
+        const double length = piece.length();
+        if (length > 0 && way <= length)
+            return piece.pointAt(way / length);
+        way -= length;
+    }
+    return path.last();
 }
 
 // Drawn as a board: a part, or an interface even alone.
@@ -282,33 +313,54 @@ double linkGap(const MapNode &node, const QPointF &direction)
     return along + std::sqrt(along * along - straight * straight + radius * radius);
 }
 
-// The line between the two points without 'fromGap' and 'toGap' at its ends.
-QLineF shortened(const QPointF &from, const QPointF &to, double fromGap, double toGap)
+// The line without its first 'gap'; empty when nothing is left.
+QList<QPointF> withoutStart(QList<QPointF> path, double gap)
 {
-    const QLineF whole(from, to);
-    const double length = whole.length();
-    if (length <= fromGap + toGap)
-        return QLineF();
-    return QLineF(whole.pointAt(fromGap / length), whole.pointAt(1 - toGap / length));
+    while (path.size() > 1) {
+        const QLineF piece(path.at(0), path.at(1));
+        const double length = piece.length();
+        if (length > gap) {
+            path[0] = piece.pointAt(gap / length);
+            return path;
+        }
+        gap -= length;
+        path.removeFirst();
+    }
+    return {};
+}
+
+QList<QPointF> shortened(QList<QPointF> path, double fromGap, double toGap)
+{
+    path = withoutStart(path, fromGap);
+    std::reverse(path.begin(), path.end());
+    path = withoutStart(path, toGap);
+    std::reverse(path.begin(), path.end());
+    return path;
 }
 
 } // namespace
 
-QLineF visibleLink(const NetworkMap &map, const MapLink &link)
+QList<QLineF> piecesOf(const QList<QPointF> &path)
 {
-    const int from = nodeIndex(map, link.from);
-    const int to = nodeIndex(map, link.to);
-    if (from < 0 || to < 0)
-        return QLineF();
-    const MapNode &start = map.nodes.at(from);
-    const MapNode &end = map.nodes.at(to);
-    const double scale = map.itemScale();
-    const QLineF line = linkLine(map, link);
-    return shortened(line.p1(), line.p2(), linkGap(start, line.p2() - line.p1()) * scale,
-                     linkGap(end, line.p1() - line.p2()) * scale);
+    QList<QLineF> pieces;
+    for (int i = 1; i < int(path.size()); ++i)
+        pieces.append(QLineF(path.at(i - 1), path.at(i)));
+    return pieces;
 }
 
-QLineF uplinkArrow(const NetworkMap &map, const MapNode &node)
+QList<QPointF> visibleLink(const NetworkMap &map, const MapLink &link)
+{
+    const QList<QPointF> path = linkPath(map, link);
+    if (path.isEmpty())
+        return path;
+    const MapNode &start = map.nodes.at(nodeIndex(map, link.from));
+    const MapNode &end = map.nodes.at(nodeIndex(map, link.to));
+    const double scale = map.itemScale();
+    return shortened(path, linkGap(start, path.at(1) - path.first()) * scale,
+                     linkGap(end, path.at(path.size() - 2) - path.last()) * scale);
+}
+
+QList<QPointF> uplinkArrow(const NetworkMap &map, const MapNode &node)
 {
     // Over a part stands its whole.
     const int whole = nodeIndex(map, node.partOf);
@@ -317,37 +369,54 @@ QLineF uplinkArrow(const NetworkMap &map, const MapNode &node)
     const QPointF up(0, -1);
     const double gap = linkGap(node, up);
     const double scale = map.itemScale();
-    return QLineF(node.position + up * gap * scale,
-                  node.position + up * (gap + ARROW_LENGTH) * scale);
+    return {node.position + up * gap * scale,
+            node.position + up * (gap + ARROW_LENGTH) * scale};
 }
 
-QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
+QList<QPointF> visibleLink(const QPointF &from, const QPointF &to, double scale)
 {
-    return shortened(from, to, LINK_GAP * scale, LINK_GAP * scale);
+    return shortened({from, to}, LINK_GAP * scale, LINK_GAP * scale);
 }
 
-QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale)
+QRectF linkLabelRect(const MapLink &link, const QList<QPointF> &visible, double scale)
 {
-    if (visible.isNull() || link.label.isEmpty())
+    if (visible.isEmpty() || link.label.isEmpty())
         return QRectF();
     QRectF rect = textSize(link.label, labelFont(scale));
-    rect.moveCenter(labelWay(visible, rect.size())
-                        .pointAt(double(link.labelPlace) / PLACE_RANGE.most));
+    const LabelWay way = labelWay(visible, rect.size());
+    rect.moveCenter(pointAlong(
+        visible, way.start + (way.end - way.start) * link.labelPlace / PLACE_RANGE.most));
     return rect;
 }
 
-void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner)
+void placeLinkLabel(MapLink &link, const QList<QPointF> &visible, double scale,
+                    const QPointF &corner)
 {
-    if (visible.isNull())
+    if (visible.isEmpty())
         return;
     QRectF rect = linkLabelRect(link, visible, scale);
     rect.moveTopLeft(corner);
-    const QLineF way = labelWay(visible, rect.size());
-    const QPointF along = way.p2() - way.p1();
-    const double square = QPointF::dotProduct(along, along);
-    if (square > 0)
-        link.labelPlace =
-            placeOf(QPointF::dotProduct(rect.center() - way.p1(), along) / square);
+    // How far along the line its point nearest to the text is.
+    double nearest = -1;
+    double along = 0;
+    double before = 0;
+    for (const QLineF &piece : piecesOf(visible)) {
+        const QPointF whole = piece.p2() - piece.p1();
+        const double square = QPointF::dotProduct(whole, whole);
+        if (square <= 0)
+            continue;
+        const double share = std::clamp(
+            QPointF::dotProduct(rect.center() - piece.p1(), whole) / square, 0.0, 1.0);
+        const double distance = QLineF(rect.center(), piece.pointAt(share)).length();
+        if (nearest < 0 || distance < nearest) {
+            nearest = distance;
+            along = before + share * piece.length();
+        }
+        before += piece.length();
+    }
+    const LabelWay way = labelWay(visible, rect.size());
+    if (way.end > way.start)
+        link.labelPlace = placeOf((along - way.start) / (way.end - way.start));
 }
 
 QRectF areaTitleRect(const MapArea &area, double scale)
@@ -573,25 +642,25 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     drawText(painter, rttRect, m_rtt, rttFont);
 }
 
-LinkItem::LinkItem(const QLineF &visible, const MapLink &link, double scale,
+LinkItem::LinkItem(const QList<QPointF> &visible, const MapLink &link, double scale,
                    const QList<QRectF> &passed, Look look)
     : m_look(look)
-    , m_line(visible)
+    , m_path(visible)
     , m_label(look == Look::Arrow ? QString() : link.label)
     , m_labelFont(labelFont(scale))
 {
     for (const QRectF &rect : passed)
         m_passed.addRect(rect);
-    if (!m_line.isNull()) {
+    if (!m_path.isEmpty()) {
         if (m_look == Look::Arrow) {
             const double side = ARROW_HEAD * scale;
-            m_head.moveTo(m_line.p2() + QPointF(-side, side));
-            m_head.lineTo(m_line.p2());
-            m_head.lineTo(m_line.p2() + QPointF(side, side));
+            m_head.moveTo(m_path.last() + QPointF(-side, side));
+            m_head.lineTo(m_path.last());
+            m_head.lineTo(m_path.last() + QPointF(side, side));
         } else {
-            m_labelRect = linkLabelRect(link, m_line, scale);
+            m_labelRect = linkLabelRect(link, m_path, scale);
         }
-        m_bounds = (QRectF(m_line.p1(), m_line.p2()).normalized()
+        m_bounds = (QPolygonF(m_path).boundingRect()
                         .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
                    | m_labelRect;
     }
@@ -609,14 +678,14 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 {
     Q_UNUSED(option);
     Q_UNUSED(widget);
-    if (m_line.isNull())
+    if (m_path.isEmpty())
         return;
     const StateStyle style = stateStyle(m_state);
     QPen pen = linePen(style.color,
                        m_look == Look::Thin ? THIN_LINE_PIXELS : style.linePixels);
     if (m_passed.isEmpty()) {
         painter->setPen(pen);
-        painter->drawLine(m_line);
+        painter->drawPolyline(m_path.constData(), int(m_path.size()));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_head);
     } else {
@@ -625,13 +694,13 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->save();
         painter->setClipPath(outside.subtracted(m_passed), Qt::IntersectClip);
         painter->setPen(pen);
-        painter->drawLine(m_line);
+        painter->drawPolyline(m_path.constData(), int(m_path.size()));
         painter->restore();
         painter->save();
         painter->setClipPath(m_passed, Qt::IntersectClip);
         pen.setStyle(Qt::DashLine);
         painter->setPen(pen);
-        painter->drawLine(m_line);
+        painter->drawPolyline(m_path.constData(), int(m_path.size()));
         painter->restore();
     }
     drawText(painter, m_labelRect, m_label, m_labelFont);
@@ -653,10 +722,11 @@ QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line)
     return result;
 }
 
-QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link, const QLineF &visible)
+QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link,
+                          const QList<QPointF> &visible)
 {
     QList<QRectF> result;
-    if (visible.isNull())
+    if (visible.isEmpty())
         return result;
     const MapNode *from = nullptr;
     const MapNode *to = nullptr;
@@ -668,9 +738,15 @@ QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link, const QLin
     }
     if (from == nullptr || to == nullptr)
         return result;
+    const QList<QLineF> pieces = piecesOf(visible);
     for (const MapArea &area : map.areas) {
-        if (!area.rect.contains(from->position) && !area.rect.contains(to->position)
-            && !frameCrossings(area.rect, visible).isEmpty())
+        if (area.rect.contains(from->position) || area.rect.contains(to->position))
+            continue;
+        const bool crosses =
+            std::any_of(pieces.cbegin(), pieces.cend(), [&area](const QLineF &piece) {
+                return !frameCrossings(area.rect, piece).isEmpty();
+            });
+        if (crosses)
             result.append(area.rect);
     }
     return result;

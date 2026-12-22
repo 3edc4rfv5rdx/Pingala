@@ -58,7 +58,8 @@ MapSelection withContents(const NetworkMap &map, const MapSelection &selection);
 MapSelection withHalves(const NetworkMap &map, const MapSelection &selection);
 
 // Moves the selected nodes and areas together, not beyond the limits of the
-// coordinates; a node and its part go together.
+// coordinates; a node and its part go together, and so do the bends of a link
+// with both its nodes.
 void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 
 // Adds copies of the selected nodes, the links between them and the selected

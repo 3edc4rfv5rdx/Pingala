@@ -135,12 +135,16 @@ private slots:
         MapLink into = across;
         into.to = 3;
         // Through the middle with no end in it; the area aside is not touched.
-        QCOMPARE(passedAreas(map, across, QLineF(a.position, b.position)),
+        QCOMPARE(passedAreas(map, across, {a.position, b.position}),
                  QList<QRectF>{middle.rect});
         // Into the middle: it is a link of that area.
-        QVERIFY(passedAreas(map, into, QLineF(a.position, c.position)).isEmpty());
+        QVERIFY(passedAreas(map, into, {a.position, c.position}).isEmpty());
         // A link too short to be seen.
-        QVERIFY(passedAreas(map, across, QLineF()).isEmpty());
+        QVERIFY(passedAreas(map, across, {}).isEmpty());
+        // Led round the middle, through the area aside.
+        const QList<QPointF> round = {a.position, QPointF(-500, 400), QPointF(500, 400),
+                                      b.position};
+        QCOMPARE(passedAreas(map, across, round), QList<QRectF>{aside.rect});
     }
 
     void linksOpenTheFramesTheyCross()
@@ -669,20 +673,20 @@ private slots:
         const QRectF pill = nodeDrawingRect(map.nodes.at(1));
         const QPointF center = map.nodes.at(1).position;
         // From the side: to the round end.
-        QLineF visible = visibleLink(map, map.links.at(0));
-        QVERIFY(qAbs(visible.p1().x() - (center.x() + pill.left())) < 1e-9);
+        QList<QPointF> visible = visibleLink(map, map.links.at(0));
+        QVERIFY(qAbs(visible.first().x() - (center.x() + pill.left())) < 1e-9);
         // The plain node keeps its gap.
-        QVERIFY(qAbs(visible.p2().x() - visibleLink(center, QPointF(0, 0), 1.0).p2().x())
+        QVERIFY(qAbs(visible.last().x() - visibleLink(center, QPointF(0, 0), 1.0).last().x())
                 < 1e-9);
         // From above: to the straight side.
         map.nodes[0].position = center + QPointF(0, -300);
         visible = visibleLink(map, map.links.at(0));
-        QVERIFY(qAbs(visible.p1().y() - (center.y() + pill.top())) < 1e-9);
-        QVERIFY(qAbs(visible.p1().x() - center.x()) < 1e-9);
+        QVERIFY(qAbs(visible.first().y() - (center.y() + pill.top())) < 1e-9);
+        QVERIFY(qAbs(visible.first().x() - center.x()) < 1e-9);
         // Larger drawings, longer gaps.
         map.itemPercent = 200;
         visible = visibleLink(map, map.links.at(0));
-        QVERIFY(qAbs(visible.p1().y() - (center.y() + 2 * pill.top())) < 1e-9);
+        QVERIFY(qAbs(visible.first().y() - (center.y() + 2 * pill.top())) < 1e-9);
     }
 
     void pillGathersButLinkKeepsOwnState()
@@ -772,17 +776,18 @@ private slots:
         scene.setNodeState(2, NodeState::Up);
         const QColor green = stateStyle(NodeState::Up).color;
         const QPointF halfway(200, 0);
-        const QLineF arrow = uplinkArrow(map, map.nodes.at(1));
-        QCOMPARE(arrow.p2().x(), 400.0);
-        QVERIFY(arrow.p2().y() < arrow.p1().y());
+        const QList<QPointF> arrow = uplinkArrow(map, map.nodes.at(1));
+        const QPointF middle = (arrow.first() + arrow.last()) / 2;
+        QCOMPARE(arrow.last().x(), 400.0);
+        QVERIFY(arrow.last().y() < arrow.first().y());
         QCOMPARE(pixelsOf(picture(scene, halfway, 20), green), 0);
-        QVERIFY(pixelsOf(picture(scene, arrow.center(), 10), green) > 0);
-        QVERIFY(scene.contentRect().contains(arrow.p2()));
+        QVERIFY(pixelsOf(picture(scene, middle, 10), green) > 0);
+        QVERIFY(scene.contentRect().contains(arrow.last()));
         scene.setUplinkLinesShown(true); // the state stays
         QVERIFY(pixelsOf(picture(scene, halfway, 20), green) > 0);
-        QCOMPARE(pixelsOf(picture(scene, arrow.center(), 10), green), 0);
+        QCOMPARE(pixelsOf(picture(scene, middle, 10), green), 0);
         scene.setUplinkLinesShown(false);
-        QVERIFY(pixelsOf(picture(scene, arrow.center(), 10), green) > 0);
+        QVERIFY(pixelsOf(picture(scene, middle, 10), green) > 0);
     }
 
     void wayBackStaysInCorner()

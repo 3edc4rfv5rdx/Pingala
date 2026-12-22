@@ -195,6 +195,13 @@ void moveParts(NetworkMap &map, const MapSelection &selected, QPointF delta)
         if (parts.areas.contains(i))
             limitBy(map.areas.at(i).rect.topLeft());
     }
+    const auto goesWhole = [&parts](const MapLink &link) {
+        return parts.nodes.contains(link.from) && parts.nodes.contains(link.to);
+    };
+    for (const MapLink &link : std::as_const(map.links)) {
+        if (goesWhole(link))
+            std::for_each(link.bends.cbegin(), link.bends.cend(), limitBy);
+    }
     delta = QPointF(std::clamp(delta.x(), left, right), std::clamp(delta.y(), up, down));
 
     for (MapNode &node : map.nodes) {
@@ -204,6 +211,12 @@ void moveParts(NetworkMap &map, const MapSelection &selected, QPointF delta)
     for (int i = 0; i < int(map.areas.size()); ++i) {
         if (parts.areas.contains(i))
             map.areas[i].rect.translate(delta);
+    }
+    for (MapLink &link : map.links) {
+        if (!goesWhole(link))
+            continue;
+        for (QPointF &bend : link.bends)
+            bend += delta;
     }
 }
 
@@ -249,6 +262,7 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
                 && parents.value(end) == other) {
                 MapLink copy = link;
                 (end == link.from ? copy.from : copy.to) = numbers.value(end);
+                copy.bends.clear(); // they are the way of the original
                 map.links.append(copy);
             }
         }

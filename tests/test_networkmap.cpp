@@ -253,6 +253,7 @@ private slots:
         QCOMPARE(map.links.at(0).labelPlace, PLACE_MIDDLE);
         QCOMPARE(map.areas.at(0).titleY, PLACE_BEFORE);
         map.links[0].labelPlace = 80;
+        map.links[0].bends = {QPointF(40, 60), QPointF(-20, 0)};
         map.areas[0].titleX = PLACE_AFTER;
         map.areas[0].titleY = 20;
         map.itemPercent = 150;

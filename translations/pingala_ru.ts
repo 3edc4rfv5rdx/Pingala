@@ -242,6 +242,10 @@
         <translation>Постоянно</translation>
     </message>
     <message>
+        <source>Straighten</source>
+        <translation>Выпрямить</translation>
+    </message>
+    <message>
         <source>Make a branch</source>
         <translation>Сделать филиалом</translation>
     </message>

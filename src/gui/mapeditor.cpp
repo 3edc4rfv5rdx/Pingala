@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace pingala {
 
@@ -34,6 +35,8 @@ const QPointF COPY_SHIFT(2 * MapEditor::GRID_STEP, 2 * MapEditor::GRID_STEP);
 const int ITEM_PERCENT_STEP = 25;
 // The same for a pill that is dragged: pills are easily made equal.
 const int PILL_PERCENT_STEP = 5;
+// A bend this near to the straight way is none.
+const double STRAIGHT_REACH = MapEditor::GRID_STEP / 2.0;
 
 // What a press on the node falls into; 'scale' is that of the map's items.
 QRectF nodeRect(const MapNode &node, double scale)
@@ -72,9 +75,23 @@ double distanceToLine(const QPointF &point, const QLineF &line)
     return QLineF(point, line.pointAt(std::clamp(share, 0.0, 1.0))).length();
 }
 
-QLineF lineOf(const NetworkMap &map, const MapLink &link)
+// The number of the piece of the path that is nearest to the point.
+int nearestPiece(const QPointF &point, const QList<QPointF> &path)
 {
-    return linkLine(map, link);
+    const QList<QLineF> pieces = piecesOf(path);
+    int nearest = 0;
+    for (int i = 1; i < int(pieces.size()); ++i) {
+        if (distanceToLine(point, pieces.at(i)) < distanceToLine(point, pieces.at(nearest)))
+            nearest = i;
+    }
+    return nearest;
+}
+
+double distanceToPath(const QPointF &point, const QList<QPointF> &path)
+{
+    return path.size() < 2
+               ? std::numeric_limits<double>::infinity()
+               : distanceToLine(point, piecesOf(path).at(nearestPiece(point, path)));
 }
 
 } // namespace
@@ -243,6 +260,15 @@ void MapEditor::changeAreaTitle(int index, const QString &title)
     commit(after, m_selection);
 }
 
+void MapEditor::straightenLink(int index)
+{
+    if (index < 0 || index >= m_map.links.size() || m_map.links.at(index).bends.isEmpty())
+        return;
+    NetworkMap after = m_map;
+    after.links[index].bends.clear();
+    commit(after, m_selection);
+}
+
 void MapEditor::enlargeItems(int steps)
 {
     NetworkMap after = m_map;
@@ -289,7 +315,7 @@ MapSelection MapEditor::partAt(const QPointF &position) const
         return part;
     const double reach = LINE_REACH_PIXELS * m_unitsPerPixel;
     for (int i = int(m_map.links.size()) - 1; i >= 0; --i) {
-        if (distanceToLine(position, lineOf(m_map, m_map.links.at(i))) <= reach) {
+        if (distanceToPath(position, linkPath(m_map, m_map.links.at(i))) <= reach) {
             part.links.insert(i);
             return part;
         }
@@ -374,9 +400,11 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
         const QRectF rect = pillOnMap(map, map.nodes.at(pill));
         points = {rect.topLeft(), rect.topRight(), rect.bottomLeft(), rect.bottomRight()};
     } else if (m_selection.count() == 1 && !m_selection.links.isEmpty()) {
-        const QLineF visible = visibleLink(map, map.links.at(*m_selection.links.constBegin()));
-        if (!visible.isNull())
-            points = {visible.p1(), visible.p2()};
+        // The ends, then the bends.
+        const MapLink &link = map.links.at(*m_selection.links.constBegin());
+        const QList<QPointF> visible = visibleLink(map, link);
+        if (!visible.isEmpty())
+            points = QList<QPointF>{visible.first(), visible.last()} + link.bends;
     }
     return points;
 }
@@ -388,17 +416,16 @@ bool MapEditor::pressOnHandle(const QPointF &position)
     };
     const QList<QPointF> points = handles(m_map);
     double nearest = LINE_REACH_PIXELS * m_unitsPerPixel;
-    bool found = false;
-    QPointF handle;
-    for (const QPointF &point : points) {
-        if (distanceTo(point) <= nearest) {
-            nearest = distanceTo(point);
-            found = true;
-            handle = point;
+    int found = -1;
+    for (int i = 0; i < int(points.size()); ++i) {
+        if (distanceTo(points.at(i)) <= nearest) {
+            nearest = distanceTo(points.at(i));
+            found = i;
         }
     }
-    if (!found)
+    if (found < 0)
         return false;
+    const QPointF handle = points.at(found);
     // Zoomed out, a handle covers more than the frame or the line.
     const int node = nodeAt(position);
     const MapSelection label = labelAt(position);
@@ -408,10 +435,17 @@ bool MapEditor::pressOnHandle(const QPointF &position)
     if (node == NO_NODE && !label.isEmpty() && distanceTo(labelRect(label).center()) < nearest)
         return false;
     m_grabbed = m_selection;
+    if (!m_grabbed.links.isEmpty() && found > 1) {
+        m_bend = found - 2;
+        m_isNewBend = false;
+        m_anchor = handle;
+        m_drag = Drag::Bend;
+        return true;
+    }
     if (!m_grabbed.links.isEmpty()) {
         m_movedLink = *m_grabbed.links.constBegin();
         const MapLink &link = m_map.links.at(m_movedLink);
-        const bool atFrom = handle == points.first();
+        const bool atFrom = found == 0;
         m_linkFrom = atFrom ? link.to : link.from;
         m_drag = Drag::Link;
         return true;
@@ -476,6 +510,34 @@ void MapEditor::resizePill(MapNode &pill, const QPointF &shift) const
                                             MAX_ITEM_PERCENT)
                          / PILL_PERCENT_STEP;
     pill.pillPercent = qRound(steps) * PILL_PERCENT_STEP;
+}
+
+bool MapEditor::startNewBend(const QPointF &position)
+{
+    if (m_grabbed.links.isEmpty() || !(m_selection == m_grabbed))
+        return false;
+    const MapLink &link = m_map.links.at(*m_grabbed.links.constBegin());
+    const int uplink = uplinkNode(m_map);
+    if (uplink != NO_NODE && (link.from == uplink || link.to == uplink))
+        return false;
+    m_bend = nearestPiece(position, linkPath(m_map, link));
+    m_isNewBend = true;
+    m_anchor = position;
+    m_drag = Drag::Bend;
+    return true;
+}
+
+void MapEditor::moveBend(NetworkMap &map, const QPointF &position) const
+{
+    MapLink &link = map.links[*m_grabbed.links.constBegin()];
+    if (m_isNewBend)
+        link.bends.insert(m_bend, position);
+    else
+        link.bends[m_bend] = position;
+    // The bend is one farther here: the path begins with the node.
+    const QList<QPointF> path = linkPath(map, link);
+    if (distanceToLine(position, QLineF(path.at(m_bend), path.at(m_bend + 2))) < STRAIGHT_REACH)
+        link.bends.removeAt(m_bend);
 }
 
 MapSelection MapEditor::partsInBand() const
@@ -565,6 +627,9 @@ void MapEditor::pressToSelect(const QPointF &position, Qt::KeyboardModifiers mod
         return;
     }
 
+    if (!adding && startNewBend(position))
+        return;
+
     m_anchor = QPointF();
     if (!m_grabbed.nodes.isEmpty())
         m_anchor = m_map.nodes.at(nodeIndex(m_map, *m_grabbed.nodes.constBegin())).position;
@@ -603,6 +668,10 @@ void MapEditor::move(const QPointF &position)
         m_shown = m_map;
         moveLabel(m_shown, m_anchor + position - m_pressed);
         emit dragged();
+    } else if (m_drag == Drag::Bend) {
+        m_shown = m_map;
+        moveBend(m_shown, onGrid(m_anchor + position - m_pressed));
+        emit dragged();
     }
     emit marksChanged();
 }
@@ -617,6 +686,7 @@ void MapEditor::release()
     case Drag::Move:
     case Drag::Resize:
     case Drag::Label:
+    case Drag::Bend:
         if (m_moved) {
             m_propertiesOnRelease = false; // dragged, not double-clicked
             // Back where it was: not a step.
@@ -791,8 +861,10 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
         if (m_selection.nodes.contains(node.id))
             painter->drawRect(nodeRect(node, m_shown.itemScale()));
     }
-    for (int index : m_selection.links)
-        painter->drawLine(lineOf(m_shown, m_shown.links.at(index)));
+    for (int index : m_selection.links) {
+        const QList<QPointF> path = linkPath(m_shown, m_shown.links.at(index));
+        painter->drawPolyline(path.constData(), int(path.size()));
+    }
     for (int index : m_selection.areas)
         painter->drawRect(m_shown.areas.at(index).rect);
     const double size = HANDLE_PIXELS * unitsPerPixel;

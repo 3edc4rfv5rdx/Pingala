@@ -343,7 +343,7 @@ private slots:
         QCOMPARE(label().center().y(), 0.0);
         drag(editor, label().center(), QPointF(900, 0));
         QVERIFY(label().right()
-                <= visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0).p2().x() + 1e-9);
+                <= visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0).last().x() + 1e-9);
         QCOMPARE(editor.map().links.at(0).labelPlace, 100);
         QCOMPARE(editor.selection().links, QSet<int>{0});
 
@@ -364,6 +364,42 @@ private slots:
         QCOMPARE(editor.map().areas.at(0).rect, QRectF(0, 400, 400, 200));
         editor.undo();
         QCOMPARE(editor.map().areas.at(0).titleY, PLACE_AFTER);
+    }
+
+    void bendsLinks()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        const auto bends = [&editor] { return editor.map().links.at(0).bends; };
+        drag(editor, QPointF(200, 0), QPointF(203, 98)); // the line itself
+        QCOMPARE(bends(), QList<QPointF>{QPointF(200, 100)});
+        QCOMPARE(editor.selection().links, QSet<int>{0});
+        QCOMPARE(editor.undoStack().count(), 1);
+        drag(editor, QPointF(200, 100), QPointF(100, 100)); // the bend
+        QCOMPARE(bends(), QList<QPointF>{QPointF(100, 100)});
+        drag(editor, QPointF(250, 50), QPointF(300, 100)); // the piece after it
+        QCOMPARE(bends(), (QList<QPointF>{QPointF(100, 100), QPointF(300, 100)}));
+        // They go with both nodes, not with one.
+        drag(editor, QPointF(400, 0), QPointF(400, 40));
+        QCOMPARE(bends().last(), QPointF(300, 100));
+        editor.undo();
+        click(editor, QPointF(0, 0));
+        click(editor, QPointF(400, 0), Qt::ControlModifier);
+        drag(editor, QPointF(400, 0), QPointF(400, 40));
+        QCOMPARE(bends(), (QList<QPointF>{QPointF(100, 140), QPointF(300, 140)}));
+        editor.undo();
+        // Back on the straight way it goes away.
+        click(editor, QPointF(200, 100));
+        drag(editor, QPointF(300, 100), QPointF(240, 60));
+        QCOMPARE(bends(), QList<QPointF>{QPointF(100, 100)});
+        editor.straightenLink(0);
+        QVERIFY(bends().isEmpty());
+        const int steps = editor.undoStack().count();
+        drag(editor, QPointF(200, 0), QPointF(260, 4)); // along the line
+        QVERIFY(bends().isEmpty());
+        QCOMPARE(editor.undoStack().count(), steps);
+        editor.undo();
+        QCOMPARE(bends(), QList<QPointF>{QPointF(100, 100)});
     }
 
     void movesLinkToAnotherNode()

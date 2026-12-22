@@ -242,6 +242,10 @@
         <translation>Постійно</translation>
     </message>
     <message>
+        <source>Straighten</source>
+        <translation>Випрямити</translation>
+    </message>
+    <message>
         <source>Make a branch</source>
         <translation>Зробити філією</translation>
     </message>

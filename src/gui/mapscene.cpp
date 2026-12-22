@@ -125,9 +125,7 @@ void MapScene::drawFrames()
     for (const MapLink &link : std::as_const(m_map.links)) {
         if (isOfUplink(link) && !m_uplinkLinesShown)
             continue; // an arrow
-        const QLineF line = visibleLink(m_map, link);
-        if (!line.isNull())
-            lines.append(line);
+        lines += piecesOf(visibleLink(m_map, link));
     }
     for (const MapArea &area : std::as_const(m_map.areas)) {
         AreaItem *frame = new AreaItem(area, lines, m_map.itemScale());
@@ -152,7 +150,7 @@ void MapScene::drawLink(const MapLink &link)
         item = new LinkItem(uplinkArrow(m_map, m_map.nodes.at(node)), link, scale, {},
                             LinkItem::Look::Arrow);
     } else {
-        const QLineF visible = visibleLink(m_map, link);
+        const QList<QPointF> visible = visibleLink(m_map, link);
         item = new LinkItem(visible, link, scale, passedAreas(m_map, link, visible),
                             isOfUplink(link) ? LinkItem::Look::Thin : LinkItem::Look::Line);
     }

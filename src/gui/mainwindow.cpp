@@ -584,6 +584,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *edit = nullptr;
     QAction *link = nullptr;
     QAction *makeBranch = nullptr;
+    QAction *straighten = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
@@ -599,6 +600,10 @@ void MainWindow::showMenu(const QPointF &position)
         if (canLeadToBranch(m_editor->map(), *selection.nodes.constBegin()))
             makeBranch = menu.addAction(tr("Make a branch"));
     }
+    const int bentLink =
+        single && !selection.links.isEmpty() ? *selection.links.constBegin() : -1;
+    if (bentLink >= 0 && !m_editor->map().links.at(bentLink).bends.isEmpty())
+        straighten = menu.addAction(tr("Straighten"));
     if (!selection.nodes.isEmpty())
         marks = addMarks(menu, selection.nodes);
     // A link is copied only together with its nodes.
@@ -632,6 +637,8 @@ void MainWindow::showMenu(const QPointF &position)
         editProperties();
     } else if (chosen && chosen == link) {
         m_editor->startLink();
+    } else if (chosen && chosen == straighten) {
+        m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {

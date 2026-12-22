@@ -105,6 +105,8 @@ struct MapLink
     QString label;
     // Of the label, on the way from 'from' to 'to'.
     int labelPlace = PLACE_MIDDLE;
+    // Where the line turns on its way from 'from' to 'to'.
+    QList<QPointF> bends{};
 };
 
 // A titled frame around a group of nodes.
@@ -157,7 +159,7 @@ inline bool operator==(const MapArea &a, const MapArea &b)
 inline bool operator==(const MapLink &a, const MapLink &b)
 {
     return a.from == b.from && a.to == b.to && a.label == b.label
-           && a.labelPlace == b.labelPlace;
+           && a.labelPlace == b.labelPlace && a.bends == b.bends;
 }
 
 // For every node, the next node on the way from it to the root. The root
@@ -195,6 +197,10 @@ void placeParts(NetworkMap &map);
 // node its whole is linked to as well runs beside the link of the whole, to
 // the whole, PAIR_GAP farther for each part above it: "====" to the one body.
 QLineF linkLine(const NetworkMap &map, const MapLink &link);
+// The points a link goes through: linkLine(), or, when it has bends, from the
+// middle of its node through them to that of the other; empty when a node is
+// not there.
+QList<QPointF> linkPath(const NetworkMap &map, const MapLink &link);
 
 // The map to watch while only the round-the-clock nodes are asked: the rest
 // have no address in it, but for those on the way to a round-the-clock one,

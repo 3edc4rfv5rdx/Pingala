@@ -21,24 +21,28 @@ constexpr double SQUARE_HALF = ICON_RADIUS + 2.0;
 QRectF nodeDrawingRect(const MapNode &node);
 
 // Where things of a map are drawn; 'scale' is that of its drawings and texts.
-// The part of the line between two nodes that is seen; null when they are too
+// The points of the part of a link that is seen; empty when its nodes are too
 // close. It stops short of the square of a node, and at the edge of a pill.
-QLineF visibleLink(const NetworkMap &map, const MapLink &link);
+QList<QPointF> visibleLink(const NetworkMap &map, const MapLink &link);
 // The arrow up from a node, in the place of its link to the way back: that one
 // is kept in a corner of the view, and lines to it would cover the map.
-QLineF uplinkArrow(const NetworkMap &map, const MapNode &node);
+QList<QPointF> uplinkArrow(const NetworkMap &map, const MapNode &node);
 // The same as visibleLink() between two nodes that are no pills.
-QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
+QList<QPointF> visibleLink(const QPointF &from, const QPointF &to, double scale);
+// The straight pieces of the line through the points.
+QList<QLineF> piecesOf(const QList<QPointF> &path);
 // Null when there is no text.
-QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
+QRectF linkLabelRect(const MapLink &link, const QList<QPointF> &visible, double scale);
 QRectF areaTitleRect(const MapArea &area, double scale);
 // Where 'line' crosses the edges of 'frame'.
 QList<QPointF> frameCrossings(const QRectF &frame, const QLineF &line);
 // The areas 'visible', the seen part of 'link', goes through with neither of
 // its nodes inside.
-QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link, const QLineF &visible);
+QList<QRectF> passedAreas(const NetworkMap &map, const MapLink &link,
+                          const QList<QPointF> &visible);
 // Put the text as near as it can stand to where its left top corner is wanted.
-void placeLinkLabel(MapLink &link, const QLineF &visible, double scale, const QPointF &corner);
+void placeLinkLabel(MapLink &link, const QList<QPointF> &visible, double scale,
+                    const QPointF &corner);
 void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 
 // The drawing of a node with its name, its note and its time of answer below
@@ -118,7 +122,7 @@ public:
 
     // 'visible' as visibleLink() gives it; inside the areas of 'passed' it is
     // dashed, as it only goes by.
-    LinkItem(const QLineF &visible, const MapLink &link, double scale,
+    LinkItem(const QList<QPointF> &visible, const MapLink &link, double scale,
              const QList<QRectF> &passed = {}, Look look = Look::Line);
 
     NodeState state() const { return m_state; }
@@ -131,7 +135,7 @@ public:
 
 private:
     Look m_look;
-    QLineF m_line; // null when the nodes are too close to show it
+    QList<QPointF> m_path; // empty when the nodes are too close to show it
     // Of an arrow; null otherwise.
     QPainterPath m_head;
     QString m_label;
