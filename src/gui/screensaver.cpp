@@ -17,9 +17,9 @@ const int POINT_COUNT = 5;
 // The curve is followed by its own fading copies, so many steps apart.
 const int COPY_COUNT = 8;
 const int COPY_STEPS = 10;
-// Parts of the window in one step: across it in 20 to 40 seconds.
-const double MIN_SPEED = 0.001;
-const double MAX_SPEED = 0.002;
+// Parts of the window in one step: across it in 14 to 29 seconds.
+const double MIN_SPEED = 0.0014;
+const double MAX_SPEED = 0.0028;
 // Through all the colours in 40 seconds.
 const double HUE_STEP = 0.001;
 const double SATURATION = 0.8;
