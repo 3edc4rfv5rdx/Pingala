@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Pills and the texts inside them are a quarter larger
 - F: The circle of the way back is smaller still
 - F: Every menu has a border round it
 - I: The test of links going by areas builds without warnings

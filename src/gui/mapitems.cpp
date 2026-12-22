@@ -21,7 +21,7 @@ namespace {
 // Text sizes, in map units.
 const int NAME_SIZE = 18;
 // Of the name and the time of answer inside a pill.
-const int PILL_TEXT_SIZE = 12;
+const int PILL_TEXT_SIZE = 15;
 const int HOST_SIZE = 15;
 // Of the square of a node that is down.
 const double SQUARE_CORNER = 6.0;
@@ -43,10 +43,10 @@ const double LINK_GAP = ICON_RADIUS + 4.0;
 const double AREA_CORNER = 10.0;
 // The radius of the opening in the frame of an area where a link crosses it.
 const double FRAME_GAP = 8.0;
-// The pill of a node leading to a branch: at least half as high as the
-// drawings, and half as wide as the square.
-const double PILL_HEIGHT = ICON_RADIUS;
-const double PILL_MIN_WIDTH = SQUARE_HALF;
+// The pill of a node leading to a branch: lower than the drawings, and at
+// least this large.
+const double PILL_HEIGHT = 1.25 * ICON_RADIUS;
+const double PILL_MIN_WIDTH = 1.25 * SQUARE_HALF;
 // Lines keep their width on screen at any zoom, so zoomed out they cover more
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
