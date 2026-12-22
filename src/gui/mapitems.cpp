@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace pingala {
 
@@ -509,6 +510,26 @@ NodeItem::NodeItem(const MapNode &node, int parts)
 QRectF NodeItem::drawnRect() const
 {
     return m_bounds.adjusted(LINE_MARGIN, LINE_MARGIN, -LINE_MARGIN, -LINE_MARGIN);
+}
+
+QRectF NodeItem::bodyOnMap() const
+{
+    return mapRectToScene(m_pill.isNull() ? m_square : m_pill);
+}
+
+double NodeItem::distanceTo(const QPointF &position) const
+{
+    double nearest = std::numeric_limits<double>::infinity();
+    for (const QRectF &rect :
+         {bodyOnMap(), mapRectToScene(m_nameRect), mapRectToScene(m_noteRect),
+          mapRectToScene(m_rttRect)}) {
+        if (rect.isEmpty())
+            continue;
+        const QPointF inside(std::clamp(position.x(), rect.left(), rect.right()),
+                             std::clamp(position.y(), rect.top(), rect.bottom()));
+        nearest = std::min(nearest, QLineF(position, inside).length());
+    }
+    return nearest;
 }
 
 double NodeItem::placeNote(double top)

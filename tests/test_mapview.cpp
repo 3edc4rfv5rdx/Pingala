@@ -639,6 +639,32 @@ private slots:
         QCOMPARE(view.infoNode(), NO_NODE);
     }
 
+    void eachPartIsFoundAtItsPlace()
+    {
+        NetworkMap map = sampleMap();
+        map.links.clear();
+        map.nodes[0].kind = NodeKind::Hypervisor;
+        map.nodes[1].kind = NodeKind::Ilo;
+        map.nodes.append(node(3, NodeKind::Interface, QPointF()));
+        map.nodes[1].partOf = map.nodes[2].partOf = 1;
+        const double top = drawingBottom(map.nodes.at(0).kind);
+        map.nodes[1].position = QPointF(0, top + PART_HALF_HEIGHT);
+        map.nodes[2].position = QPointF(0, top + 3 * PART_HALF_HEIGHT);
+        // In every order of the nodes, and in every one the scene keeps them.
+        for (int i = 0; i < 10; ++i) {
+            std::swap(map.nodes[1], map.nodes[2]);
+            MapScene scene;
+            scene.setMap(map);
+            QCOMPARE(scene.nodeAt(QPointF(0, 0)), 1);
+            for (const double shift : {-8.0, 0.0, 8.0}) {
+                QCOMPARE(scene.nodeAt(QPointF(0, top + PART_HALF_HEIGHT + shift)), 2);
+                QCOMPARE(scene.nodeAt(QPointF(0, top + 3 * PART_HALF_HEIGHT + shift)), 3);
+            }
+            // The name of the whole is under them.
+            QCOMPARE(scene.nodeAt(QPointF(0, top + 4 * PART_HALF_HEIGHT + 12)), 1);
+        }
+    }
+
     void pillIsDoor()
     {
         NetworkMap map = sampleMap();

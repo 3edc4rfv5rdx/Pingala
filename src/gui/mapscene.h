@@ -51,6 +51,8 @@ public:
     QString nodeText(int id) const;
     // Where the node is drawn with its texts; empty when it is not on the map.
     QRectF nodeBounds(int id) const;
+    // Of its drawing alone.
+    QRectF nodeBody(int id) const;
 
     // All addresses, in this map and the next ones, while this is on.
     void setAllAddressesShown(bool shown);

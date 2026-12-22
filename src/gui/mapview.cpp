@@ -10,6 +10,7 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
@@ -17,6 +18,7 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
+#include <QToolTip>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -57,6 +59,8 @@ MapView::MapView(QWidget *parent)
                               .arg(POPUP_BORDER_PIXELS)
                               .arg(color::TEXT.name()));
     m_info->setAutoFillBackground(true);
+    // A click on it is not one on the node under it.
+    m_info->setAttribute(Qt::WA_NoMousePropagation);
     QHBoxLayout *infoLayout = new QHBoxLayout(m_info);
     m_infoText->setTextFormat(Qt::RichText);
     QPushButton *close = new QPushButton(QString::fromUtf8(CLOSE_SIGN));
@@ -122,6 +126,21 @@ bool MapView::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_title && event->type() == QEvent::LanguageChange)
         m_title->setToolTip(tr("Fit"));
     return QGraphicsView::eventFilter(watched, event);
+}
+
+bool MapView::viewportEvent(QEvent *event)
+{
+    if (event->type() != QEvent::ToolTip)
+        return QGraphicsView::viewportEvent(event);
+    const QHelpEvent *help = static_cast<QHelpEvent *>(event);
+    // Nothing of the nodes under a window or a button.
+    const int node = viewport()->childAt(help->pos())
+                         ? NO_NODE
+                         : m_scene->nodeAt(mapToScene(help->pos()));
+    // It goes away when the mouse leaves the drawing.
+    QToolTip::showText(help->globalPos(), m_scene->nodeText(node), viewport(),
+                       mapFromScene(m_scene->nodeBody(node)).boundingRect());
+    return true;
 }
 
 void MapView::refreshInfo()

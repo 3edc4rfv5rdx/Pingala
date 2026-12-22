@@ -215,15 +215,21 @@ void MapScene::setAllAddressesShown(bool shown)
 
 int MapScene::nodeAt(const QPointF &position) const
 {
-    // A part first: the texts of its whole go round it.
-    for (const bool parts : {true, false}) {
-        for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
-            if (it.value()->isPart() == parts
-                && it.value()->sceneBoundingRect().contains(position))
-                return it.key();
+    // The room round one node reaches over its neighbours, as over the parts of
+    // one body: the nearest is meant, and of equal ones the last, drawn on top.
+    int nearest = NO_NODE;
+    double least = 0;
+    for (const MapNode &node : m_map.nodes) {
+        const NodeItem *item = m_nodes.value(node.id);
+        if (!item || !item->sceneBoundingRect().contains(position))
+            continue;
+        const double distance = item->distanceTo(position);
+        if (nearest == NO_NODE || distance <= least) {
+            nearest = node.id;
+            least = distance;
         }
     }
-    return NO_NODE;
+    return nearest;
 }
 
 int MapScene::doorAt(const QPointF &position) const
@@ -231,12 +237,8 @@ int MapScene::doorAt(const QPointF &position) const
     // The way back is over a pill at the same place.
     if (m_doors.contains(m_uplink) && nodeBounds(m_uplink).contains(position))
         return m_uplink;
-    for (int id : m_doors) {
-        const NodeItem *node = m_nodes.value(id);
-        if (node && node->sceneBoundingRect().contains(position))
-            return id;
-    }
-    return NO_NODE;
+    const int node = nodeAt(position);
+    return m_doors.contains(node) ? node : NO_NODE;
 }
 
 QString MapScene::nodeText(int id) const
@@ -249,6 +251,12 @@ QRectF MapScene::nodeBounds(int id) const
 {
     const NodeItem *node = m_nodes.value(id);
     return node ? node->sceneBoundingRect() : QRectF();
+}
+
+QRectF MapScene::nodeBody(int id) const
+{
+    const NodeItem *node = m_nodes.value(id);
+    return node ? node->bodyOnMap() : QRectF();
 }
 
 void MapScene::setNodeStats(int id, const NodeStats &stats)

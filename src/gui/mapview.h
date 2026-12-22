@@ -83,6 +83,8 @@ signals:
 protected:
     // The title fits the map when it is clicked.
     bool eventFilter(QObject *watched, QEvent *event) override;
+    // The tool tip is of the node a click would take.
+    bool viewportEvent(QEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;

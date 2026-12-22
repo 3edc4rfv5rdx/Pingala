@@ -47,12 +47,12 @@ QRectF nodeRect(const MapNode &node, double scale)
     return scaled.translated(node.position);
 }
 
-// The pill where it stands on the map.
-QRectF pillOnMap(const NetworkMap &map, const MapNode &pill)
+// The drawing of the node where it stands on the map.
+QRectF drawingOnMap(const NetworkMap &map, const MapNode &node)
 {
-    const QRectF drawing = nodeDrawingRect(pill);
+    const QRectF drawing = nodeDrawingRect(node);
     const double scale = map.itemScale();
-    return QRectF(drawing.topLeft() * scale, drawing.size() * scale).translated(pill.position);
+    return QRectF(drawing.topLeft() * scale, drawing.size() * scale).translated(node.position);
 }
 
 double onGrid(double value)
@@ -294,8 +294,10 @@ int MapEditor::nodeAt(const QPointF &position) const
     for (const bool parts : {true, false}) {
         for (int i = int(m_map.nodes.size()) - 1; i >= 0; --i) {
             const MapNode &node = m_map.nodes.at(i);
+            // A part has no texts under it, but maybe another part.
             if ((node.partOf != NO_NODE) == parts
-                && nodeRect(node, m_map.itemScale()).contains(position))
+                && (parts ? drawingOnMap(m_map, node) : nodeRect(node, m_map.itemScale()))
+                       .contains(position))
                 return node.id;
         }
     }
@@ -397,7 +399,7 @@ QList<QPointF> MapEditor::handles(const NetworkMap &map) const
             }
         }
     } else if (const int pill = resizablePill(); pill >= 0) {
-        const QRectF rect = pillOnMap(map, map.nodes.at(pill));
+        const QRectF rect = drawingOnMap(map, map.nodes.at(pill));
         points = {rect.topLeft(), rect.topRight(), rect.bottomLeft(), rect.bottomRight()};
     } else if (m_selection.count() == 1 && !m_selection.links.isEmpty()) {
         // The ends, then the bends.

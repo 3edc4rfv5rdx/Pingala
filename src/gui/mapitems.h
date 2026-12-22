@@ -73,6 +73,11 @@ public:
     QRectF boundingRect() const override { return m_bounds; }
     // The same without the room left for the width of the lines.
     QRectF drawnRect() const;
+    // Where its drawing is on the map, without the texts and any room round it.
+    QRectF bodyOnMap() const;
+    // How far the place of the map is from its drawing and the texts under it;
+    // 0 on them.
+    double distanceTo(const QPointF &position) const;
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
                QWidget *widget) override;
 
