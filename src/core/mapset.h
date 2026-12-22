@@ -81,10 +81,13 @@ class MapSet
 public:
     // Reads the map of 'path' and those watched with it, out of its folder:
     // when a main map there leads to it, that one is at the top, otherwise the
-    // map itself is. False when the map of 'path' cannot be read, with the
-    // reason in 'error'; the set is empty then.
-    bool load(const QString &path, QString &error);
-    // The same with 'map' in the place of what the file of 'path' holds.
+    // map itself is. The map of 'top' is preferred to both while it leads
+    // here. False when the map of 'path' cannot be read, with the reason in
+    // 'error'; the set is empty then.
+    bool load(const QString &path, QString &error, const QString &top = QString());
+    // The same with 'map' in the place of what the file of 'path' holds. When
+    // that is a map of this set, the set keeps its top, and those of its maps
+    // that cannot be read any more stay as they were, told in problems().
     void load(const QString &path, const NetworkMap &map);
 
     const QList<SetMap> &maps() const { return m_maps; }
@@ -110,12 +113,14 @@ public:
 private:
     struct Read
     {
+        // There is a map, though maybe not out of the file: 'error' tells.
         bool ok = false;
         NetworkMap map;
         QString error;
     };
 
-    bool build(const QString &asGiven, const NetworkMap *given, QString &error);
+    bool build(const QString &asGiven, const NetworkMap *given, const QString &wantedTop,
+               QString &error);
     // The map at the top and all it leads to; what is wrong on the way goes to
     // 'problems'.
     QList<SetMap> treeOf(const QString &top, const QHash<QString, Read> &read,

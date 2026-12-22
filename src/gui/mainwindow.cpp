@@ -1168,7 +1168,9 @@ void MainWindow::renameMap()
         if (!JsonFile::backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
             errors.append(writeError);
     }
-    openMap(path);
+    // Copied: the set is read anew.
+    const QString top = m_shown == 0 ? path : m_set.maps().first().path;
+    openMap(path, top);
     if (!errors.isEmpty())
         QMessageBox::warning(this, title, errors.join(QLatin1Char('\n')));
 }
@@ -1382,13 +1384,13 @@ void MainWindow::openCurrentMap()
         openMap(paths.isEmpty() ? AppSettings::mapsFolder() : paths.first());
 }
 
-void MainWindow::openMap(const QString &path)
+void MainWindow::openMap(const QString &path, const QString &top)
 {
     m_path = QFileInfo(path).absoluteFilePath();
     m_backedUp = false;
     m_saveError.clear();
     QString error;
-    m_hasMap = m_set.load(m_path, error);
+    m_hasMap = m_set.load(m_path, error, top);
     if (!QFileInfo(m_path).isFile())
         error = withPlace(path, tr("no map"));
     m_shown = m_set.indexOf(m_path);

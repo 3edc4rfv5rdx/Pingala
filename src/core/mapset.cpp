@@ -117,15 +117,15 @@ int nextBranchNumber(const QString &folder, int own)
     return number;
 }
 
-bool MapSet::load(const QString &path, QString &error)
+bool MapSet::load(const QString &path, QString &error, const QString &top)
 {
-    return build(path, nullptr, error);
+    return build(path, nullptr, top.isEmpty() ? QString() : absolute(top), error);
 }
 
 void MapSet::load(const QString &path, const NetworkMap &map)
 {
     QString error;
-    build(path, &map, error);
+    build(path, &map, indexOf(path) < 0 ? QString() : m_maps.first().path, error);
 }
 
 int MapSet::indexOf(const QString &path) const
@@ -178,7 +178,8 @@ QList<int> MapSet::behind(int index, int node) const
     return ids;
 }
 
-bool MapSet::build(const QString &asGiven, const NetworkMap *given, QString &error)
+bool MapSet::build(const QString &asGiven, const NetworkMap *given, const QString &wantedTop,
+                   QString &error)
 {
     const QString path = absolute(asGiven);
     QStringList paths = mapFilesIn(QFileInfo(path).absolutePath());
@@ -199,6 +200,24 @@ bool MapSet::build(const QString &asGiven, const NetworkMap *given, QString &err
         if (branch != NO_BRANCH)
             branches[branch].append(each);
     }
+    // An edit of one map must not end the watching of another whose file has
+    // been broken or removed meanwhile.
+    if (given && !wantedTop.isEmpty()) {
+        for (const SetMap &known : std::as_const(m_maps)) {
+            Read &file = read[known.path];
+            if (file.ok)
+                continue;
+            if (!paths.contains(known.path)) {
+                MapFile::read(known.path, file.map, file.error); // tells why
+                // Given another name, the file is read under that one.
+                const int branch = known.fileName.branch;
+                if (branch != NO_BRANCH && !branches.contains(branch))
+                    branches[branch].append(known.path);
+            }
+            file.ok = true;
+            file.map = known.map;
+        }
+    }
 
     m_maps.clear();
     m_problems.clear();
@@ -208,19 +227,23 @@ bool MapSet::build(const QString &asGiven, const NetworkMap *given, QString &err
         return false;
     }
 
-    // The first main map that leads to this one is at the top.
-    QString top = path;
-    for (const QString &each : std::as_const(paths)) {
-        const Read &file = read.value(each);
-        if (!file.ok || !file.map.isMain)
-            continue;
+    const auto leadsHere = [&](const QString &from) {
         QStringList ignored;
-        const QList<SetMap> tree = treeOf(each, read, branches, ignored);
-        const bool leads = std::any_of(tree.cbegin(), tree.cend(),
-                                       [&path](const SetMap &map) { return map.path == path; });
-        if (leads) {
-            top = each;
-            break;
+        const QList<SetMap> tree = treeOf(from, read, branches, ignored);
+        return std::any_of(tree.cbegin(), tree.cend(),
+                           [&path](const SetMap &map) { return map.path == path; });
+    };
+    // The one wanted, or the first main map that leads to this one.
+    QString top = path;
+    if (read.value(wantedTop).ok && leadsHere(wantedTop)) {
+        top = wantedTop;
+    } else {
+        for (const QString &each : std::as_const(paths)) {
+            const Read &file = read.value(each);
+            if (file.ok && file.map.isMain && leadsHere(each)) {
+                top = each;
+                break;
+            }
         }
     }
     m_maps = treeOf(top, read, branches, m_problems);
@@ -238,6 +261,8 @@ QList<SetMap> MapSet::treeOf(const QString &top, const QHash<QString, Read> &rea
     first.fileName = parseMapFileName(top);
     first.map = read.value(top).map;
     tree.append(first);
+    if (!read.value(top).error.isEmpty())
+        problems.append(read.value(top).error);
     QSet<QString> taken = {top};
     for (int i = 0; i < int(tree.size()); ++i) {
         // Copied: the list grows.
@@ -259,10 +284,10 @@ QList<SetMap> MapSet::treeOf(const QString &top, const QHash<QString, Read> &rea
                 continue;
             }
             const Read &file = read.value(path);
-            if (!file.ok) {
+            if (!file.error.isEmpty())
                 problems.append(file.error);
+            if (!file.ok)
                 continue;
-            }
             taken.insert(path);
             SetMap branch;
             branch.path = path;

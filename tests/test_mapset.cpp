@@ -276,6 +276,72 @@ private slots:
         QVERIFY(set.joinedId(0, 1) != NO_NODE);
     }
 
+    void keepsTopThroughEdits()
+    {
+        QTemporaryDir folder;
+        NetworkMap top = mainMap(5);
+        write(folder, QStringLiteral("A.json"), top); // a main map, first by name
+        write(folder, QStringLiteral("B.json"), top);
+        top.isMain = false;
+        write(folder, QStringLiteral("C.json"), top);
+        write(folder, QStringLiteral("05.Branch.json"), branchMap(true));
+        const QString branchPath = folder.filePath(QStringLiteral("05.Branch.json"));
+        NetworkMap edited = branchMap(true);
+        edited.nodes[1].maintenance = true;
+        // The second of two main maps, and one that is no main map.
+        for (const QString &name : {QStringLiteral("B.json"), QStringLiteral("C.json")}) {
+            const QString topPath = folder.filePath(name);
+            MapSet set;
+            QString error;
+            QVERIFY2(set.load(topPath, error), qPrintable(error));
+            const int core = set.joinedId(0, 1);
+            set.load(branchPath, edited);
+            QCOMPARE(set.maps().size(), 2);
+            QCOMPARE(set.maps().first().path, topPath);
+            QCOMPARE(set.indexOf(branchPath), 1);
+            QCOMPARE(set.joinedId(0, 1), core);
+            // As after a rename.
+            QVERIFY2(set.load(branchPath, error, topPath), qPrintable(error));
+            QCOMPARE(set.maps().first().path, topPath);
+        }
+    }
+
+    void keepsMapsUnreadableSince()
+    {
+        QTemporaryDir folder;
+        write(folder, QStringLiteral("Main.json"), mainMap(5));
+        write(folder, QStringLiteral("05.Branch.json"), branchMap(true));
+        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
+        const QString branchPath = folder.filePath(QStringLiteral("05.Branch.json"));
+        MapSet set;
+        QString error;
+        QVERIFY2(set.load(mainPath, error), qPrintable(error));
+        QFile file(mainPath);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("{");
+        file.close();
+        set.load(branchPath, branchMap(true)); // broken
+        QCOMPARE(set.maps().size(), 2);
+        QCOMPARE(set.joined().nodes.size(), 3);
+        QCOMPARE(set.problems().size(), 1);
+        QVERIFY(QFile::remove(mainPath));
+        set.load(branchPath, branchMap(true)); // gone
+        QCOMPARE(set.maps().size(), 2);
+        QCOMPARE(set.problems().size(), 1);
+        write(folder, QStringLiteral("Main.json"), mainMap(5));
+        set.load(branchPath, branchMap(true)); // back again
+        QCOMPARE(set.maps().size(), 2);
+        QVERIFY(set.problems().isEmpty());
+        QVERIFY(QFile::remove(branchPath));
+        set.load(mainPath, mainMap(5));
+        QCOMPARE(set.maps().size(), 2);
+        QCOMPARE(set.problems().size(), 1);
+        // No longer led to, it is not missed.
+        set.load(mainPath, mainMap(NO_BRANCH));
+        QCOMPARE(set.maps().size(), 1);
+        QVERIFY(set.problems().isEmpty());
+    }
+
     void failsOnUnreadableMap()
     {
         QTemporaryDir folder;

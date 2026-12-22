@@ -43,8 +43,8 @@ public:
     ~MainWindow() override;
 
     // Shows the map of this file, or in its place what is wrong with it, and
-    // watches it with its set.
-    void openMap(const QString &path);
+    // watches it with its set. 'top' is the map wanted at the top of the set.
+    void openMap(const QString &path, const QString &top = QString());
     // Shows the map chosen last, or the first one in the maps folder.
     void openCurrentMap();
 

@@ -992,6 +992,18 @@ private slots:
         QCOMPARE(view->infoNode(), 2);
         click(view->mapScene()->nodeBounds(1).center()); // the way back
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+
+        // An edit of the branch keeps the map above it, a main one or not.
+        main.isMain = false;
+        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
+        window.openMap(mainPath);
+        click(QPointF(400, 0));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(editor);
+        editor->setFlag({2}, &MapNode::maintenance, true);
+        click(view->mapScene()->nodeBounds(1).center());
+        QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());
     }
 
