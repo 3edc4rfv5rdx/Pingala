@@ -322,11 +322,12 @@ private slots:
         QTemporaryDir folder;
         const QDateTime now = QDateTime::currentDateTime().addSecs(-600);
         const auto add = [&folder](const QDateTime &time, const char *node, NodeState from,
-                                   NodeState to) {
+                                   NodeState to, const char *host = "") {
             HistoryEvent event;
             event.time = time;
             event.map = QStringLiteral("Main");
             event.node = QLatin1String(node);
+            event.host = QLatin1String(host);
             event.from = from;
             event.to = to;
             event.lastedSeconds = 5;
@@ -351,7 +352,7 @@ private slots:
         QTableWidget *events = tables.at(summariesFirst ? 1 : 0);
         QCOMPARE(summaries->rowCount(), 1); // only SW went down
         QCOMPARE(summaries->item(0, 1)->text(), QStringLiteral("SW"));
-        QCOMPARE(summaries->item(0, 2)->text(), QStringLiteral("1"));
+        QCOMPARE(summaries->item(0, 3)->text(), QStringLiteral("1"));
         QCOMPARE(events->rowCount(), 4);
         QCOMPARE(events->item(0, 2)->text(), QStringLiteral("SW")); // the newest first
 
@@ -361,6 +362,21 @@ private slots:
         QComboBox *node = dialog.findChild<QComboBox *>();
         node->setCurrentIndex(0); // all of them
         QCOMPARE(events->rowCount(), 4);
+
+        // Two of one name: a line for each, told apart by the address.
+        add(now.addSecs(100), "WAN", NodeState::Up, NodeState::Down, "10.0.0.1");
+        add(now.addSecs(100), "WAN", NodeState::Up, NodeState::Down, "10.0.0.2");
+        add(now.addSecs(110), "WAN", NodeState::Down, NodeState::Up, "10.0.0.1");
+        HistoryDialog again(folder.path());
+        node = again.findChild<QComboBox *>();
+        const int first = node->findText(QStringLiteral("Main: WAN (10.0.0.1)"));
+        QVERIFY(first > 0);
+        QVERIFY(node->findText(QStringLiteral("Main: WAN (10.0.0.2)")) > 0);
+        QVERIFY(node->findText(QStringLiteral("Main: SW")) > 0);
+        node->setCurrentIndex(first);
+        const QList<QTableWidget *> tablesAgain = again.findChildren<QTableWidget *>();
+        QTableWidget *eventsAgain = tablesAgain.at(summariesFirst ? 1 : 0);
+        QCOMPARE(eventsAgain->rowCount(), 3); // its two and the start
     }
 
     void statusCountsNodes()

@@ -169,12 +169,39 @@ private slots:
 
         const QList<NodeSummary> summaries = summarize(all, start.addSecs(1000));
         QCOMPARE(summaries.size(), 3);
-        QCOMPARE(summaries.at(0).node, QStringLiteral("A"));
+        QCOMPARE(summaries.at(0).place.node, QStringLiteral("A"));
         QCOMPARE(summaries.at(0).downSeconds, 60);
-        QCOMPARE(summaries.at(1).node, QStringLiteral("B"));
+        QCOMPARE(summaries.at(1).place.node, QStringLiteral("B"));
         QCOMPARE(summaries.at(1).downSeconds, 60);
-        QCOMPARE(summaries.at(2).node, QStringLiteral("B2"));
+        QCOMPARE(summaries.at(2).place.node, QStringLiteral("B2"));
         QCOMPARE(summaries.at(2).downSeconds, 30);
+    }
+
+    void tellsNodesOfOneNameApart()
+    {
+        const QDateTime ten(QDate(2026, 12, 21), QTime(10, 0));
+        const QString first = QStringLiteral("10.0.0.1");
+        const QString second = QStringLiteral("10.0.0.2");
+        const auto wan = [&ten](const QString &host, int minute, NodeState from, NodeState to) {
+            HistoryEvent event =
+                change(ten.addSecs(minute * 60), QStringLiteral("WAN"), from, to, 60);
+            event.host = host;
+            return event;
+        };
+        const QList<HistoryEvent> events{
+            wan(first, 0, NodeState::Up, NodeState::Down),
+            wan(second, 0, NodeState::Up, NodeState::Down),
+            wan(first, 5, NodeState::Down, NodeState::Up),
+            wan(second, 120, NodeState::Down, NodeState::Up),
+        };
+        const QList<NodeSummary> summaries = summarize(events, ten.addDays(1));
+        QCOMPARE(summaries.size(), 2);
+        QCOMPARE(summaries.at(0).place.host, second);
+        QCOMPARE(summaries.at(0).falls, 1);
+        QCOMPARE(summaries.at(0).downSeconds, 120 * 60);
+        QCOMPARE(summaries.at(1).place.host, first);
+        QCOMPARE(summaries.at(1).falls, 1);
+        QCOMPARE(summaries.at(1).downSeconds, 5 * 60);
     }
 
     void endsDownAtCrash()
@@ -193,9 +220,9 @@ private slots:
         };
         const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
         QCOMPARE(summaries.size(), 2);
-        QCOMPARE(summaries.at(0).node, b);
+        QCOMPARE(summaries.at(0).place.node, b);
         QCOMPARE(summaries.at(0).downSeconds, 50 + 30);
-        QCOMPARE(summaries.at(1).node, a);
+        QCOMPARE(summaries.at(1).place.node, a);
         QCOMPARE(summaries.at(1).downSeconds, 60);
     }
 
@@ -219,10 +246,10 @@ private slots:
         };
         const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
         QCOMPARE(summaries.size(), 2);
-        QCOMPARE(summaries.at(0).node, b); // the longest down first
+        QCOMPARE(summaries.at(0).place.node, b); // the longest down first
         QCOMPARE(summaries.at(0).falls, 0);
         QCOMPARE(summaries.at(0).downSeconds, 3600);
-        QCOMPARE(summaries.at(1).node, a);
+        QCOMPARE(summaries.at(1).place.node, a);
         QCOMPARE(summaries.at(1).falls, 3);
         QCOMPARE(summaries.at(1).downSeconds, 60 + 60 + 90); // still down at the end
     }

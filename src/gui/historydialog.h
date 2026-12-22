@@ -4,6 +4,8 @@
 
 #include <QDialog>
 
+#include <optional>
+
 class QComboBox;
 class QDateEdit;
 class QLabel;
@@ -25,8 +27,8 @@ private:
     void load();
     void showSummaries();
     void showEvents();
-    // The node chosen; an empty map and node for all.
-    QPair<QString, QString> chosenNode() const;
+    // The node chosen; nothing for all.
+    std::optional<HistoryPlace> chosenNode() const;
 
     QString m_folder;
     QList<HistoryEvent> m_events;

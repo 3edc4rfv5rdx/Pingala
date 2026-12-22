@@ -14,6 +14,20 @@
 
 namespace pingala {
 
+// Where a node of the joined map is drawn, and its address. The history
+// tells nodes apart by all three: a node given another address is another one,
+// and nodes of one name with no address are one.
+struct HistoryPlace
+{
+    QString map;
+    QString node;
+    QString host;
+};
+
+bool operator==(const HistoryPlace &a, const HistoryPlace &b);
+bool operator<(const HistoryPlace &a, const HistoryPlace &b);
+size_t qHash(const HistoryPlace &place, size_t seed = 0);
+
 // One line of the history: a node has changed its state, or the program has
 // started or stopped.
 struct HistoryEvent
@@ -34,6 +48,8 @@ struct HistoryEvent
     NodeState to = NodeState::Unknown;
     // How long the state before has lasted; -1 when that is not known.
     qint64 lastedSeconds = -1;
+
+    HistoryPlace place() const { return {map, node, host}; }
 };
 
 bool operator==(const HistoryEvent &a, const HistoryEvent &b);
@@ -47,16 +63,6 @@ std::optional<NodeState> stateFromCode(const QString &code);
 QString csvLine(const QStringList &fields);
 // A line read back; false when a quote is not closed.
 bool parseCsvLine(const QString &line, QStringList &fields);
-
-// Where a node of the joined map is drawn, and its address.
-struct HistoryPlace
-{
-    QString map;
-    QString node;
-    QString host;
-};
-
-bool operator==(const HistoryPlace &a, const HistoryPlace &b);
 
 // Tells what has changed since the states were seen last.
 class HistoryRecorder
@@ -82,8 +88,7 @@ private:
 // How often a node went down in a period, and for how long in all.
 struct NodeSummary
 {
-    QString map;
-    QString node;
+    HistoryPlace place;
     int falls = 0;
     qint64 downSeconds = 0;
 };

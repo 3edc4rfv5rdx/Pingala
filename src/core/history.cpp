@@ -5,7 +5,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QPair>
 #include <QRegularExpression>
 #include <QTextStream>
 
@@ -132,7 +131,7 @@ HistoryEvent changeAt(const HistoryPlace &place, NodeState from, NodeState to,
 void sortByPlace(QList<HistoryEvent> &events)
 {
     std::sort(events.begin(), events.end(), [](const HistoryEvent &a, const HistoryEvent &b) {
-        return std::tie(a.map, a.node, a.host) < std::tie(b.map, b.node, b.host);
+        return a.place() < b.place();
     });
 }
 
@@ -153,6 +152,16 @@ bool operator==(const HistoryEvent &a, const HistoryEvent &b)
 bool operator==(const HistoryPlace &a, const HistoryPlace &b)
 {
     return a.map == b.map && a.node == b.node && a.host == b.host;
+}
+
+bool operator<(const HistoryPlace &a, const HistoryPlace &b)
+{
+    return std::tie(a.map, a.node, a.host) < std::tie(b.map, b.node, b.host);
+}
+
+size_t qHash(const HistoryPlace &place, size_t seed)
+{
+    return qHashMulti(seed, place.map, place.node, place.host);
 }
 
 QString stateCode(NodeState state)
@@ -253,16 +262,16 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
 
 QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end)
 {
-    QHash<QPair<QString, QString>, NodeSummary> summaries;
+    QHash<HistoryPlace, NodeSummary> summaries;
     // Of the nodes down now, since when; not known for those down before the
     // first of the events.
-    QHash<QPair<QString, QString>, QDateTime> downSince;
-    const auto endDown = [&](const QPair<QString, QString> &key, const QDateTime &time) {
+    QHash<HistoryPlace, QDateTime> downSince;
+    const auto endDown = [&](const HistoryPlace &key, const QDateTime &time) {
         summaries[key].downSeconds += std::max<qint64>(0, downSince.take(key).secsTo(time));
     };
     const auto endAll = [&](const QDateTime &time) {
-        const QList<QPair<QString, QString>> down = downSince.keys();
-        for (const auto &key : down)
+        const QList<HistoryPlace> down = downSince.keys();
+        for (const HistoryPlace &key : down)
             endDown(key, time);
     };
     QDateTime lastTime; // of the event before
@@ -274,19 +283,17 @@ QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime 
             endAll(event.kind == HistoryEvent::Kind::Stopped ? event.time : before);
             continue;
         }
-        const QPair<QString, QString> key(event.map, event.node);
+        const HistoryPlace key = event.place();
         const bool wasDown = isDown(event.from);
         const bool nowDown = isDown(event.to);
         if (!wasDown && nowDown) {
             NodeSummary &summary = summaries[key];
-            summary.map = event.map;
-            summary.node = event.node;
+            summary.place = key;
             ++summary.falls;
             downSince.insert(key, event.time);
         } else if (wasDown && !nowDown) {
             NodeSummary &summary = summaries[key];
-            summary.map = event.map;
-            summary.node = event.node;
+            summary.place = key;
             if (downSince.contains(key))
                 endDown(key, event.time);
             else if (event.lastedSeconds > 0)
@@ -297,8 +304,8 @@ QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime 
 
     QList<NodeSummary> list = summaries.values();
     std::sort(list.begin(), list.end(), [](const NodeSummary &a, const NodeSummary &b) {
-        return std::tie(b.downSeconds, b.falls, a.map, a.node)
-               < std::tie(a.downSeconds, a.falls, b.map, b.node);
+        return std::tie(b.downSeconds, b.falls, a.place)
+               < std::tie(a.downSeconds, a.falls, b.place);
     });
     return list;
 }

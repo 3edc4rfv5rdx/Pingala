@@ -10,7 +10,7 @@
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPair>
+#include <QHash>
 #include <QSet>
 #include <QSplitter>
 #include <QTableWidget>
@@ -34,9 +34,9 @@ QTableWidgetItem *stateItem(NodeState state)
     return item;
 }
 
-QVariant keyData(const QString &map, const QString &node)
+QVariant keyData(const HistoryPlace &place)
 {
-    return QStringList{map, node};
+    return QStringList{place.map, place.node, place.host};
 }
 
 } // namespace
@@ -47,7 +47,7 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
     , m_from(new QDateEdit)
     , m_to(new QDateEdit)
     , m_node(new QComboBox)
-    , m_summaries(newDataTable({tr("Map"), tr("Node"), tr("Falls"), tr("Down for")}))
+    , m_summaries(newDataTable({tr("Map"), tr("Node"), tr("Address"), tr("Falls"), tr("Down for")}))
     , m_table(newDataTable({tr("Time"), tr("Map"), tr("Node"), tr("Address"), tr("Was"),
                             tr("Became"), tr("Lasted")}))
     , m_errors(new QLabel)
@@ -104,10 +104,12 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
     load();
 }
 
-QPair<QString, QString> HistoryDialog::chosenNode() const
+std::optional<HistoryPlace> HistoryDialog::chosenNode() const
 {
     const QStringList key = m_node->currentData().toStringList();
-    return key.size() == 2 ? qMakePair(key.at(0), key.at(1)) : QPair<QString, QString>();
+    if (key.size() != 3)
+        return std::nullopt;
+    return HistoryPlace{key.at(0), key.at(1), key.at(2)};
 }
 
 void HistoryDialog::load()
@@ -124,13 +126,18 @@ void HistoryDialog::load()
 
     // The nodes of the period; the one chosen stays when it is among them.
     const QVariant chosen = m_node->currentData();
-    QList<QPair<QString, QString>> nodes;
-    QSet<QPair<QString, QString>> seen;
+    QList<HistoryPlace> nodes;
+    QSet<HistoryPlace> seen;
+    QHash<QString, int> sameTitle;
+    const auto titleOf = [](const HistoryPlace &place) {
+        return place.map + QLatin1String(": ") + place.node;
+    };
     for (const HistoryEvent &event : std::as_const(m_events)) {
-        const QPair<QString, QString> key(event.map, event.node);
+        const HistoryPlace key = event.place();
         if (event.kind == HistoryEvent::Kind::State && !seen.contains(key)) {
             seen.insert(key);
             nodes.append(key);
+            ++sameTitle[titleOf(key)];
         }
     }
     std::sort(nodes.begin(), nodes.end());
@@ -138,8 +145,13 @@ void HistoryDialog::load()
         const QSignalBlocker blocker(m_node);
         m_node->clear();
         m_node->addItem(tr("All nodes"), QVariant());
-        for (const auto &[map, node] : std::as_const(nodes))
-            m_node->addItem(map + QLatin1String(": ") + node, keyData(map, node));
+        for (const HistoryPlace &place : std::as_const(nodes)) {
+            QString title = titleOf(place);
+            // The address tells nodes of one name apart.
+            if (sameTitle.value(title) > 1 && !place.host.isEmpty())
+                title += QLatin1String(" (") + place.host + QLatin1Char(')');
+            m_node->addItem(title, keyData(place));
+        }
         m_node->setCurrentIndex(qMax(0, m_node->findData(chosen)));
     }
     showSummaries();
@@ -156,12 +168,13 @@ void HistoryDialog::showSummaries()
     for (const NodeSummary &summary : summaries) {
         const int row = m_summaries->rowCount();
         m_summaries->insertRow(row);
-        QTableWidgetItem *map = new QTableWidgetItem(summary.map);
-        map->setData(Qt::UserRole, keyData(summary.map, summary.node));
+        QTableWidgetItem *map = new QTableWidgetItem(summary.place.map);
+        map->setData(Qt::UserRole, keyData(summary.place));
         m_summaries->setItem(row, 0, map);
-        m_summaries->setItem(row, 1, new QTableWidgetItem(summary.node));
-        m_summaries->setItem(row, 2, new QTableWidgetItem(QString::number(summary.falls)));
-        m_summaries->setItem(row, 3, new QTableWidgetItem(StateText::duration(
+        m_summaries->setItem(row, 1, new QTableWidgetItem(summary.place.node));
+        m_summaries->setItem(row, 2, new QTableWidgetItem(summary.place.host));
+        m_summaries->setItem(row, 3, new QTableWidgetItem(QString::number(summary.falls)));
+        m_summaries->setItem(row, 4, new QTableWidgetItem(StateText::duration(
                                          summary.downSeconds * MS_PER_SECOND)));
     }
     m_summaries->resizeColumnsToContents();
@@ -169,14 +182,13 @@ void HistoryDialog::showSummaries()
 
 void HistoryDialog::showEvents()
 {
-    const QPair<QString, QString> chosen = chosenNode();
-    const bool all = chosen.first.isEmpty() && chosen.second.isEmpty();
+    const std::optional<HistoryPlace> chosen = chosenNode();
     m_table->setRowCount(0);
     for (auto it = m_events.crbegin(); it != m_events.crend(); ++it) {
         const HistoryEvent &event = *it;
         const bool state = event.kind == HistoryEvent::Kind::State;
         // The start and the stop of the program are shown with every node.
-        if (state && !all && qMakePair(event.map, event.node) != chosen)
+        if (state && chosen && !(event.place() == *chosen))
             continue;
         const int row = m_table->rowCount();
         m_table->insertRow(row);
