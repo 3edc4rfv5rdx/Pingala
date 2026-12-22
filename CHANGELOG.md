@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: README lists what the program does, point by point
 - I: The specification tells that all its stages are done
 - N: Notify in work hours too in the settings runs the script at any time
 - E: The type of a pill can no longer be changed, which could take its branch away
