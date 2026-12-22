@@ -92,11 +92,14 @@ struct NodeSummary
     int falls = 0;
     qint64 downSeconds = 0;
 };
-// Of the nodes that went down or were down in these events, given in their
-// order: the longest down first. Down counts until the node works again or is
-// no longer watched, the program stops, or 'end'. Of a program that started
-// with no stop before, nothing is known after its last event.
-QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end);
+// Of the nodes that went down or were down from 'begin' to 'end', the longest
+// down first. The events are given in their order, with those before and after:
+// they tell what was down when the period began, and whether the program was
+// there when it ended. Down counts until the node works again or is no longer
+// watched, or the program stops. Of a program that started with no stop
+// before, nothing is known after its last event.
+QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &begin,
+                             const QDateTime &end);
 
 // The history is kept in a folder as a CSV file for each month,
 // "2026-12.csv"; that of this month and of the one before are kept.
@@ -114,7 +117,9 @@ public:
     // the order of the files. What cannot be read goes to 'errors'.
     static QList<HistoryEvent> read(const QString &folder, const QDate &from, const QDate &to,
                                     QStringList &errors);
-    // Removes the files of the months before the one before 'today'.
+    // The first day of the months kept: that of the month before 'today'.
+    static QDate oldestKept(const QDate &today);
+    // Removes the files of the months before those kept.
     static void prune(const QString &folder, const QDate &today);
 };
 

@@ -17,6 +17,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <iterator>
 
 namespace pingala {
 
@@ -55,7 +56,7 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
     setWindowTitle(tr("History"));
     const QDate today = QDate::currentDate();
     // All that is kept: this month and the one before.
-    m_from->setDate(QDate(today.year(), today.month(), 1).addMonths(-1));
+    m_from->setDate(HistoryFiles::oldestKept(today));
     m_to->setDate(today);
     for (QDateEdit *edit : {m_from, m_to}) {
         edit->setDisplayFormat(QLatin1String(DATE_FORMAT));
@@ -115,7 +116,19 @@ std::optional<HistoryPlace> HistoryDialog::chosenNode() const
 void HistoryDialog::load()
 {
     QStringList errors;
-    m_events = HistoryFiles::read(m_folder, m_from->date(), m_to->date(), errors);
+    // The events around the period tell what was down when it began, and of a
+    // crash in it that the next start shows.
+    const QDate from = m_from->date();
+    const QDate to = m_to->date();
+    const QDate today = QDate::currentDate();
+    m_allEvents = HistoryFiles::read(m_folder, std::min(from, HistoryFiles::oldestKept(today)),
+                                     std::max(to, today), errors);
+    m_events.clear();
+    std::copy_if(m_allEvents.cbegin(), m_allEvents.cend(), std::back_inserter(m_events),
+                 [&from, &to](const HistoryEvent &event) {
+                     const QDate day = event.time.date();
+                     return day >= from && day <= to;
+                 });
     if (errors.size() > SHOWN_ERRORS) {
         const qsizetype more = errors.size() - SHOWN_ERRORS;
         errors = errors.mid(0, SHOWN_ERRORS);
@@ -132,14 +145,21 @@ void HistoryDialog::load()
     const auto titleOf = [](const HistoryPlace &place) {
         return place.map + QLatin1String(": ") + place.node;
     };
+    const auto addPlace = [&](const HistoryPlace &place) {
+        if (seen.contains(place))
+            return;
+        seen.insert(place);
+        nodes.append(place);
+        ++sameTitle[titleOf(place)];
+    };
     for (const HistoryEvent &event : std::as_const(m_events)) {
-        const HistoryPlace key = event.place();
-        if (event.kind == HistoryEvent::Kind::State && !seen.contains(key)) {
-            seen.insert(key);
-            nodes.append(key);
-            ++sameTitle[titleOf(key)];
-        }
+        if (event.kind == HistoryEvent::Kind::State)
+            addPlace(event.place());
     }
+    // One down all through the period has no event in it.
+    const QList<NodeSummary> summed = summaries();
+    for (const NodeSummary &summary : summed)
+        addPlace(summary.place);
     std::sort(nodes.begin(), nodes.end());
     {
         const QSignalBlocker blocker(m_node);
@@ -154,16 +174,20 @@ void HistoryDialog::load()
         }
         m_node->setCurrentIndex(qMax(0, m_node->findData(chosen)));
     }
-    showSummaries();
+    showSummaries(summed);
     showEvents();
 }
 
-void HistoryDialog::showSummaries()
+QList<NodeSummary> HistoryDialog::summaries() const
 {
     // A period that goes on until now is summed up until now.
     const QDateTime now = QDateTime::currentDateTime();
     const QDateTime periodEnd(m_to->date().addDays(1), QTime(0, 0));
-    const QList<NodeSummary> summaries = summarize(m_events, std::min(now, periodEnd));
+    return summarize(m_allEvents, m_from->date().startOfDay(), std::min(now, periodEnd));
+}
+
+void HistoryDialog::showSummaries(const QList<NodeSummary> &summaries)
+{
     m_summaries->setRowCount(0);
     for (const NodeSummary &summary : summaries) {
         const int row = m_summaries->rowCount();

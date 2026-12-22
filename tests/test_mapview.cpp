@@ -22,6 +22,7 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDir>
 #include <QFile>
 #include <QGraphicsScene>
@@ -377,6 +378,35 @@ private slots:
         const QList<QTableWidget *> tablesAgain = again.findChildren<QTableWidget *>();
         QTableWidget *eventsAgain = tablesAgain.at(summariesFirst ? 1 : 0);
         QCOMPARE(eventsAgain->rowCount(), 3); // its two and the start
+    }
+
+    void historyListsNodeDownAllPeriod()
+    {
+        QTemporaryDir folder;
+        HistoryEvent event;
+        event.time = QDateTime::currentDateTime().addDays(-2);
+        event.map = QStringLiteral("Main");
+        event.node = QStringLiteral("SW");
+        event.from = NodeState::Up;
+        event.to = NodeState::Down;
+        QString error;
+        QVERIFY2(HistoryFiles::append(folder.path(), event, error), qPrintable(error));
+        HistoryDialog dialog(folder.path());
+        const QDate today = QDate::currentDate();
+        const QList<QDateEdit *> dates = dialog.findChildren<QDateEdit *>();
+        for (QDateEdit *date : dates)
+            date->setDate(today);
+        QTableWidget *summaries = nullptr;
+        QTableWidget *events = nullptr;
+        const QList<QTableWidget *> tables = dialog.findChildren<QTableWidget *>();
+        for (QTableWidget *table : tables)
+            (table->columnCount() == 5 ? summaries : events) = table;
+        QVERIFY(summaries && events);
+        QCOMPARE(events->rowCount(), 0); // none today
+        QCOMPARE(summaries->rowCount(), 1);
+        QCOMPARE(summaries->item(0, 3)->text(), QStringLiteral("0"));
+        emit summaries->cellClicked(0, 0);
+        QCOMPARE(dialog.findChild<QComboBox *>()->currentText(), QStringLiteral("Main: SW"));
     }
 
     void statusCountsNodes()

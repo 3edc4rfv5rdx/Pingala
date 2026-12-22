@@ -260,49 +260,63 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
     return ends + changes;
 }
 
-QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &end)
+QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &begin,
+                             const QDateTime &end)
 {
     QHash<HistoryPlace, NodeSummary> summaries;
+    // Only what lies within the period counts.
+    const auto addDown = [&](const HistoryPlace &key, const QDateTime &from, const QDateTime &to) {
+        const qint64 seconds = std::max(from, begin).secsTo(std::min(to, end));
+        if (seconds > 0)
+            summaries[key].downSeconds += seconds;
+    };
     // Of the nodes down now, since when; not known for those down before the
     // first of the events.
     QHash<HistoryPlace, QDateTime> downSince;
-    const auto endDown = [&](const HistoryPlace &key, const QDateTime &time) {
-        summaries[key].downSeconds += std::max<qint64>(0, downSince.take(key).secsTo(time));
-    };
     const auto endAll = [&](const QDateTime &time) {
-        const QList<HistoryPlace> down = downSince.keys();
-        for (const HistoryPlace &key : down)
-            endDown(key, time);
+        for (auto it = downSince.cbegin(); it != downSince.cend(); ++it)
+            addDown(it.key(), it.value(), time);
+        downSince.clear();
     };
     QDateTime lastTime; // of the event before
+    QDateTime lastStart; // of the program
     for (const HistoryEvent &event : events) {
         const QDateTime before = std::exchange(lastTime, event.time);
         if (event.kind != HistoryEvent::Kind::State) {
             // After a stop nothing is down any more. A start that finds
             // something down follows a crash.
-            endAll(event.kind == HistoryEvent::Kind::Stopped ? event.time : before);
+            const bool stopped = event.kind == HistoryEvent::Kind::Stopped;
+            endAll(stopped ? event.time : before);
+            if (!stopped)
+                lastStart = event.time;
             continue;
         }
         const HistoryPlace key = event.place();
         const bool wasDown = isDown(event.from);
         const bool nowDown = isDown(event.to);
         if (!wasDown && nowDown) {
-            NodeSummary &summary = summaries[key];
-            summary.place = key;
-            ++summary.falls;
+            if (event.time >= begin && event.time < end)
+                ++summaries[key].falls;
             downSince.insert(key, event.time);
         } else if (wasDown && !nowDown) {
-            NodeSummary &summary = summaries[key];
-            summary.place = key;
-            if (downSince.contains(key))
-                endDown(key, event.time);
-            else if (event.lastedSeconds > 0)
-                summary.downSeconds += event.lastedSeconds;
+            QDateTime since = downSince.take(key);
+            if (!since.isValid() && event.lastedSeconds > 0) {
+                since = event.time.addSecs(-event.lastedSeconds);
+                // The time before a stop is counted already.
+                if (lastStart.isValid())
+                    since = std::max(since, lastStart);
+            }
+            if (since.isValid())
+                addDown(key, since, event.time);
         }
     }
     endAll(end);
 
-    QList<NodeSummary> list = summaries.values();
+    QList<NodeSummary> list;
+    for (auto it = summaries.begin(); it != summaries.end(); ++it) {
+        it->place = it.key();
+        list.append(*it);
+    }
     std::sort(list.begin(), list.end(), [](const NodeSummary &a, const NodeSummary &b) {
         return std::tie(b.downSeconds, b.falls, a.place)
                < std::tie(a.downSeconds, a.falls, b.place);
@@ -372,9 +386,14 @@ QList<HistoryEvent> HistoryFiles::read(const QString &folder, const QDate &from,
     return events;
 }
 
+QDate HistoryFiles::oldestKept(const QDate &today)
+{
+    return monthStart(today).addMonths(-1);
+}
+
 void HistoryFiles::prune(const QString &folder, const QDate &today)
 {
-    const QDate oldestKept = monthStart(today).addMonths(-1);
+    const QDate oldest = oldestKept(today);
     static const QRegularExpression pattern{QLatin1String(FILE_PATTERN)};
     const QStringList names = QDir(folder).entryList(QDir::Files);
     for (const QString &name : names) {
@@ -382,7 +401,7 @@ void HistoryFiles::prune(const QString &folder, const QDate &today)
         if (!match.hasMatch())
             continue;
         const QDate month(match.captured(1).toInt(), match.captured(2).toInt(), 1);
-        if (month.isValid() && month < oldestKept)
+        if (month.isValid() && month < oldest)
             QFile::remove(QDir(folder).filePath(name));
     }
 }

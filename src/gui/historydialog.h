@@ -25,12 +25,16 @@ public:
 private:
     // Reads the files of the period anew.
     void load();
-    void showSummaries();
+    // Those of the period.
+    QList<NodeSummary> summaries() const;
+    void showSummaries(const QList<NodeSummary> &summaries);
     void showEvents();
     // The node chosen; nothing for all.
     std::optional<HistoryPlace> chosenNode() const;
 
     QString m_folder;
+    // All that are kept, and those of the period.
+    QList<HistoryEvent> m_allEvents;
     QList<HistoryEvent> m_events;
     QDateEdit *m_from;
     QDateEdit *m_to;

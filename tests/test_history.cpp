@@ -167,7 +167,7 @@ private slots:
         states.insert(2, NodeState::Up);
         all += recorder.update(states, places, start.addSecs(100));
 
-        const QList<NodeSummary> summaries = summarize(all, start.addSecs(1000));
+        const QList<NodeSummary> summaries = summarize(all, start, start.addSecs(1000));
         QCOMPARE(summaries.size(), 3);
         QCOMPARE(summaries.at(0).place.node, QStringLiteral("A"));
         QCOMPARE(summaries.at(0).downSeconds, 60);
@@ -194,7 +194,7 @@ private slots:
             wan(first, 5, NodeState::Down, NodeState::Up),
             wan(second, 120, NodeState::Down, NodeState::Up),
         };
-        const QList<NodeSummary> summaries = summarize(events, ten.addDays(1));
+        const QList<NodeSummary> summaries = summarize(events, ten, ten.addDays(1));
         QCOMPARE(summaries.size(), 2);
         QCOMPARE(summaries.at(0).place.host, second);
         QCOMPARE(summaries.at(0).falls, 1);
@@ -218,7 +218,7 @@ private slots:
             change(nine.addSecs(510), b, NodeState::Unknown, NodeState::Down, 10),
             change(nine.addSecs(540), b, NodeState::Down, NodeState::Up, 30),
         };
-        const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
+        const QList<NodeSummary> summaries = summarize(events, nine, nine.addSecs(1000));
         QCOMPARE(summaries.size(), 2);
         QCOMPARE(summaries.at(0).place.node, b);
         QCOMPARE(summaries.at(0).downSeconds, 50 + 30);
@@ -244,7 +244,8 @@ private slots:
             change(nine.addSecs(910), a, NodeState::Unknown, NodeState::Down, 10),
             change(nine.addSecs(915), b, NodeState::Up, NodeState::Degraded, 10),
         };
-        const QList<NodeSummary> summaries = summarize(events, nine.addSecs(1000));
+        const QList<NodeSummary> summaries =
+            summarize(events, nine.addSecs(-7200), nine.addSecs(1000));
         QCOMPARE(summaries.size(), 2);
         QCOMPARE(summaries.at(0).place.node, b); // the longest down first
         QCOMPARE(summaries.at(0).falls, 0);
@@ -252,6 +253,71 @@ private slots:
         QCOMPARE(summaries.at(1).place.node, a);
         QCOMPARE(summaries.at(1).falls, 3);
         QCOMPARE(summaries.at(1).downSeconds, 60 + 60 + 90); // still down at the end
+        // Of the hour of the other one only what lies within the period.
+        const QList<NodeSummary> later =
+            summarize(events, nine.addSecs(-600), nine.addSecs(1000));
+        QCOMPARE(later.size(), 2);
+        QCOMPARE(later.at(0).downSeconds, 600);
+        QCOMPARE(later.at(1).downSeconds, 60 + 60 + 90);
+    }
+
+    void countsOnlyWithinPeriod()
+    {
+        const QDateTime midnight(QDate(2026, 12, 21), QTime(0, 0));
+        const QString a = QStringLiteral("A");
+        const QString b = QStringLiteral("B");
+        const QString c = QStringLiteral("C");
+        const QList<HistoryEvent> events{
+            change(midnight.addDays(-3), b, NodeState::Up, NodeState::Down, 10),
+            change(midnight.addDays(-2), c, NodeState::Up, NodeState::Down, 10),
+            change(midnight.addDays(-2).addSecs(60), c, NodeState::Down, NodeState::Up, 60),
+            change(midnight.addDays(-1), a, NodeState::Up, NodeState::Down, 10),
+            change(midnight.addSecs(8 * 3600), b, NodeState::Down, NodeState::Up,
+                   (3 * 24 + 8) * 3600),
+        };
+        const QList<NodeSummary> summaries = summarize(events, midnight, midnight.addDays(1));
+        QCOMPARE(summaries.size(), 2); // the third was well again before
+        QCOMPARE(summaries.at(0).place.node, a);
+        QCOMPARE(summaries.at(0).falls, 0);
+        QCOMPARE(summaries.at(0).downSeconds, 24 * 3600);
+        QCOMPARE(summaries.at(1).place.node, b);
+        QCOMPARE(summaries.at(1).falls, 0);
+        QCOMPARE(summaries.at(1).downSeconds, 8 * 3600);
+    }
+
+    void knowsOfCrashInPeriodBefore()
+    {
+        const QDateTime midnight(QDate(2026, 12, 21), QTime(0, 0));
+        const QString a = QStringLiteral("A");
+        const QString b = QStringLiteral("B");
+        const QDateTime evening = midnight.addSecs(-4 * 3600);
+        const QList<HistoryEvent> events{
+            change(evening, a, NodeState::Up, NodeState::Down, 10),
+            change(evening.addSecs(600), b, NodeState::Up, NodeState::Degraded, 10),
+            program(midnight.addSecs(3600), HistoryEvent::Kind::Started), // no stop before
+            change(midnight.addSecs(3610), b, NodeState::Unknown, NodeState::Down, 10),
+        };
+        const QList<NodeSummary> summaries = summarize(events, midnight.addDays(-1), midnight);
+        QCOMPARE(summaries.size(), 1); // the other one fell after the period
+        QCOMPARE(summaries.at(0).place.node, a);
+        QCOMPARE(summaries.at(0).falls, 1);
+        QCOMPARE(summaries.at(0).downSeconds, 600);
+    }
+
+    void countsTimeBeforeStopOnce()
+    {
+        const QDateTime nine(QDate(2026, 12, 21), QTime(9, 0));
+        const QString a = QStringLiteral("A");
+        // The program could not be restarted and goes on.
+        const QList<HistoryEvent> events{
+            change(nine, a, NodeState::Up, NodeState::Down, 10),
+            program(nine.addSecs(60), HistoryEvent::Kind::Stopped),
+            program(nine.addSecs(61), HistoryEvent::Kind::Started),
+            change(nine.addSecs(100), a, NodeState::Down, NodeState::Up, 100),
+        };
+        const QList<NodeSummary> summaries = summarize(events, nine, nine.addSecs(1000));
+        QCOMPARE(summaries.size(), 1);
+        QCOMPARE(summaries.at(0).downSeconds, 60 + 39);
     }
 
     void keepsTwoMonths()
