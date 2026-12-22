@@ -3,6 +3,7 @@
 #include "alarms.h"
 #include "alarmsound.h"
 #include "appsettings.h"
+#include "dialogs.h"
 #include "historydialog.h"
 #include "jsonio.h"
 #include "language.h"
@@ -38,12 +39,10 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
-#include <QInputDialog>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPalette>
@@ -214,6 +213,7 @@ MainWindow::~MainWindow()
     // The steps are deleted after this window has ceased to be one, and tell
     // of it.
     disconnect(&m_editor->undoStack(), nullptr, this, nullptr);
+    putDialogsAside(false); // its screensaver goes with it
 }
 
 void MainWindow::createEditMenu()
@@ -330,7 +330,7 @@ void MainWindow::removeSelected()
     question.setTextFormat(Qt::PlainText); // names come from the user
     question.setDefaultButton(QMessageBox::Yes);
     setTextPixels(&question, EDIT_TEXT_PIXELS);
-    if (question.exec() == QMessageBox::Yes)
+    if (execDialog(question) == QMessageBox::Yes)
         m_editor->removeSelected();
 }
 
@@ -346,7 +346,7 @@ bool MainWindow::editProperties()
     }
     PropertiesDialog dialog(m_editor, m_monitor->config(), taken, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
-    return dialog.exec() == QDialog::Accepted;
+    return execDialog(dialog) == QDialog::Accepted;
 }
 
 void MainWindow::editSettings()
@@ -355,7 +355,7 @@ void MainWindow::editSettings()
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
                           language, AppSettings::confirmQuit(), m_pingPaused, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
-    if (dialog.exec() != QDialog::Accepted)
+    if (execDialog(dialog) != QDialog::Accepted)
         return;
     AppSettings::setMonitorConfig(dialog.config());
     applyAlarmConfig(dialog.alarms());
@@ -412,7 +412,7 @@ void MainWindow::showAbout()
     });
     connect(ok, &QPushButton::clicked, &box, &QDialog::accept);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
-    box.exec();
+    execDialog(box);
     if (checkAsked)
         m_updater->checkNow(this);
 }
@@ -427,7 +427,7 @@ void MainWindow::showHelp()
                         + QDir::toNativeSeparators(path),
                     QMessageBox::Ok, this);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
-    box.exec();
+    execDialog(box);
 }
 
 void MainWindow::showAvailableUpdate()
@@ -464,7 +464,7 @@ void MainWindow::restartWith(const QString &program)
     QMessageBox box(QMessageBox::Warning, Updater::checkNowTitle(),
                     Updater::cannotStartText(program), QMessageBox::Ok, this);
     setTextPixels(&box, EDIT_TEXT_PIXELS);
-    box.exec();
+    execDialog(box);
 }
 
 void MainWindow::showHistory()
@@ -473,7 +473,7 @@ void MainWindow::showHistory()
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     const QSize kept = AppSettings::historySize();
     dialog.resize(kept.isValid() ? kept : size() * HISTORY_SHARE);
-    dialog.exec();
+    execDialog(dialog);
     AppSettings::setHistorySize(dialog.size());
 }
 
@@ -948,10 +948,7 @@ void MainWindow::showScreensaver(bool on)
 {
     m_screens->setCurrentIndex(on ? m_screens->indexOf(m_screensaver) : 0);
     m_alarms->sound().setSilent(on);
-    // They would stay over the screensaver.
-    const QList<PingDialog *> pings = findChildren<PingDialog *>();
-    for (PingDialog *dialog : pings)
-        dialog->setVisible(!on);
+    putDialogsAside(on); // they would stay over the screensaver
     if (!on)
         m_view->setFocus(); // lost when the map was hidden
 }
@@ -1075,10 +1072,11 @@ void MainWindow::listMaps()
 
 void MainWindow::browseForMap()
 {
-    const QString path = QFileDialog::getOpenFileName(
-        this, QString(), AppSettings::mapsFolder(), QLatin1String(MAP_FILE_FILTER));
-    if (!path.isEmpty())
-        chooseMap(path);
+    QFileDialog dialog(this, QString(), AppSettings::mapsFolder(),
+                       QLatin1String(MAP_FILE_FILTER));
+    dialog.setFileMode(QFileDialog::ExistingFile);
+    if (execDialog(dialog) == QDialog::Accepted)
+        chooseMap(dialog.selectedFiles().constFirst());
 }
 
 void MainWindow::chooseMap(const QString &path)
@@ -1113,10 +1111,8 @@ QString MainWindow::createMapFile(const QString &title, int number, QString name
         addNode(map, back);
     }
     while (true) {
-        bool ok = false;
-        name = QInputDialog::getText(this, title, tr("Name"), QLineEdit::Normal, name, &ok)
-                   .trimmed();
-        if (!ok || name.isEmpty())
+        name = askLine(this, title, tr("Name"), name);
+        if (name.isEmpty())
             return QString();
         const QString path = QDir(folder).absoluteFilePath(
             isBranch ? branchFileName(number, name) : name + QLatin1String(MAP_FILE_SUFFIX));
@@ -1132,7 +1128,7 @@ QString MainWindow::createMapFile(const QString &title, int number, QString name
         }
         if (error.isEmpty() && MapFile::write(path, map, error))
             return path;
-        QMessageBox::warning(this, title, error);
+        warn(this, title, error);
     }
 }
 
@@ -1154,10 +1150,8 @@ void MainWindow::renameMap()
         return;
     const QString title = tr("Rename");
     const QString oldName = mapName(m_path);
-    bool ok = false;
-    const QString name =
-        QInputDialog::getText(this, title, tr("Name"), QLineEdit::Normal, oldName, &ok).trimmed();
-    if (!ok || name.isEmpty() || name == oldName)
+    const QString name = askLine(this, title, tr("Name"), oldName);
+    if (name.isEmpty() || name == oldName)
         return;
     const QString oldPath = m_path;
     const QDir folder = QFileInfo(oldPath).absoluteDir();
@@ -1175,7 +1169,7 @@ void MainWindow::renameMap()
     };
     if (!error.isEmpty() || !renameMapFile(oldPath, path, rename, m_set.maps(), backUpFile,
                                               error)) {
-        QMessageBox::warning(this, title, error);
+        warn(this, title, error);
         return;
     }
     if (AppSettings::currentMap() == oldPath)
@@ -1216,7 +1210,7 @@ void MainWindow::createBranch(int node)
         m_saveError.isEmpty() ? m_set.problems().join(QLatin1Char('\n')) : m_saveError;
     m_editor->undo();
     QFile::remove(path);
-    QMessageBox::warning(this, title, error);
+    warn(this, title, error);
 }
 
 bool MainWindow::saveMap()
@@ -1257,8 +1251,8 @@ bool MainWindow::leaveMap()
 {
     if (m_saveError.isEmpty() || saveMap())
         return true;
-    if (QMessageBox::warning(this, mapName(m_path), m_saveError,
-                             QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
+    if (warn(this, mapName(m_path), m_saveError, QMessageBox::Discard | QMessageBox::Cancel,
+             QMessageBox::Cancel)
         != QMessageBox::Discard)
         return false;
     takeSavedMap();
@@ -1549,7 +1543,7 @@ bool MainWindow::mayQuit()
     // Space, which acknowledges alarms, must not end the program.
     question.setDefaultButton(QMessageBox::Cancel);
     setTextPixels(&question, EDIT_TEXT_PIXELS);
-    return question.exec() == QMessageBox::Yes;
+    return execDialog(question) == QMessageBox::Yes;
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

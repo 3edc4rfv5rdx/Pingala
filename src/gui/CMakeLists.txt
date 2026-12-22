@@ -11,6 +11,7 @@ add_library(pingala_gui STATIC
     alarmsound.h alarmsound.cpp
     appsettings.h appsettings.cpp
     datatable.h datatable.cpp
+    dialogs.h dialogs.cpp
     formdialog.h formdialog.cpp
     historydialog.h historydialog.cpp
     language.h language.cpp

@@ -1,5 +1,6 @@
 #include "updater.h"
 
+#include "dialogs.h"
 #include "version.h"
 
 #include <QDesktopServices>
@@ -148,7 +149,7 @@ void Updater::offer(const UpdateInfo &info)
     QPushButton *update = box.addButton(tr("Update"), QMessageBox::AcceptRole);
     box.addButton(tr("Later"), QMessageBox::RejectRole);
     box.setDefaultButton(update);
-    box.exec();
+    execDialog(box);
     if (box.clickedButton() != update)
         return;
     // Nothing here to replace: the build is on its release's page.
@@ -274,7 +275,7 @@ void Updater::askRestart(const QString &program, const UpdateInfo &info)
     QPushButton *restart = box.addButton(tr("Restart"), QMessageBox::AcceptRole);
     box.addButton(tr("Later"), QMessageBox::RejectRole);
     box.setDefaultButton(restart);
-    box.exec();
+    execDialog(box);
     if (box.clickedButton() == restart)
         emit restartAsked(program);
 }
@@ -295,7 +296,7 @@ void Updater::message(const QString &text, bool error)
     QMessageBox box(error ? QMessageBox::Warning : QMessageBox::Information, checkNowTitle(),
                     text, QMessageBox::Ok, m_window);
     box.setFont(m_font);
-    box.exec();
+    execDialog(box);
 }
 
 } // namespace pingala

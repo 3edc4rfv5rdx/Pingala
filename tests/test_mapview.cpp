@@ -1,6 +1,7 @@
 #include "alarms.h"
 #include "alarmsound.h"
 #include "appsettings.h"
+#include "dialogs.h"
 #include "historydialog.h"
 #include "jsonio.h"
 #include "language.h"
@@ -27,6 +28,7 @@
 #include <QFile>
 #include <QGraphicsScene>
 #include <QImage>
+#include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
@@ -1425,6 +1427,41 @@ private slots:
         QTest::keyClick(&window, Qt::Key_A);
         QVERIFY(!screensaver->isVisible());
         AppSettings::setScreenSchedule(ScreenSchedule());
+    }
+
+    void screensaverHidesDialogs()
+    {
+        MainWindow window;
+        window.openMap(QStringLiteral("/nowhere.json"));
+        window.show();
+        ScreenKeeper *keeper = window.findChild<ScreenKeeper *>();
+        QVERIFY(keeper);
+        QDialog beside(&window);
+        beside.show();
+        QInputDialog dialog(&window);
+        dialog.setTextValue(QStringLiteral("before"));
+        bool shownBefore = false;
+        bool hidden = false;
+        bool shownAfter = false;
+        QTimer::singleShot(200, [&] {
+            shownBefore = dialog.isVisible() && beside.isVisible();
+            dialog.setTextValue(QStringLiteral("typed"));
+            keeper->startScreensaver();
+        });
+        QTimer::singleShot(500, [&] {
+            hidden = !dialog.isVisible() && !beside.isVisible();
+            QTest::keyClick(&window, Qt::Key_A);
+        });
+        QTimer::singleShot(800, [&] {
+            shownAfter = dialog.isVisible() && beside.isVisible();
+            dialog.accept();
+        });
+        QCOMPARE(execDialog(dialog), int(QDialog::Accepted));
+        QVERIFY(shownBefore);
+        QVERIFY(hidden);
+        QVERIFY(shownAfter);
+        QCOMPARE(dialog.textValue(), QStringLiteral("typed"));
+        QVERIFY(window.close());
     }
 
     void screensaverMoves()
