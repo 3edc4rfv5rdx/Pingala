@@ -18,6 +18,7 @@ public:
     static constexpr int GATHER_MS = 10000;
 
     explicit ScriptNotifier(int gatherMs = GATHER_MS, QObject *parent = nullptr);
+    // What is gathered is sent at once, and a script that runs may finish.
     ~ScriptNotifier() override;
 
     // The path of the script; empty: nothing is sent.
@@ -32,6 +33,8 @@ signals:
 
 private:
     void send();
+    // The lines gathered as one text; there are none then.
+    QString takeMessage();
     void setError(const QString &error);
 
     QString m_script;
@@ -39,7 +42,8 @@ private:
     QString m_error;
     QTimer m_gatherTimer;
     QTimer m_killTimer;
-    QProcess m_process;
+    // Deleted in the destructor, but not while it runs.
+    QProcess *m_process;
 };
 
 } // namespace pingala

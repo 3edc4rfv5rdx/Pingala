@@ -52,6 +52,22 @@ private slots:
         QVERIFY(notifier.error().isEmpty());
     }
 
+    void sendsWhatIsGatheredAtTheEnd()
+    {
+        QTemporaryDir folder;
+        const QString script =
+            writeScript(folder, "sleep 1\nprintf 'done\\n' >> \"$(dirname \"$0\")/sent\"\n");
+        {
+            ScriptNotifier notifier(QUICK_MS);
+            notifier.setScript(script);
+            notifier.add(QStringLiteral("first"));
+            QTRY_COMPARE(sentBy(folder), QByteArray("1|Pingala\nfirst\n"));
+            notifier.add(QStringLiteral("second")); // the script is still busy
+        }
+        QTRY_VERIFY(sentBy(folder).contains("1|Pingala\nsecond\n"));
+        QTRY_COMPARE(sentBy(folder).count("done\n"), 2); // both have finished
+    }
+
     void tellsOfFailure()
     {
         QTemporaryDir folder;
