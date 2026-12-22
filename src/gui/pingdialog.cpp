@@ -1,5 +1,6 @@
 #include "pingdialog.h"
 
+#include "appsettings.h"
 #include "datatable.h"
 #include "jsonio.h"
 #include "statetext.h"
@@ -48,7 +49,8 @@ PingDialog::PingDialog(const QString &name, const QString &host, int timeoutMs,
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(parts, 1);
     layout->addWidget(buttons);
-    resize(DIALOG_SIZE);
+    const QSize kept = AppSettings::pingSize();
+    resize(kept.isValid() ? kept : DIALOG_SIZE);
 
     connect(m_ping, &HostPing::ended, this,
             [this](const QTime &sentAt, PingOutcome outcome, double rttMs) {
@@ -63,6 +65,11 @@ PingDialog::PingDialog(const QString &name, const QString &host, int timeoutMs,
             [this](const QString &error) { addLine(QTime::currentTime(), error); });
     showRoute();
     m_ping->start();
+}
+
+PingDialog::~PingDialog()
+{
+    AppSettings::setPingSize(size());
 }
 
 QString PingDialog::host() const

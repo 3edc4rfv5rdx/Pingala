@@ -72,7 +72,7 @@ const int EDIT_TEXT_PIXELS = 22;
 const int MESSAGE_TEXT_PIXELS = 20;
 const int OVERLAY_TEXT_PIXELS = 24;
 const int OVERLAY_GAP = 20;
-// Of the window, taken by that of the history.
+// Of the window, taken by that of the history until it is resized.
 const double HISTORY_SHARE = 0.8;
 const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
@@ -465,8 +465,10 @@ void MainWindow::showHistory()
 {
     HistoryDialog dialog(AppSettings::historyFolder(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
-    dialog.resize(size() * HISTORY_SHARE);
+    const QSize kept = AppSettings::historySize();
+    dialog.resize(kept.isValid() ? kept : size() * HISTORY_SHARE);
     dialog.exec();
+    AppSettings::setHistorySize(dialog.size());
 }
 
 void MainWindow::applyAlarmConfig(const AlarmConfig &config)

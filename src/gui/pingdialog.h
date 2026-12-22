@@ -23,6 +23,9 @@ public:
     PingDialog(const QString &name, const QString &host, int timeoutMs,
                const QHash<QString, QString> &names, QWidget *parent = nullptr);
 
+    // Keeps the size for the next one, also when the program quits.
+    ~PingDialog() override;
+
     QString host() const;
 
 private:

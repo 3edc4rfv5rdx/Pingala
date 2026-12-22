@@ -5,6 +5,7 @@
 #include "statetracker.h"
 
 #include <QByteArray>
+#include <QSize>
 #include <QString>
 
 namespace pingala {
@@ -53,6 +54,12 @@ public:
 
     static QByteArray windowGeometry();
     static void setWindowGeometry(const QByteArray &geometry);
+    // Of the windows of Ping and of the history, as they were closed last;
+    // not valid before that.
+    static QSize pingSize();
+    static void setPingSize(const QSize &size);
+    static QSize historySize();
+    static void setHistorySize(const QSize &size);
 };
 
 } // namespace pingala

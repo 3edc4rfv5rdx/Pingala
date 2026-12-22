@@ -46,6 +46,8 @@ const char KEY_ONLY_ROUND_THE_CLOCK[] = "offHours/onlyRoundTheClock";
 const char KEY_NOTIFY_SCRIPT[] = "offHours/notifyScript";
 const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
+const char KEY_PING_SIZE[] = "window/pingSize";
+const char KEY_HISTORY_SIZE[] = "window/historySize";
 // Where the install puts the help, from the folder of the program.
 const char INSTALLED_HELP_FILE[] = "../share/pingala/help/help.html";
 
@@ -356,6 +358,26 @@ QByteArray AppSettings::windowGeometry()
 void AppSettings::setWindowGeometry(const QByteArray &geometry)
 {
     writeValue(KEY_WINDOW_GEOMETRY, geometry);
+}
+
+QSize AppSettings::pingSize()
+{
+    return readValue(KEY_PING_SIZE).toSize();
+}
+
+void AppSettings::setPingSize(const QSize &size)
+{
+    writeValue(KEY_PING_SIZE, size);
+}
+
+QSize AppSettings::historySize()
+{
+    return readValue(KEY_HISTORY_SIZE).toSize();
+}
+
+void AppSettings::setHistorySize(const QSize &size)
+{
+    writeValue(KEY_HISTORY_SIZE, size);
 }
 
 } // namespace pingala
