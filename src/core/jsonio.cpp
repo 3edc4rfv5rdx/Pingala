@@ -205,8 +205,7 @@ bool JsonFile::read(const QString &path, QJsonObject &root, QString &error)
     const QByteArray data = file.readAll();
     // A folder or a failing disk opens, but does not read.
     if (file.error() != QFileDevice::NoError) {
-        error = withPlace(path, tr("cannot read") + QLatin1String(" (")
-                                    + file.errorString() + QLatin1Char(')'));
+        error = cannotRead(path, file.errorString());
         return false;
     }
     return parse(data, path, root, error);
@@ -230,22 +229,32 @@ bool JsonFile::backUp(const QString &path, QString &error)
         error = withPlace(folder, tr("cannot write"));
         return false;
     }
-    QFile::remove(backup);
     QFile current(path);
-    if (current.copy(backup))
-        return true;
-    error = cannotWrite(backup, current.errorString());
-    return false;
+    if (!current.open(QIODevice::ReadOnly)) {
+        error = cannotOpen(path, current.errorString());
+        return false;
+    }
+    const QByteArray data = current.readAll();
+    if (current.error() != QFileDevice::NoError) {
+        error = cannotRead(path, current.errorString());
+        return false;
+    }
+    return replace(backup, data, error);
 }
 
 bool JsonFile::write(const QString &path, const QJsonObject &root, QString &error)
+{
+    return replace(path, QJsonDocument(root).toJson(), error);
+}
+
+bool JsonFile::replace(const QString &path, const QByteArray &data, QString &error)
 {
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         error = cannotWrite(path, file.errorString());
         return false;
     }
-    file.write(QJsonDocument(root).toJson());
+    file.write(data);
     // Also tells of a failure of the writing itself.
     if (!file.commit()) {
         error = cannotWrite(path, file.errorString());
@@ -257,6 +266,12 @@ bool JsonFile::write(const QString &path, const QJsonObject &root, QString &erro
 QString JsonFile::cannotOpen(const QString &path, const QString &reason)
 {
     return withPlace(path, tr("cannot open") + QLatin1String(" (") + reason
+                               + QLatin1Char(')'));
+}
+
+QString JsonFile::cannotRead(const QString &path, const QString &reason)
+{
+    return withPlace(path, tr("cannot read") + QLatin1String(" (") + reason
                                + QLatin1Char(')'));
 }
 

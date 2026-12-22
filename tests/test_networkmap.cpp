@@ -232,6 +232,25 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void failedBackupLeavesFormerOne()
+    {
+        QTemporaryDir folder;
+        // Something that is there and cannot be read as a file.
+        const QString path = folder.filePath(QStringLiteral("a.json"));
+        QVERIFY(QDir().mkpath(path));
+        const QString backup = JsonFile::backupPath(path);
+        QVERIFY(QDir().mkpath(QFileInfo(backup).absolutePath()));
+        QFile former(backup);
+        QVERIFY(former.open(QIODevice::WriteOnly));
+        former.write("former");
+        former.close();
+        QString error;
+        QVERIFY(!JsonFile::backUp(path, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(former.open(QIODevice::ReadOnly));
+        QCOMPARE(former.readAll(), QByteArray("former"));
+    }
+
     void wayBackHasNoMarks()
     {
         QTemporaryDir folder;

@@ -1081,6 +1081,46 @@ private slots:
         QVERIFY(window.close());
     }
 
+    void backupIsOfMapAsOpened()
+    {
+        QTemporaryDir folder;
+        NetworkMap main = sampleMap();
+        for (MapNode &node : main.nodes)
+            node.host.clear(); // nothing is pinged here
+        main.isMain = true;
+        main.nodes[1].branch = 5;
+        NetworkMap branch = sampleMap();
+        for (MapNode &node : branch.nodes)
+            node.host.clear();
+        branch.nodes[0].kind = NodeKind::Uplink;
+        QString error;
+        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
+        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
+        QVERIFY2(MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error),
+                 qPrintable(error));
+        MainWindow window;
+        window.openMap(mainPath);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+        const auto click = [view](const QPointF &position) {
+            QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view->mapFromScene(position));
+        };
+        editor->setFlag({1}, &MapNode::maintenance, true);
+        click(QPointF(400, 0)); // the pill
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        click(view->mapScene()->nodeBounds(1).center()); // the way back
+        QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+        editor->setFlag({1}, &MapNode::roundTheClock, true);
+        NetworkMap backup;
+        QVERIFY2(MapFile::read(JsonFile::backupPath(mainPath), backup, error),
+                 qPrintable(error));
+        QVERIFY(!backup.nodes.at(0).maintenance);
+        QVERIFY(window.close());
+    }
+
     void discardedChangesAreGone()
     {
         QTemporaryDir folder;

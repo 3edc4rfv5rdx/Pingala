@@ -133,6 +133,9 @@ private:
     // map until a writing succeeds. The file as it was opened is kept as a
     // backup.
     bool saveMap();
+    // Makes the backup of the file of a map of the set before its first
+    // change; done already, it stays as it is.
+    bool backUp(const QString &path, QString &error);
     // False when the map could not be saved and the user wants to stay with
     // it. When they do not, it is again as it was saved last: nodes may have
     // come or gone, and the numbers of the maps of the set changed.
@@ -232,7 +235,8 @@ private:
     bool m_pingPaused = false;
     // The window closes to be opened by a new build: that was agreed to.
     bool m_restarting = false;
-    bool m_backedUp = false;
+    // The files of the set that have their backups since it was opened.
+    QSet<QString> m_backedUp;
     // The map shown as its file has it.
     NetworkMap m_savedMap;
     // Why the map is not saved; empty when it is.

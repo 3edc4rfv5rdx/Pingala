@@ -85,7 +85,8 @@ public:
     // Where backUp() puts the copy of the file: in the folder "bak" beside
     // it, with ".bak" added to the name.
     static QString backupPath(const QString &path);
-    // Copies the file, if there is one, to backupPath().
+    // Copies the file, if there is one, to backupPath(). A copy there already
+    // is replaced at once or not at all.
     static bool backUp(const QString &path, QString &error);
     // Replaces the file at once or not at all.
     static bool write(const QString &path, const QJsonObject &root, QString &error);
@@ -96,7 +97,12 @@ public:
     // The messages of a file that fails, with the reason the system gives;
     // for other files too.
     static QString cannotOpen(const QString &path, const QString &reason);
+    static QString cannotRead(const QString &path, const QString &reason);
     static QString cannotWrite(const QString &path, const QString &reason);
+
+private:
+    // Puts the data in the place of the file at once or not at all.
+    static bool replace(const QString &path, const QByteArray &data, QString &error);
 };
 
 } // namespace pingala

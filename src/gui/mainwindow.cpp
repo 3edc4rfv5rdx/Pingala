@@ -1180,9 +1180,10 @@ void MainWindow::renameMap()
         if (i == m_shown || !renameDoors(map, rename, other.parent == m_shown))
             continue;
         QString writeError;
-        if (!JsonFile::backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
+        if (!backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
             errors.append(writeError);
     }
+    m_backedUp.remove(oldPath);
     // Copied: the set is read anew.
     const QString top = m_shown == 0 ? path : m_set.maps().first().path;
     openMap(path, top);
@@ -1226,14 +1227,23 @@ void MainWindow::createBranch(int node)
 bool MainWindow::saveMap()
 {
     QString error;
-    m_backedUp = m_backedUp || JsonFile::backUp(m_path, error);
-    if (m_backedUp && MapFile::write(m_path, m_editor->map(), error)) {
+    if (backUp(m_path, error) && MapFile::write(m_path, m_editor->map(), error)) {
         error.clear();
         m_savedMap = m_editor->map();
     }
     m_saveError = error;
     showCondition();
     return m_saveError.isEmpty();
+}
+
+bool MainWindow::backUp(const QString &path, QString &error)
+{
+    if (!m_backedUp.contains(path)) {
+        if (!JsonFile::backUp(path, error))
+            return false;
+        m_backedUp.insert(path);
+    }
+    return true;
 }
 
 bool MainWindow::leaveMap()
@@ -1382,7 +1392,6 @@ void MainWindow::goToMap(int index, bool automatic)
     m_path = path;
     m_shown = index;
     m_autoShown = automatic;
-    m_backedUp = false;
     m_saveError.clear();
     showSetMap();
 }
@@ -1425,7 +1434,9 @@ void MainWindow::openCurrentMap()
 void MainWindow::openMap(const QString &path, const QString &top)
 {
     m_path = QFileInfo(path).absoluteFilePath();
-    m_backedUp = false;
+    // With a map wanted at the top it is the same set after a rename.
+    if (top.isEmpty())
+        m_backedUp.clear();
     m_saveError.clear();
     QString error;
     m_hasMap = m_set.load(m_path, error, top);
