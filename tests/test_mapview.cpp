@@ -163,6 +163,8 @@ private slots:
         QVERIFY(m_home.isValid());
         qputenv("HOME", QFile::encodeName(m_home.path()));
         qputenv("USERPROFILE", QFile::encodeName(m_home.path()));
+        QVERIFY(AppSettings::confirmQuit()); // the usual one
+        AppSettings::setConfirmQuit(false); // no question is to stop a test
     }
 
     void drawsEveryKindAndState()
@@ -484,7 +486,9 @@ private slots:
     {
         MonitorConfig before;
         before.graceMs = 45000;
-        SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"));
+        SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
+                              false);
+        QVERIFY(!dialog.confirmQuit());
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on. A
         // page added is put first among the children, so they go page by page.
@@ -559,7 +563,8 @@ private slots:
         AppSettings::setScreenSchedule(ScreenSchedule());
 
         // Not known: as the system.
-        QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"))
+        QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
+                               true)
                     .language()
                     .isEmpty());
     }
@@ -933,6 +938,31 @@ private slots:
         click(view->mapScene()->nodeBounds(1).center()); // the way back
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());
+    }
+
+    void asksBeforeQuitting()
+    {
+        AppSettings::setConfirmQuit(true);
+        MainWindow window;
+        window.openMap(QStringLiteral("/nowhere.json"));
+        window.show();
+        int asked = 0;
+        const auto answer = [&asked](QMessageBox::StandardButton button) {
+            QTimer::singleShot(300, [&asked, button] {
+                auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!question)
+                    return;
+                ++asked;
+                question->button(button)->click();
+            });
+        };
+        answer(QMessageBox::Cancel);
+        QVERIFY(!window.close());
+        QVERIFY(window.isVisible());
+        answer(QMessageBox::Yes);
+        QVERIFY(window.close());
+        QCOMPARE(asked, 2);
+        AppSettings::setConfirmQuit(false);
     }
 
     void menuIsBehindOneButton()

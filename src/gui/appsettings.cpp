@@ -19,6 +19,7 @@ const char HISTORY_FOLDER[] = "history";
 
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
+const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
 const char KEY_DOWN_AFTER[] = "ping/downAfter";
@@ -222,6 +223,16 @@ QString AppSettings::language()
 void AppSettings::setLanguage(const QString &code)
 {
     writeValue(KEY_LANGUAGE, code);
+}
+
+bool AppSettings::confirmQuit()
+{
+    return readFlag(KEY_CONFIRM_QUIT, true);
+}
+
+void AppSettings::setConfirmQuit(bool confirm)
+{
+    writeValue(KEY_CONFIRM_QUIT, confirm);
 }
 
 MonitorConfig AppSettings::monitorConfig()

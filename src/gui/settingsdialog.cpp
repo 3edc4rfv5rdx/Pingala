@@ -21,12 +21,13 @@ namespace pingala {
 
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
-                               QWidget *parent)
+                               bool confirmQuit, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
     , m_schedule(schedule)
     , m_language(new QComboBox)
+    , m_confirmQuit(new QCheckBox(tr("Ask before quitting")))
 {
     setWindowTitle(tr("Settings"));
     addPage(tr("Ping"));
@@ -37,6 +38,8 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     // One that is not known is the same as none.
     m_language->setCurrentIndex(qMax(0, m_language->findData(language)));
     addRow(tr("Language"), m_language);
+    m_confirmQuit->setChecked(confirmQuit);
+    addRow(QString(), m_confirmQuit);
 
     const MonitorConfig usual;
     m_interval =
@@ -148,6 +151,11 @@ void SettingsDialog::addFiles()
 QString SettingsDialog::language() const
 {
     return m_language->currentData().toString();
+}
+
+bool SettingsDialog::confirmQuit() const
+{
+    return m_confirmQuit->isChecked();
 }
 
 void SettingsDialog::accept()

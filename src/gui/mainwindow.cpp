@@ -352,7 +352,7 @@ void MainWindow::editSettings()
 {
     const QString language = AppSettings::language();
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
-                          language, this);
+                          language, AppSettings::confirmQuit(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (dialog.exec() != QDialog::Accepted)
         return;
@@ -363,6 +363,7 @@ void MainWindow::editSettings()
     keepScreenOn();
     m_notifier->setScript(dialog.schedule().notifyScript);
     m_monitor->setConfig(dialog.config(), watchedMap());
+    AppSettings::setConfirmQuit(dialog.confirmQuit());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();
@@ -440,7 +441,10 @@ void MainWindow::restartWith(const QString &program)
     const bool quitOnLast = QGuiApplication::quitOnLastWindowClosed();
     QGuiApplication::setQuitOnLastWindowClosed(false);
     const bool fullScreen = isFullScreen();
-    if (!close()) {
+    m_restarting = true;
+    const bool closed = close();
+    m_restarting = false;
+    if (!closed) {
         QGuiApplication::setQuitOnLastWindowClosed(quitOnLast);
         return;
     }
@@ -1369,9 +1373,23 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
         QMainWindow::keyPressEvent(event);
 }
 
+bool MainWindow::mayQuit()
+{
+    // The end of the session of the system is not to be held up.
+    if (m_restarting || qGuiApp->isSavingSession() || !AppSettings::confirmQuit())
+        return true;
+    QMessageBox question(QMessageBox::Question, m_quitAction->text().remove(QLatin1Char('&')),
+                         tr("Quit %1?").arg(QCoreApplication::applicationName()),
+                         QMessageBox::Yes | QMessageBox::Cancel, this);
+    // Space, which acknowledges alarms, must not end the program.
+    question.setDefaultButton(QMessageBox::Cancel);
+    setTextPixels(&question, EDIT_TEXT_PIXELS);
+    return question.exec() == QMessageBox::Yes;
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (!leaveMap()) {
+    if (!mayQuit() || !leaveMap()) {
         event->ignore();
         return;
     }

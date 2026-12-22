@@ -34,6 +34,10 @@ public:
     static QString language();
     static void setLanguage(const QString &code);
 
+    // The user is asked before the program quits; written down as those below.
+    static bool confirmQuit();
+    static void setConfirmQuit(bool confirm);
+
     // Those not in the file yet are written there with their usual values, to
     // be seen and edited.
     static MonitorConfig monitorConfig();

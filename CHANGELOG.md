@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: The program asks before it quits, unless that is turned off in the settings
 - F: The curve of the screensaver moves faster still
 - F: The screensaver is one curve, a little faster, that goes through all the colours in 40 seconds
 - F: The circle of the way back stays in the corner under the menu button and the title, at any zoom

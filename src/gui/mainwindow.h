@@ -150,6 +150,8 @@ private:
     void showHelp();
     // Closes, and starts the new build at 'program' in place of this one.
     void restartWith(const QString &program);
+    // Asks the user, when the settings say so; true to quit.
+    bool mayQuit();
     void showAvailableUpdate();
     // Keeps them, and gives alarms by them.
     void applyAlarmConfig(const AlarmConfig &config);
@@ -212,6 +214,8 @@ private:
     int m_shown = -1;
     // It was shown by followFalls().
     bool m_autoShown = false;
+    // The window closes to be opened by a new build: that was agreed to.
+    bool m_restarting = false;
     bool m_backedUp = false;
     // Why the map is not saved; empty when it is.
     QString m_saveError;

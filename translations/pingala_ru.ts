@@ -178,6 +178,10 @@
         <translation>Новая область</translation>
     </message>
     <message>
+        <source>Quit %1?</source>
+        <translation>Выйти из %1?</translation>
+    </message>
+    <message>
         <source>Delete %1?</source>
         <translation>Удалить %1?</translation>
     </message>
@@ -550,6 +554,10 @@
     <message>
         <source>Language</source>
         <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Ask before quitting</source>
+        <translation>Спрашивать перед выходом</translation>
     </message>
     <message>
         <source>Interval, s</source>
