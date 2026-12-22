@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Rename changes all the maps of the folder that lead to the branch, or nothing
 - E: The backup of a map stays as the map was opened, also after a visit to another one
 - E: After Discard the map is again as it was saved last
 - E: Edit and Duplicate no longer make a second way back, one with parts, or a pill that is a part
