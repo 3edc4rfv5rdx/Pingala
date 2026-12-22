@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Ping in the menu of a node opens a window that pings it every second, with the losses and times
 ## v0.2.86 (2026-12-22)
 - I: Build 0.2.86
 - F: Errors and Not pinging are plain text over the top of the map, which no longer moves for them

@@ -11,6 +11,7 @@
 #include "monitor.h"
 #include "networkmap.h"
 #include "pictureshift.h"
+#include "pingdialog.h"
 #include "propertiesdialog.h"
 #include "screenawake.h"
 #include "screenkeeper.h"
@@ -554,10 +555,12 @@ void MainWindow::showLockedMenu(const QPointF &position)
     const QSet<int> nodes = m_editor->selection().nodes;
     NodeMarks marks;
     QAction *door = nullptr;
+    QAction *ping = nullptr;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
         door = addDoor(menu, nodes);
+        ping = addPing(menu, nodes);
         marks = addMarks(menu, nodes);
         menu.addSeparator();
     }
@@ -566,6 +569,8 @@ void MainWindow::showLockedMenu(const QPointF &position)
     m_editor->endMenu(false); // nothing stays selected
     if (chosen && chosen == door)
         goToMap(doorTarget(*nodes.constBegin()), false);
+    else if (chosen && chosen == ping)
+        showPing(*nodes.constBegin());
     applyMark(marks, chosen, nodes);
 }
 
@@ -587,6 +592,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *link = nullptr;
     QAction *makeBranch = nullptr;
     QAction *straighten = nullptr;
+    QAction *ping = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
@@ -606,8 +612,11 @@ void MainWindow::showMenu(const QPointF &position)
         single && !selection.links.isEmpty() ? *selection.links.constBegin() : -1;
     if (bentLink >= 0 && !m_editor->map().links.at(bentLink).bends.isEmpty())
         straighten = menu.addAction(tr("Straighten"));
-    if (!selection.nodes.isEmpty())
+    if (!selection.nodes.isEmpty()) {
+        if (single)
+            ping = addPing(menu, selection.nodes);
         marks = addMarks(menu, selection.nodes);
+    }
     // A link is copied only together with its nodes.
     if (!selection.nodes.isEmpty() || !selection.areas.isEmpty())
         duplicate = menu.addAction(tr("Duplicate"));
@@ -641,6 +650,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->startLink();
     } else if (chosen && chosen == straighten) {
         m_editor->straightenLink(bentLink);
+    } else if (chosen && chosen == ping) {
+        showPing(*nodes.constBegin());
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
@@ -913,6 +924,10 @@ void MainWindow::showScreensaver(bool on)
 {
     m_screens->setCurrentIndex(on ? m_screens->indexOf(m_screensaver) : 0);
     m_alarms->sound().setSilent(on);
+    // They would stay over the screensaver.
+    const QList<PingDialog *> pings = findChildren<PingDialog *>();
+    for (PingDialog *dialog : pings)
+        dialog->setVisible(!on);
     if (!on)
         m_view->setFocus(); // lost when the map was hidden
 }
@@ -1276,6 +1291,35 @@ QAction *MainWindow::addDoor(QMenu &menu, const QSet<int> &nodes)
                                                                          : tr("Back"));
     menu.addSeparator();
     return door;
+}
+
+QAction *MainWindow::addPing(QMenu &menu, const QSet<int> &nodes)
+{
+    if (nodes.size() != 1)
+        return nullptr;
+    const NetworkMap &map = m_editor->map();
+    if (map.nodes.at(nodeIndex(map, *nodes.constBegin())).host.isEmpty())
+        return nullptr;
+    return menu.addAction(tr("Ping"));
+}
+
+void MainWindow::showPing(int id)
+{
+    const NetworkMap &map = m_editor->map();
+    const MapNode &node = map.nodes.at(nodeIndex(map, id));
+    const QList<PingDialog *> open = findChildren<PingDialog *>();
+    for (PingDialog *dialog : open) {
+        if (dialog->isVisible() && hostKey(dialog->host()) == hostKey(node.host)) {
+            dialog->raise();
+            dialog->activateWindow();
+            return;
+        }
+    }
+    // Not modal: the map goes on being watched. It deletes itself when closed.
+    PingDialog *dialog = new PingDialog(
+        node.name, node.host, m_monitor->config().forNode(node.limits).timeoutMs, this);
+    setTextPixels(dialog, EDIT_TEXT_PIXELS);
+    dialog->show();
 }
 
 void MainWindow::goToMap(int index, bool automatic)

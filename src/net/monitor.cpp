@@ -3,7 +3,6 @@
 #include "localnetwork.h"
 
 #include <QDateTime>
-#include <QHostAddress>
 #include <QHostInfo>
 #include <QSet>
 
@@ -149,15 +148,10 @@ void Monitor::resolveNames()
         QHostInfo::lookupHost(host, this, [this, i, mapNumber](const QHostInfo &info) {
             if (mapNumber != m_mapNumber)
                 return;
-            const QList<QHostAddress> addresses = info.addresses();
-            for (const QHostAddress &address : addresses) {
-                if (address.protocol() == QAbstractSocket::IPv4Protocol) {
-                    m_targets[i].address = address.toIPv4Address();
-                    return;
-                }
-            }
             // The name service may be what is down: an address known before
             // stays in use.
+            if (const quint32 address = firstIpv4(info))
+                m_targets[i].address = address;
         });
     }
 }

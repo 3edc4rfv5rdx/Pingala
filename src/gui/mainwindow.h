@@ -174,6 +174,11 @@ private:
     // The item that goes to the map the one node leads to; null when it
     // leads nowhere.
     QAction *addDoor(QMenu &menu, const QSet<int> &nodes);
+    // The item that pings the one node by itself; null when it has no address.
+    QAction *addPing(QMenu &menu, const QSet<int> &nodes);
+    // Opens the window that pings the node of the map shown, or brings up the
+    // one open already.
+    void showPing(int id);
     // Does nothing when another item was chosen, or none.
     void applyMark(const NodeMarks &marks, const QAction *chosen, const QSet<int> &nodes);
     // All of these nodes have it.

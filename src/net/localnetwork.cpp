@@ -1,6 +1,7 @@
 #include "localnetwork.h"
 
 #include <QHostAddress>
+#include <QHostInfo>
 #include <QNetworkInterface>
 #include <QUdpSocket>
 
@@ -29,6 +30,16 @@ bool isCarrierOn(quint32 address)
         }
     }
     return true;
+}
+
+quint32 firstIpv4(const QHostInfo &info)
+{
+    const QList<QHostAddress> addresses = info.addresses();
+    for (const QHostAddress &address : addresses) {
+        if (address.protocol() == QAbstractSocket::IPv4Protocol)
+            return address.toIPv4Address();
+    }
+    return 0;
 }
 
 } // namespace pingala

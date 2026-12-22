@@ -1,5 +1,7 @@
 #include "monitor.h"
 
+#include "fakepinger.h"
+
 #include <QList>
 #include <QtTest>
 
@@ -8,30 +10,6 @@
 using namespace pingala;
 
 namespace {
-
-// Gives every request the same outcome.
-class FakePinger : public Pinger
-{
-public:
-    bool open(QString &error) override
-    {
-        if (!allowed)
-            error = QStringLiteral("no");
-        return allowed;
-    }
-
-    void ping(int token, quint32 address, int timeoutMs) override
-    {
-        Q_UNUSED(timeoutMs);
-        asked.append(address);
-        QMetaObject::invokeMethod(
-            this, [this, token] { emit finished(token, outcome, 1.0); }, Qt::QueuedConnection);
-    }
-
-    bool allowed = true;
-    PingOutcome outcome = PingOutcome::Reply;
-    QList<quint32> asked;
-};
 
 // Two nodes of this computer itself, so that nothing depends on the network.
 NetworkMap localMap()

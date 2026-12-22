@@ -78,6 +78,10 @@
 <context>
     <name>pingala::MainWindow</name>
     <message>
+        <source>Ping</source>
+        <translation>Пінг</translation>
+    </message>
+    <message>
         <source>Main</source>
         <translation>Головна</translation>
     </message>
@@ -932,6 +936,28 @@
     <message>
         <source>Restart</source>
         <translation>Перезапустити</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::PingDialog</name>
+    <message>
+        <source>no network</source>
+        <translation>немає мережі</translation>
+    </message>
+    <message>
+        <source>no answer</source>
+        <translation>немає відповіді</translation>
+    </message>
+    <message>
+        <source>sent %1</source>
+        <translation>надіслано %1</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::HostPing</name>
+    <message>
+        <source>name not found</source>
+        <translation>ім'я не знайдено</translation>
     </message>
 </context>
 </TS>

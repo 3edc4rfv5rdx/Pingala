@@ -20,6 +20,7 @@ add_library(pingala_gui STATIC
     mapview.h mapview.cpp
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
+    pingdialog.h pingdialog.cpp
     propertiesdialog.h propertiesdialog.cpp
     screenawake.h screenawake.cpp ${PINGALA_SCREEN_AWAKE}
     screenkeeper.h screenkeeper.cpp

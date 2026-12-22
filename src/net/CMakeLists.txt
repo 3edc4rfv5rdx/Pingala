@@ -5,6 +5,7 @@ else()
     set(PINGALA_PINGER pinger_linux.cpp)
 endif()
 add_library(pingala_net STATIC
+    hostping.h hostping.cpp
     localnetwork.h localnetwork.cpp
     monitor.h monitor.cpp
     pinger.h ${PINGALA_PINGER}
