@@ -129,11 +129,8 @@ bool PropertiesDialog::applyNode()
     node.kind = static_cast<NodeKind>(m_kind->currentData().toInt());
     // The way back is the node leading here, pinged on the other map.
     const bool isUplink = node.kind == NodeKind::Uplink;
-    if (isUplink) {
+    if (isUplink)
         node.host.clear();
-        node.branch = NO_BRANCH;
-        node.pillPercent = USUAL_ITEM_PERCENT;
-    }
     dropUselessMarks(node);
     if (!node.host.isEmpty()) {
         const QString key = hostKey(node.host);

@@ -104,11 +104,9 @@ bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind)
     const MapNode &node = map.nodes.at(index);
     if (node.kind == kind)
         return true;
-    if (kind == NodeKind::Uplink)
-        return uplinkNode(map) == NO_NODE && !hasParts(map, id);
-    if (kind == NodeKind::Ilo || kind == NodeKind::Interface)
-        return node.branch == NO_BRANCH;
-    return true;
+    if (node.branch != NO_BRANCH)
+        return false;
+    return kind != NodeKind::Uplink || (uplinkNode(map) == NO_NODE && !hasParts(map, id));
 }
 
 bool hasCopyable(const NetworkMap &map, const MapSelection &parts)

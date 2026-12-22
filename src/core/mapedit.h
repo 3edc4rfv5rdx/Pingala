@@ -40,7 +40,7 @@ bool hasParts(const NetworkMap &map, int id);
 bool canLeadToBranch(const NetworkMap &map, int id);
 
 // Whether the node can be given this kind, or has it already: a map has one way
-// back, which has no parts, and a pill is no part of a node.
+// back, which has no parts, and a pill, which does not show its kind, keeps it.
 bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind);
 
 // Whether copyParts() would copy anything of the selection.

@@ -208,7 +208,9 @@ private slots:
         map.nodes[3].branch = 7;
         QVERIFY(!canBeOfKind(map, 4, NodeKind::Ilo));
         QVERIFY(!canBeOfKind(map, 4, NodeKind::Interface));
-        QVERIFY(canBeOfKind(map, 4, NodeKind::Router));
+        QVERIFY(!canBeOfKind(map, 4, NodeKind::Router));
+        QVERIFY(!canBeOfKind(map, 4, NodeKind::Uplink));
+        QVERIFY(canBeOfKind(map, 4, NodeKind::Other)); // its own
         map.nodes[0].kind = NodeKind::Uplink;
         QVERIFY(canBeOfKind(map, 1, NodeKind::Uplink)); // it is that one
         QVERIFY(!canBeOfKind(map, 3, NodeKind::Uplink));
