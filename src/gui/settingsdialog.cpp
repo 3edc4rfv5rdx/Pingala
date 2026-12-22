@@ -30,7 +30,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     , m_confirmQuit(new QCheckBox(tr("Ask before quitting")))
 {
     setWindowTitle(tr("Settings"));
-    addPage(tr("Ping"));
+    addPage(tr("General"));
     m_language->addItem(tr("System"), QString());
     const QStringList codes = supportedLanguages();
     for (const QString &code : codes)
@@ -40,6 +40,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addRow(tr("Language"), m_language);
     m_confirmQuit->setChecked(confirmQuit);
     addRow(QString(), m_confirmQuit);
+    addPage(tr("Ping"));
 
     const MonitorConfig usual;
     m_interval =
@@ -62,8 +63,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addSound();
     addSchedule();
     addFiles();
-    m_interval->setFocus();
-    m_interval->selectAll();
+    m_language->setFocus();
 }
 
 void SettingsDialog::addSound()

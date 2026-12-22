@@ -514,7 +514,7 @@ private slots:
         QVERIFY(dialog.result() != QDialog::Accepted);
         QCOMPARE(pages->currentWidget()->isAncestorOf(fields.at(8)), true);
         fields.at(8)->setText(QStringLiteral("90"));
-        pages->widget(1)->findChild<QCheckBox *>()->setChecked(false); // the flashes
+        pages->widget(2)->findChild<QCheckBox *>()->setChecked(false); // the flashes
         fields.at(9)->setText(QStringLiteral(" down.wav "));
         fields.at(13)->setText(QStringLiteral("3"));
         QCOMPARE(fields.at(14)->text(), QStringLiteral("/etc/SendTelega.sh"));

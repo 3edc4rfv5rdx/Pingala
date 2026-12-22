@@ -548,6 +548,10 @@
         <translation>Настройки</translation>
     </message>
     <message>
+        <source>General</source>
+        <translation>Общие</translation>
+    </message>
+    <message>
         <source>System</source>
         <translation>Системный</translation>
     </message>
