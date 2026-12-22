@@ -79,6 +79,8 @@ private:
     QString m_available;
     // One check or download at a time.
     bool m_busy = false;
+    // The user waits for the answer of the check that is on.
+    bool m_manual = false;
 };
 
 } // namespace pingala

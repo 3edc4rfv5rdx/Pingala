@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 namespace pingala {
 
@@ -83,20 +84,22 @@ bool Updater::replacesItself()
 
 void Updater::check(bool manual)
 {
-    // A second check while one is on would end in two offers of one build.
+    m_manual = m_manual || manual;
+    // A second check while one is on would end in two offers of one build: the
+    // user gets the answer of the first. A download tells of itself.
     if (m_busy)
         return;
     m_busy = true;
     const QUrl manifestUrl = updateManifestUrl();
     QNetworkReply *reply = m_network->get(request(manifestUrl));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, manifestUrl, manual] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, manifestUrl] {
         reply->deleteLater();
         // An HTTP status, any, means the server was reached.
         const UpdateAnswer answer = updateAnswer(
             reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid(),
             reply->error() == QNetworkReply::NoError, reply->readAll(), manifestUrl);
         m_busy = false;
-        answerCheck(answer, manual);
+        answerCheck(answer, std::exchange(m_manual, false));
     });
 }
 
@@ -234,6 +237,7 @@ void Updater::download(const UpdateInfo &info)
         else if (!isUpdateFile(part->fileName(), info))
             failure = tr("Download was corrupted");
         m_busy = false;
+        m_manual = false; // asked for during the download
         if (failure.isEmpty() && !stopped) {
             install(part->fileName(), info);
             return;
