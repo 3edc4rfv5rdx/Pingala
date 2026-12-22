@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The build number is 0.3.102
 - F: Links with nothing wrong are thinner still, half as wide as the others
 - F: Links with nothing wrong are drawn a little thinner
 ## v0.3.100 (2026-12-22)
