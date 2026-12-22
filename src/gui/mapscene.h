@@ -61,8 +61,13 @@ public:
     // The door drawn at 'position'; NO_NODE when there is none.
     int doorAt(const QPointF &position) const;
 
-    // The part of the scene the map takes without the way back, which the
-    // view keeps in its corner; empty when there is nothing else.
+    // The links to the way back, in this map and the next ones: thin lines
+    // while this is on, to be edited, otherwise arrows at the nodes.
+    void setUplinkLinesShown(bool shown);
+
+    // The part of the scene the map takes without the way back and the lines
+    // to it, which the view keeps in its corner; empty when there is nothing
+    // else.
     QRectF contentRect() const { return m_contentRect; }
 
     // What the way back takes around its position; null when there is none.
@@ -76,7 +81,11 @@ private:
     void drawFrames();
     // Draws the link, in the place and the state of the one drawn before.
     void drawLink(const MapLink &link);
+    void drawUplinkLinks();
     bool isOfUplink(const MapLink &link) const;
+    // The number of its end farther from the root.
+    int farEnd(const MapLink &link) const;
+    void measure();
 
     NetworkMap m_map;
     int m_uplink = NO_NODE;
@@ -86,6 +95,7 @@ private:
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
     bool m_allAddressesShown = false;
+    bool m_uplinkLinesShown = false;
     QSet<int> m_doors;
     QSet<int> m_blinking;
     bool m_dim = false;

@@ -40,6 +40,10 @@ const double TEXT_GAP = 4.0;
 // A link ends this far from the centre of a node of the usual size: close to
 // the square of a node that is down.
 const double LINK_GAP = ICON_RADIUS + 4.0;
+// The arrow in the place of a link to the way back: its length, and how far
+// the sides of its head reach along it and across.
+const double ARROW_LENGTH = 20.0;
+const double ARROW_HEAD = 8.0;
 const double AREA_CORNER = 10.0;
 // The radius of the opening in the frame of an area where a link crosses it.
 const double FRAME_GAP = 8.0;
@@ -304,6 +308,19 @@ QLineF visibleLink(const NetworkMap &map, const MapLink &link)
                      linkGap(end, line.p1() - line.p2()) * scale);
 }
 
+QLineF uplinkArrow(const NetworkMap &map, const MapNode &node)
+{
+    // Over a part stands its whole.
+    const int whole = nodeIndex(map, node.partOf);
+    if (whole >= 0)
+        return uplinkArrow(map, map.nodes.at(whole));
+    const QPointF up(0, -1);
+    const double gap = linkGap(node, up);
+    const double scale = map.itemScale();
+    return QLineF(node.position + up * gap * scale,
+                  node.position + up * (gap + ARROW_LENGTH) * scale);
+}
+
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale)
 {
     return shortened(from, to, LINK_GAP * scale, LINK_GAP * scale);
@@ -557,15 +574,23 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 }
 
 LinkItem::LinkItem(const QLineF &visible, const MapLink &link, double scale,
-                   const QList<QRectF> &passed)
-    : m_line(visible)
-    , m_label(link.label)
+                   const QList<QRectF> &passed, Look look)
+    : m_look(look)
+    , m_line(visible)
+    , m_label(look == Look::Arrow ? QString() : link.label)
     , m_labelFont(labelFont(scale))
 {
     for (const QRectF &rect : passed)
         m_passed.addRect(rect);
     if (!m_line.isNull()) {
-        m_labelRect = linkLabelRect(link, m_line, scale);
+        if (m_look == Look::Arrow) {
+            const double side = ARROW_HEAD * scale;
+            m_head.moveTo(m_line.p2() + QPointF(-side, side));
+            m_head.lineTo(m_line.p2());
+            m_head.lineTo(m_line.p2() + QPointF(side, side));
+        } else {
+            m_labelRect = linkLabelRect(link, m_line, scale);
+        }
         m_bounds = (QRectF(m_line.p1(), m_line.p2()).normalized()
                         .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN))
                    | m_labelRect;
@@ -587,10 +612,13 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     if (m_line.isNull())
         return;
     const StateStyle style = stateStyle(m_state);
-    QPen pen = linePen(style.color, style.linePixels);
+    QPen pen = linePen(style.color,
+                       m_look == Look::Thin ? THIN_LINE_PIXELS : style.linePixels);
     if (m_passed.isEmpty()) {
         painter->setPen(pen);
         painter->drawLine(m_line);
+        painter->setBrush(Qt::NoBrush);
+        painter->drawPath(m_head);
     } else {
         QPainterPath outside;
         outside.addRect(m_bounds);

@@ -24,7 +24,10 @@ QRectF nodeDrawingRect(const MapNode &node);
 // The part of the line between two nodes that is seen; null when they are too
 // close. It stops short of the square of a node, and at the edge of a pill.
 QLineF visibleLink(const NetworkMap &map, const MapLink &link);
-// The same between two nodes that are no pills.
+// The arrow up from a node, in the place of its link to the way back: that one
+// is kept in a corner of the view, and lines to it would cover the map.
+QLineF uplinkArrow(const NetworkMap &map, const MapNode &node);
+// The same as visibleLink() between two nodes that are no pills.
 QLineF visibleLink(const QPointF &from, const QPointF &to, double scale);
 // Null when there is no text.
 QRectF linkLabelRect(const MapLink &link, const QLineF &visible, double scale);
@@ -110,10 +113,13 @@ private:
 class LinkItem : public QGraphicsItem
 {
 public:
+    // An arrow has its head at the end of the line, and no label.
+    enum class Look { Line, Thin, Arrow };
+
     // 'visible' as visibleLink() gives it; inside the areas of 'passed' it is
     // dashed, as it only goes by.
     LinkItem(const QLineF &visible, const MapLink &link, double scale,
-             const QList<QRectF> &passed = {});
+             const QList<QRectF> &passed = {}, Look look = Look::Line);
 
     NodeState state() const { return m_state; }
     // The state of the link's end that is farther from the root.
@@ -124,7 +130,10 @@ public:
                QWidget *widget) override;
 
 private:
+    Look m_look;
     QLineF m_line; // null when the nodes are too close to show it
+    // Of an arrow; null otherwise.
+    QPainterPath m_head;
     QString m_label;
     QFont m_labelFont;
     QRectF m_labelRect;

@@ -763,6 +763,28 @@ private slots:
         }
     }
 
+    void linksToWayBackAreArrows()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].kind = NodeKind::Uplink;
+        MapScene scene;
+        scene.setMap(map);
+        scene.setNodeState(2, NodeState::Up);
+        const QColor green = stateStyle(NodeState::Up).color;
+        const QPointF halfway(200, 0);
+        const QLineF arrow = uplinkArrow(map, map.nodes.at(1));
+        QCOMPARE(arrow.p2().x(), 400.0);
+        QVERIFY(arrow.p2().y() < arrow.p1().y());
+        QCOMPARE(pixelsOf(picture(scene, halfway, 20), green), 0);
+        QVERIFY(pixelsOf(picture(scene, arrow.center(), 10), green) > 0);
+        QVERIFY(scene.contentRect().contains(arrow.p2()));
+        scene.setUplinkLinesShown(true); // the state stays
+        QVERIFY(pixelsOf(picture(scene, halfway, 20), green) > 0);
+        QCOMPARE(pixelsOf(picture(scene, arrow.center(), 10), green), 0);
+        scene.setUplinkLinesShown(false);
+        QVERIFY(pixelsOf(picture(scene, arrow.center(), 10), green) > 0);
+    }
+
     void wayBackStaysInCorner()
     {
         NetworkMap map = sampleMap();

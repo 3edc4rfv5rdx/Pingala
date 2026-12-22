@@ -65,22 +65,51 @@ void MapScene::setMap(const NetworkMap &map)
         addItem(item);
         m_nodes.insert(node.id, item);
     }
-    // The way back and its links come after the rest is measured.
-    for (const MapLink &link : map.links) {
-        if (!isOfUplink(link))
-            drawLink(link);
+    for (const MapLink &link : map.links)
+        drawLink(link);
+    measure();
+    showBlinking();
+}
+
+void MapScene::measure()
+{
+    QSet<const QGraphicsItem *> apart = {m_nodes.value(m_uplink)};
+    if (m_uplinkLinesShown) {
+        for (const MapLink &link : std::as_const(m_map.links)) {
+            if (isOfUplink(link))
+                apart.insert(m_links.value(farEnd(link)));
+        }
     }
     m_contentRect = QRectF();
     const QList<QGraphicsItem *> all = items();
     for (const QGraphicsItem *item : all) {
-        if (item != m_nodes.value(m_uplink))
+        if (!apart.contains(item))
             m_contentRect |= item->sceneBoundingRect();
     }
-    for (const MapLink &link : map.links) {
+}
+
+void MapScene::setUplinkLinesShown(bool shown)
+{
+    if (shown == m_uplinkLinesShown)
+        return;
+    m_uplinkLinesShown = shown;
+    drawUplinkLinks();
+    measure();
+}
+
+void MapScene::drawUplinkLinks()
+{
+    const QList<MapLink> links = m_map.links;
+    for (const MapLink &link : links) {
         if (isOfUplink(link))
             drawLink(link);
     }
-    showBlinking();
+    drawFrames();
+}
+
+int MapScene::farEnd(const MapLink &link) const
+{
+    return m_parents.value(link.from) == link.to ? link.from : link.to;
 }
 
 bool MapScene::isOfUplink(const MapLink &link) const
@@ -94,6 +123,8 @@ void MapScene::drawFrames()
     m_frames.clear();
     QList<QLineF> lines;
     for (const MapLink &link : std::as_const(m_map.links)) {
+        if (isOfUplink(link) && !m_uplinkLinesShown)
+            continue; // an arrow
         const QLineF line = visibleLink(m_map, link);
         if (!line.isNull())
             lines.append(line);
@@ -110,17 +141,25 @@ void MapScene::drawLink(const MapLink &link)
 {
     if (!m_nodes.contains(link.from) || !m_nodes.contains(link.to))
         return;
-    const int farEnd = m_parents.value(link.from) == link.to ? link.from : link.to;
-    const LinkItem *before = m_links.take(farEnd);
-    const NodeState state = before ? before->state() : m_nodes.value(farEnd)->state();
+    const int end = farEnd(link);
+    const LinkItem *before = m_links.take(end);
+    const NodeState state = before ? before->state() : m_nodes.value(end)->state();
     delete before;
-    const QLineF visible = visibleLink(m_map, link);
-    LinkItem *item =
-        new LinkItem(visible, link, m_map.itemScale(), passedAreas(m_map, link, visible));
+    const double scale = m_map.itemScale();
+    LinkItem *item = nullptr;
+    if (isOfUplink(link) && !m_uplinkLinesShown) {
+        const int node = nodeIndex(m_map, link.from == m_uplink ? link.to : link.from);
+        item = new LinkItem(uplinkArrow(m_map, m_map.nodes.at(node)), link, scale, {},
+                            LinkItem::Look::Arrow);
+    } else {
+        const QLineF visible = visibleLink(m_map, link);
+        item = new LinkItem(visible, link, scale, passedAreas(m_map, link, visible),
+                            isOfUplink(link) ? LinkItem::Look::Thin : LinkItem::Look::Line);
+    }
     item->setState(state);
     item->setZValue(LINK_LAYER);
     addItem(item);
-    m_links.insert(farEnd, item);
+    m_links.insert(end, item);
 }
 
 QRectF MapScene::uplinkRect() const
@@ -139,12 +178,8 @@ void MapScene::placeUplink(const QPointF &position)
         return;
     item->setPos(position);
     m_map.nodes[nodeIndex(m_map, m_uplink)].position = position;
-    const QList<MapLink> links = m_map.links;
-    for (const MapLink &link : links) {
-        if (isOfUplink(link))
-            drawLink(link);
-    }
-    drawFrames();
+    if (m_uplinkLinesShown)
+        drawUplinkLinks();
 }
 
 void MapScene::setBlinking(const QSet<int> &ids)

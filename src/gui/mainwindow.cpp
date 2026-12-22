@@ -289,6 +289,7 @@ void MainWindow::lockMap(bool locked)
 {
     m_editor->setLocked(locked);
     m_view->mapScene()->setAllAddressesShown(!locked);
+    m_view->mapScene()->setUplinkLinesShown(!locked);
     m_lockButton->setVisible(!locked);
     nameLockAction();
     if (locked) {

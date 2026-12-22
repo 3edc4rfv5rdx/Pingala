@@ -37,6 +37,7 @@ extern const QColor FALL_FRAME;
 // Full HD screen.
 constexpr double LINE_PIXELS = 3.0;
 constexpr double THICK_LINE_PIXELS = 6.0;
+constexpr double THIN_LINE_PIXELS = 1.5;
 
 // The border of what opens over the map: the menus and the window of a node.
 constexpr int POPUP_BORDER_PIXELS = 3;
