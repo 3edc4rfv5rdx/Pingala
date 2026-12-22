@@ -1081,6 +1081,62 @@ private slots:
         QVERIFY(window.close());
     }
 
+    void discardedChangesAreGone()
+    {
+        QTemporaryDir folder;
+        NetworkMap main = sampleMap();
+        for (MapNode &node : main.nodes)
+            node.host.clear(); // nothing is pinged here
+        main.isMain = true;
+        main.nodes[1].branch = 5;
+        NetworkMap branch = sampleMap();
+        for (MapNode &node : branch.nodes)
+            node.host.clear();
+        branch.nodes[0].kind = NodeKind::Uplink;
+        QString error;
+        const QString mainPath = folder.filePath(QStringLiteral("Main.json"));
+        QVERIFY2(MapFile::write(mainPath, main, error), qPrintable(error));
+        QVERIFY2(MapFile::write(folder.filePath(QStringLiteral("5.Branch.json")), branch, error),
+                 qPrintable(error));
+        // In the place of the folder of the backups: nothing can be saved.
+        QFile inTheWay(QFileInfo(JsonFile::backupPath(mainPath)).absolutePath());
+        QVERIFY(inTheWay.open(QIODevice::WriteOnly));
+        inTheWay.close();
+        MainWindow window;
+        window.openMap(mainPath);
+        window.show();
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+        const auto click = [view](const QPointF &position) {
+            QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              view->mapFromScene(position));
+        };
+        const auto answer = [](QMessageBox::StandardButton button) {
+            QTimer::singleShot(300, [button] {
+                QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (box && box->button(button))
+                    box->button(button)->click();
+            });
+        };
+        click(QPointF(400, 0)); // the pill
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        editor->setFlag({2}, &MapNode::maintenance, true);
+
+        answer(QMessageBox::Cancel);
+        click(view->mapScene()->nodeBounds(1).center()); // the way back
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        QVERIFY(editor->map().nodes.at(1).maintenance);
+
+        answer(QMessageBox::Discard);
+        click(view->mapScene()->nodeBounds(1).center());
+        QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+        click(QPointF(400, 0));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+        QVERIFY(!editor->map().nodes.at(1).maintenance);
+        QVERIFY(window.close());
+    }
+
     void switchIsPressedAnywhere()
     {
         ToggleSwitch toggle;

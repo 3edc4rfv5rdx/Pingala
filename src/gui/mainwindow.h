@@ -107,6 +107,8 @@ private:
     // Looks whether the states of now are an alarm, and writes what has
     // changed into the history.
     void reviewAlarms();
+    // The same, and the map shown stays.
+    void reviewStates();
     // Where each node of the joined map is drawn.
     QHash<int, HistoryPlace> historyPlaces() const;
     // Writes down what has changed since the last time.
@@ -132,8 +134,10 @@ private:
     // backup.
     bool saveMap();
     // False when the map could not be saved and the user wants to stay with
-    // it.
+    // it. When they do not, it is again as it was saved last: nodes may have
+    // come or gone, and the numbers of the maps of the set changed.
     bool leaveMap();
+    void takeSavedMap();
     void takeEditedMap();
     // Draws the map of the editor with the states known now.
     void drawEditedMap();
@@ -229,6 +233,8 @@ private:
     // The window closes to be opened by a new build: that was agreed to.
     bool m_restarting = false;
     bool m_backedUp = false;
+    // The map shown as its file has it.
+    NetworkMap m_savedMap;
     // Why the map is not saved; empty when it is.
     QString m_saveError;
     HistoryRecorder m_history;

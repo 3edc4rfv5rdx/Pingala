@@ -800,6 +800,12 @@ QHash<int, NodeState> MainWindow::nodeStates() const
 
 void MainWindow::reviewAlarms()
 {
+    reviewStates();
+    followFalls();
+}
+
+void MainWindow::reviewStates()
+{
     const QHash<int, NodeState> states = nodeStates();
     // What rests gives no alarm, and nothing is to be known of it.
     m_alarms->update(watchedMap(), states, m_monitor->isOnline());
@@ -808,7 +814,6 @@ void MainWindow::reviewAlarms()
         notifyOfNodes(states);
     recordHistory(states);
     showStates();
-    followFalls();
 }
 
 QHash<int, HistoryPlace> MainWindow::historyPlaces() const
@@ -1190,6 +1195,8 @@ void MainWindow::createBranch(int node)
     if (m_shown < 0 || !leaveMap())
         return;
     const int index = nodeIndex(m_editor->map(), node);
+    if (node != NO_NODE && index < 0)
+        return; // it went with the changes discarded
     const QString title = index < 0 ? tr("New branch") : tr("Make a branch");
     const int number = nextBranchNumber(QFileInfo(m_path).absolutePath());
     const QString path = createMapFile(
@@ -1220,8 +1227,10 @@ bool MainWindow::saveMap()
 {
     QString error;
     m_backedUp = m_backedUp || JsonFile::backUp(m_path, error);
-    if (m_backedUp && MapFile::write(m_path, m_editor->map(), error))
+    if (m_backedUp && MapFile::write(m_path, m_editor->map(), error)) {
         error.clear();
+        m_savedMap = m_editor->map();
+    }
     m_saveError = error;
     showCondition();
     return m_saveError.isEmpty();
@@ -1231,9 +1240,23 @@ bool MainWindow::leaveMap()
 {
     if (m_saveError.isEmpty() || saveMap())
         return true;
-    return QMessageBox::warning(this, mapName(m_path), m_saveError,
-                                QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
-           == QMessageBox::Discard;
+    if (QMessageBox::warning(this, mapName(m_path), m_saveError,
+                             QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
+        != QMessageBox::Discard)
+        return false;
+    takeSavedMap();
+    return true;
+}
+
+void MainWindow::takeSavedMap()
+{
+    m_set.load(m_path, m_savedMap);
+    m_shown = m_set.indexOf(m_path);
+    m_monitor->updateMap(watchedMap());
+    m_saveError.clear();
+    showSetMap();
+    // Falls are not followed: whoever leaves the map goes on with it.
+    reviewStates();
 }
 
 void MainWindow::takeEditedMap()
@@ -1350,9 +1373,13 @@ void MainWindow::goToMap(int index, bool automatic)
         m_autoShown = m_autoShown && automatic;
         return;
     }
+    const QString path = m_set.maps().at(index).path;
     if (!leaveMap())
         return;
-    m_path = m_set.maps().at(index).path;
+    index = m_set.indexOf(path);
+    if (index < 0)
+        return; // only the changes discarded led there
+    m_path = path;
     m_shown = index;
     m_autoShown = automatic;
     m_backedUp = false;
@@ -1365,6 +1392,7 @@ void MainWindow::showSetMap()
     const NetworkMap map = m_shown >= 0 ? m_set.maps().at(m_shown).map : NetworkMap();
     setWindowTitle(QFileInfo(m_path).isFile() ? mapName(m_path) + QStringLiteral(" - Pingala")
                                               : QStringLiteral("Pingala"));
+    m_savedMap = map;
     m_editor->open(map);
     m_view->setMap(map);
     showDoors();
