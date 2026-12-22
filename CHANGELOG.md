@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Errors and Not pinging are plain text over the top of the map, which no longer moves for them
 - E: The window and the tool tip of a node no longer tell of its neighbour in the same body
 - I: Build 0.2.85
 - N: Do not ping in the General settings stops all requests while maps are drawn, and the window says so

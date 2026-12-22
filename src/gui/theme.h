@@ -24,7 +24,7 @@ extern const QColor QUESTION;
 // the state.
 extern const QColor ROUND_THE_CLOCK;
 // Behind a message that the monitoring itself does not work.
-extern const QColor BANNER;
+extern const QColor NO_NETWORK_FRAME;
 // What the background flashes with; dark, so that the map stays readable.
 extern const QColor FALL_FLASH;
 extern const QColor RISE_FLASH;

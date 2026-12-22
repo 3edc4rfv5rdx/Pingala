@@ -93,7 +93,7 @@ QColor Alarms::frameColor() const
     case AlarmEvent::Fall:
         return color::FALL_FRAME;
     case AlarmEvent::NoNetwork:
-        return color::BANNER;
+        return color::NO_NETWORK_FRAME;
     case AlarmEvent::Rise:
     case AlarmEvent::None:
         break;

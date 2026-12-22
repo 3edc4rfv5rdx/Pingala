@@ -15,7 +15,7 @@ const QColor GRID(60, 74, 102);
 const QColor SELECTION(255, 90, 230);
 const QColor QUESTION(255, 235, 0);
 const QColor ROUND_THE_CLOCK(0, 180, 150); // sea green
-const QColor BANNER(120, 40, 170);
+const QColor NO_NETWORK_FRAME(120, 40, 170);
 const QColor FALL_FLASH(110, 0, 0);
 const QColor RISE_FLASH(0, 90, 40);
 const QColor NO_NETWORK_FLASH(75, 0, 115);

@@ -80,7 +80,6 @@ const char MENU_SIGN[] = "\u2630"; // three lines
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
 // Between the button and the name of the map.
 const int MENU_BUTTON_GAP = 20;
-const int BANNER_MARGIN = 10;
 const int STATS_INTERVAL_MS = 1000;
 
 // The maps in the maps folder, by name.
@@ -130,7 +129,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_pages(new QStackedWidget)
     , m_view(new MapView)
     , m_message(messageLabel(MESSAGE_MARGIN))
-    , m_banner(messageLabel(BANNER_MARGIN))
+    , m_banner(messageLabel(0))
     , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
     , m_alarms(new Alarms(this))
     , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
@@ -150,19 +149,12 @@ MainWindow::MainWindow(QWidget *parent)
     , m_summaryButton(new QPushButton)
     , m_menuButton(new QPushButton(m_pages))
 {
-    QPalette bannerPalette = m_banner->palette();
-    bannerPalette.setColor(QPalette::Window, color::BANNER);
-    m_banner->setPalette(bannerPalette);
-    m_banner->setAutoFillBackground(true);
-    m_banner->hide();
-
     m_pages->addWidget(m_view);
     m_pages->addWidget(m_message);
     QWidget *content = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(content);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(m_banner);
     layout->addWidget(m_pages, 1);
     m_screens->addWidget(content);
     m_screens->addWidget(m_screensaver);
@@ -752,6 +744,10 @@ void MainWindow::createOverlays()
     layout->addWidget(m_lockButton);
     m_view->addOverlay(corner, Qt::AlignTop | Qt::AlignRight);
     m_view->addOverlay(m_acknowledgeButton, Qt::AlignBottom | Qt::AlignHCenter);
+    // Over the map, which does not move when it comes.
+    setTextPixels(m_banner, OVERLAY_TEXT_PIXELS);
+    m_banner->hide();
+    m_view->addOverlay(m_banner, Qt::AlignTop | Qt::AlignHCenter);
     // Asks nothing: the update itself is in About.
     setTextPixels(m_updateLabel, MESSAGE_TEXT_PIXELS);
     m_updateLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
