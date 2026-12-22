@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Do not ping in the General settings stops all requests while maps are drawn, and the window says so
+- I: Build 0.2.84
 - N: A drag of a link bends it there, its bends are dragged by handles, and Straighten takes them away
 - F: Links to the way back are arrows at their nodes, and thin lines only while the map is unlocked
 - I: Build 0.2.83

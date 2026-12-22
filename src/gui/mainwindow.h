@@ -215,6 +215,8 @@ private:
     int m_shown = -1;
     // It was shown by followFalls().
     bool m_autoShown = false;
+    // The setting, kept here since watchedMap() is asked for often.
+    bool m_pingPaused = false;
     // The window closes to be opened by a new build: that was agreed to.
     bool m_restarting = false;
     bool m_backedUp = false;

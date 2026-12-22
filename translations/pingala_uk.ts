@@ -110,6 +110,10 @@
         <translation>Ві&amp;дкрити</translation>
     </message>
     <message>
+        <source>Not pinging</source>
+        <translation>Пінг вимкнено</translation>
+    </message>
+    <message>
         <source>No network</source>
         <translation>Немає мережі</translation>
     </message>
@@ -566,6 +570,10 @@
     <message>
         <source>Language</source>
         <translation>Мова</translation>
+    </message>
+    <message>
+        <source>Do not ping</source>
+        <translation>Не пінгувати</translation>
     </message>
     <message>
         <source>Confirm quitting</source>

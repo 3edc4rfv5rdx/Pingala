@@ -179,6 +179,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_alarms, &Alarms::backgroundChanged, m_view, &MapView::setFlash);
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);
     connect(&m_alarms->sound(), &AlarmSound::errorChanged, this, &MainWindow::showCondition);
+    m_pingPaused = AppSettings::pingPaused();
     m_alarms->setConfig(AppSettings::alarmConfig());
     showSound();
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
@@ -353,7 +354,7 @@ void MainWindow::editSettings()
 {
     const QString language = AppSettings::language();
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
-                          language, AppSettings::confirmQuit(), this);
+                          language, AppSettings::confirmQuit(), m_pingPaused, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (dialog.exec() != QDialog::Accepted)
         return;
@@ -363,7 +364,10 @@ void MainWindow::editSettings()
     m_screenKeeper->setSchedule(dialog.schedule());
     keepScreenOn();
     m_notifier->setScript(dialog.schedule().notifyScript);
+    m_pingPaused = dialog.pingPaused();
+    AppSettings::setPingPaused(m_pingPaused);
     m_monitor->setConfig(dialog.config(), watchedMap());
+    showCondition();
     AppSettings::setConfirmQuit(dialog.confirmQuit());
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
@@ -508,6 +512,12 @@ void MainWindow::showSound()
 
 NetworkMap MainWindow::watchedMap() const
 {
+    if (m_pingPaused) {
+        NetworkMap silent = m_set.joined();
+        for (MapNode &node : silent.nodes)
+            node.host.clear();
+        return silent;
+    }
     const bool rests =
         !m_screenKeeper->isWorkTime() && m_screenKeeper->schedule().onlyRoundTheClock;
     return rests ? restingMap(m_set.joined()) : m_set.joined();
@@ -1350,7 +1360,10 @@ void MainWindow::showCondition()
     QStringList lines;
     if (!m_saveError.isEmpty())
         lines.append(m_saveError);
-    if (!m_monitor->error().isEmpty())
+    // Said all the time, not to be forgotten.
+    if (m_pingPaused)
+        lines.append(tr("Not pinging"));
+    else if (!m_monitor->error().isEmpty())
         lines.append(m_monitor->error());
     else if (!m_monitor->isOnline())
         lines.append(tr("No network"));

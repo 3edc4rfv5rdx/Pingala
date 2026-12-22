@@ -38,6 +38,10 @@ public:
     static bool confirmQuit();
     static void setConfirmQuit(bool confirm);
 
+    // No node is asked, as while the maps are being drawn.
+    static bool pingPaused();
+    static void setPingPaused(bool paused);
+
     // Those not in the file yet are written there with their usual values, to
     // be seen and edited.
     static MonitorConfig monitorConfig();

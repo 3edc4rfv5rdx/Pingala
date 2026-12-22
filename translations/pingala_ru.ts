@@ -110,6 +110,10 @@
         <translation>&amp;Открыть</translation>
     </message>
     <message>
+        <source>Not pinging</source>
+        <translation>Пинг выключен</translation>
+    </message>
+    <message>
         <source>No network</source>
         <translation>Нет сети</translation>
     </message>
@@ -566,6 +570,10 @@
     <message>
         <source>Language</source>
         <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Do not ping</source>
+        <translation>Не пинговать</translation>
     </message>
     <message>
         <source>Confirm quitting</source>

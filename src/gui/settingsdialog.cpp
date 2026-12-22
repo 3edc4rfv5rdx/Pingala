@@ -21,7 +21,7 @@ namespace pingala {
 
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
-                               bool confirmQuit, QWidget *parent)
+                               bool confirmQuit, bool pingPaused, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
@@ -38,6 +38,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_language->setCurrentIndex(qMax(0, m_language->findData(language)));
     addRow(tr("Language"), m_language);
     m_confirmQuit = addSwitch(tr("Confirm quitting"), confirmQuit);
+    m_pingPaused = addSwitch(tr("Do not ping"), pingPaused);
     addPage(tr("Ping"));
 
     const MonitorConfig usual;
@@ -145,6 +146,11 @@ QString SettingsDialog::language() const
 bool SettingsDialog::confirmQuit() const
 {
     return m_confirmQuit->isChecked();
+}
+
+bool SettingsDialog::pingPaused() const
+{
+    return m_pingPaused->isChecked();
 }
 
 void SettingsDialog::accept()

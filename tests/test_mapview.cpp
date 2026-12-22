@@ -492,8 +492,9 @@ private slots:
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false);
+                              false, true);
         QVERIFY(!dialog.confirmQuit());
+        QVERIFY(dialog.pingPaused());
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on. A
         // page added is put first among the children, so they go page by page.
@@ -569,7 +570,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true)
+                               true, false)
                     .language()
                     .isEmpty());
     }
@@ -985,6 +986,23 @@ private slots:
         QVERIFY(hasColor());
         QTest::keyClick(&toggle, Qt::Key_Space);
         QVERIFY(!toggle.isChecked());
+    }
+
+    void tellsThatPingIsPaused()
+    {
+        const auto isTold = [] {
+            MainWindow window;
+            window.openMap(QStringLiteral("/nowhere.json"));
+            const QList<QLabel *> labels = window.findChildren<QLabel *>();
+            return std::any_of(labels.cbegin(), labels.cend(), [](const QLabel *label) {
+                return label->text().contains(MainWindow::tr("Not pinging"));
+            });
+        };
+        QVERIFY(!AppSettings::pingPaused()); // the usual one
+        QVERIFY(!isTold());
+        AppSettings::setPingPaused(true);
+        QVERIFY(isTold());
+        AppSettings::setPingPaused(false);
     }
 
     void asksBeforeQuitting()

@@ -20,6 +20,7 @@ const char HISTORY_FOLDER[] = "history";
 const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
+const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
 const char KEY_DOWN_AFTER[] = "ping/downAfter";
@@ -233,6 +234,16 @@ bool AppSettings::confirmQuit()
 void AppSettings::setConfirmQuit(bool confirm)
 {
     writeValue(KEY_CONFIRM_QUIT, confirm);
+}
+
+bool AppSettings::pingPaused()
+{
+    return readFlag(KEY_PING_PAUSED, false);
+}
+
+void AppSettings::setPingPaused(bool paused)
+{
+    writeValue(KEY_PING_PAUSED, paused);
 }
 
 MonitorConfig AppSettings::monitorConfig()
