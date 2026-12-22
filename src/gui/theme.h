@@ -38,6 +38,8 @@ extern const QColor FALL_FRAME;
 constexpr double LINE_PIXELS = 3.0;
 constexpr double THICK_LINE_PIXELS = 6.0;
 constexpr double THIN_LINE_PIXELS = 1.5;
+// A link with nothing wrong: those that have something stand out.
+constexpr double UP_LINK_PIXELS = 2.0;
 
 // The border of what opens over the map: the menus and the window of a node.
 constexpr int POPUP_BORDER_PIXELS = 3;
@@ -46,7 +48,7 @@ constexpr int POPUP_BORDER_PIXELS = 3;
 QPen linePen(const QColor &color, double pixels);
 
 // How a node in a given state is drawn. Its link to the node nearer to the
-// root takes the same colour and width.
+// root takes the same colour, and the same width unless it is up.
 struct StateStyle
 {
     QColor color;
