@@ -549,6 +549,10 @@
         <translation>пусто</translation>
     </message>
     <message>
+        <source>wrong address</source>
+        <translation>неверный адрес</translation>
+    </message>
+    <message>
         <source>Return</source>
         <translation>Возврат</translation>
     </message>

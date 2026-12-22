@@ -321,6 +321,10 @@ private slots:
         dialog.accept();
         QVERIFY(dialog.result() != int(QDialog::Accepted));
         QVERIFY(editor.undoStack().isClean());
+        host->setText(QStringLiteral("10.0.0.")); // not finished
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        QVERIFY(editor.undoStack().isClean());
         host->setText(QStringLiteral("10.0.0.2"));
         dialog.accept();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));

@@ -179,6 +179,10 @@ QHash<int, int> nodeParents(const NetworkMap &map);
 // The IPv4 address the text stands for, read as it is pinged; 0 when it is
 // a name or no IPv4 address.
 quint32 ipv4Of(const QString &host);
+// Whether a node can have this address: a whole IPv4 address of one computer,
+// or a host name. What is all digits and dots is no name: "10.0.0" is an
+// address not finished.
+bool isHost(const QString &host);
 // Addresses as they are compared: "Core.lan" is "core.lan", and an IPv4
 // address is one however it is written.
 QString hostKey(const QString &host);

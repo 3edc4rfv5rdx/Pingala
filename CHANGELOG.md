@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: A wrong or unfinished address of a node is refused
 - N: Thin links when up in the General settings chooses how wide the links with nothing wrong are
 - I: The build number is 0.3.102
 - F: Links with nothing wrong are thinner still, half as wide as the others

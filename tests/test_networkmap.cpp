@@ -34,6 +34,31 @@ class TestNetworkMap : public QObject
     Q_OBJECT
 
 private slots:
+    void knowsHosts_data()
+    {
+        QTest::addColumn<QString>("host");
+        QTest::addColumn<bool>("good");
+        const QStringList good = {"10.0.0.1", "192.168.51.211", "223.255.255.255", "core",
+                                  "Core.lan", "sw-51.211", "nas_2.office.lan.", "7.lan",
+                                  "\u0441\u0435\u0440\u0432\u0435\u0440.lan"};
+        const QStringList bad = {"", "10", "10.0.0", "10.0.0.", "10..0.1", "10.0.0.1.",
+                                 "10.0.0.256", "10.0.0.1000", "10.0.0.01", "10.0.0.1.2",
+                                 "0.0.0.0", "224.0.0.1", "255.255.255.255", "10,0,0,1",
+                                 "10.0.0.1/24", "10.0.0.1:80", "10.0.0 .1", "http://core",
+                                 "-core", "core-.lan", "core..lan", "fe80::1"};
+        for (const QString &host : good)
+            QTest::newRow(qPrintable(host)) << host << true;
+        for (const QString &host : bad)
+            QTest::newRow(host.isEmpty() ? "empty" : qPrintable(host)) << host << false;
+    }
+
+    void knowsHosts()
+    {
+        QFETCH(bool, good);
+        QFETCH(QString, host);
+        QCOMPARE(isHost(host), good);
+    }
+
     void readsMap()
     {
         NetworkMap map;

@@ -3,6 +3,7 @@
 #include "jsonio.h"
 
 #include <QHostAddress>
+#include <QRegularExpression>
 
 #include <QSet>
 #include <QStringList>
@@ -146,6 +147,31 @@ quint32 ipv4Of(const QString &host)
 {
     const QHostAddress address(host.trimmed());
     return address.protocol() == QAbstractSocket::IPv4Protocol ? address.toIPv4Address() : 0;
+}
+
+bool isHost(const QString &host)
+{
+    static const QRegularExpression digitsAndDots(QStringLiteral("^[0-9.]+$"));
+    if (digitsAndDots.match(host).hasMatch()) {
+        const QStringList parts = host.split(QLatin1Char('.'));
+        if (parts.size() != 4)
+            return false;
+        for (const QString &part : parts) {
+            // "010" is 8 to some programs.
+            if (part.isEmpty() || part.size() > 3 || part.toInt() > 255
+                || (part.size() > 1 && part.startsWith(QLatin1Char('0'))))
+                return false;
+        }
+        // Those from 224 on are of groups, or of nobody, as those of 0 are.
+        const int first = parts.first().toInt();
+        return first > 0 && first < 224;
+    }
+    static const QRegularExpression name(
+        QStringLiteral("^(?=.{1,253}$)LABEL(\\.LABEL)*\\.?$")
+            .replace(QLatin1String("LABEL"),
+                     QLatin1String("[\\p{L}\\p{N}_]([\\p{L}\\p{N}_-]{0,61}[\\p{L}\\p{N}_])?")),
+        QRegularExpression::UseUnicodePropertiesOption);
+    return name.match(host).hasMatch();
 }
 
 QString hostKey(const QString &host)

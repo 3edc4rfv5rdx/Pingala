@@ -133,6 +133,8 @@ bool PropertiesDialog::applyNode()
         node.host.clear();
     dropUselessMarks(node);
     if (!node.host.isEmpty()) {
+        if (!isHost(node.host))
+            return refuse(m_host, tr("wrong address"));
         const QString key = hostKey(node.host);
         QString other = m_taken.value(key);
         for (const MapNode &each : map.nodes) {
