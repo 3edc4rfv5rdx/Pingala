@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.3.100 (2026-12-22)
 - I: The build number is that of the last build
 - F: README lists what the program does, point by point
 - I: The specification tells that all its stages are done
