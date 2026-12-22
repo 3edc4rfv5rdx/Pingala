@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The way back of a branch no longer offers maintenance and Always, which did nothing there
 - E: History counts only the downtime within the dates chosen, also of nodes down all through them
 - E: Nodes of one name on one map have lines of their own in History, told apart by the address
 - E: The downtime in History ends when a node is renamed, deleted or left, or the program has crashed
