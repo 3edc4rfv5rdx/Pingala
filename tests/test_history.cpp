@@ -59,7 +59,7 @@ private slots:
         QVERIFY(!stateFromCode(QStringLiteral("sleeping")));
     }
 
-    void writesAndReadsMonths()
+    void writesAndReadsDays()
     {
         QTemporaryDir temporary;
         const QString folder = QDir(temporary.path()).filePath(QStringLiteral("history"));
@@ -74,7 +74,7 @@ private slots:
         QString error;
         for (const HistoryEvent &event : written)
             QVERIFY2(HistoryFiles::append(folder, event, error), qPrintable(error));
-        QVERIFY(QFile::exists(QDir(folder).filePath(QStringLiteral("2026-11.csv"))));
+        QVERIFY(QFile::exists(QDir(folder).filePath(QStringLiteral("2026-11-30.csv"))));
         QFile file(HistoryFiles::pathFor(folder, december.date()));
         QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
         QCOMPARE(file.readLine().trimmed(), QByteArray("time,event,map,node,address,from,to,lasted_s"));
@@ -95,7 +95,7 @@ private slots:
         spoilt.close();
         QCOMPARE(HistoryFiles::read(folder, december.date(), december.date(), errors).size(), 2);
         QCOMPARE(errors.size(), 1);
-        QVERIFY(errors.first().contains(QStringLiteral("2026-12.csv:4")));
+        QVERIFY(errors.first().contains(QStringLiteral("2026-12-01.csv:4")));
     }
 
     void recordsChanges()
@@ -320,18 +320,59 @@ private slots:
         QCOMPARE(summaries.at(0).downSeconds, 60 + 39);
     }
 
-    void keepsTwoMonths()
+    void readsMonthsWrittenBefore()
     {
         QTemporaryDir temporary;
         const QDir folder(temporary.path());
-        for (const char *name : {"2026-10.csv", "2026-11.csv", "2026-12.csv", "notes.csv"}) {
+        QFile month(folder.filePath(QStringLiteral("2026-12.csv")));
+        QVERIFY(month.open(QIODevice::WriteOnly | QIODevice::Text));
+        month.write("time,event,map,node,address,from,to,lasted_s\n"
+                    "2026-12-01 09:00:00,started,,,,,,\n"
+                    "2026-12-22 09:00:00,stopped,,,,,,\n");
+        month.close();
+        const QDate first(2026, 12, 1);
+        const QDate last(2026, 12, 22);
+        // The new version starts on the same day.
+        QString error;
+        const HistoryEvent started =
+            program(QDateTime(last, QTime(9, 5)), HistoryEvent::Kind::Started);
+        QVERIFY2(HistoryFiles::append(folder.path(), started, error), qPrintable(error));
+        QStringList errors;
+        QList<HistoryEvent> events = HistoryFiles::read(folder.path(), first, last, errors);
+        QVERIFY(errors.isEmpty());
+        QCOMPARE(events.size(), 3);
+        QCOMPARE(events.at(1).kind, HistoryEvent::Kind::Stopped);
+        QCOMPARE(events.at(2), started);
+        events = HistoryFiles::read(folder.path(), last, last, errors);
+        QCOMPARE(events.size(), 2);
+        QCOMPARE(events.at(1), started);
+    }
+
+    void keepsThirtyDays()
+    {
+        QTemporaryDir temporary;
+        const QDir folder(temporary.path());
+        for (const char *name : {"2026-10.csv", "2026-11.csv", "2026-11-21.csv",
+                                 "2026-11-22.csv", "2026-12-21.csv", "notes.csv"}) {
             QFile file(folder.filePath(QLatin1String(name)));
             QVERIFY(file.open(QIODevice::WriteOnly));
         }
-        HistoryFiles::prune(folder.path(), QDate(2026, 12, 21));
-        QCOMPARE(folder.entryList(QDir::Files),
-                 (QStringList{QStringLiteral("2026-11.csv"), QStringLiteral("2026-12.csv"),
-                              QStringLiteral("notes.csv")}));
+        // The first event of a day, with no start of the program.
+        const QDateTime time(QDate(2026, 12, 22), QTime(0, 5));
+        QString error;
+        QVERIFY2(HistoryFiles::append(folder.path(),
+                                      change(time, QStringLiteral("A"), NodeState::Up,
+                                             NodeState::Down, 10),
+                                      error),
+                 qPrintable(error));
+        // The month whose last days are kept stays.
+        QStringList left = folder.entryList(QDir::Files);
+        left.sort();
+        QStringList expected{QStringLiteral("2026-11.csv"), QStringLiteral("2026-11-22.csv"),
+                             QStringLiteral("2026-12-21.csv"), QStringLiteral("2026-12-22.csv"),
+                             QStringLiteral("notes.csv")};
+        expected.sort();
+        QCOMPARE(left, expected);
     }
 };
 

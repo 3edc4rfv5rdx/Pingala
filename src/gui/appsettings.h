@@ -22,7 +22,7 @@ public:
     static QString settingsFile();
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
-    // The folder of the history, a file for each month.
+    // The folder of the history, a file for each day.
     static QString historyFolder();
     // The help in 'language', or in English when it has none in that one.
     static QString helpFile(const QString &language);

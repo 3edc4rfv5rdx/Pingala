@@ -18,9 +18,10 @@ namespace pingala {
 namespace {
 
 const char TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
-const char MONTH_FORMAT[] = "yyyy-MM";
+const char DAY_FORMAT[] = "yyyy-MM-dd";
 const char FILE_SUFFIX[] = ".csv";
-const char FILE_PATTERN[] = R"(^(\d{4})-(\d{2})\.csv$)";
+// Of a day, or of a whole month.
+const char FILE_PATTERN[] = R"(^(\d{4})-(\d{2})(?:-(\d{2}))?\.csv$)";
 
 // The columns, in their order.
 enum Column { TIME, EVENT, MAP, NODE, ADDRESS, FROM, TO, LASTED, COLUMN_COUNT };
@@ -135,9 +136,40 @@ void sortByPlace(QList<HistoryEvent> &events)
     });
 }
 
-QDate monthStart(const QDate &date)
+// A file of the history and the days it is for.
+struct DaysFile
 {
-    return QDate(date.year(), date.month(), 1);
+    QString path;
+    QDate first;
+    QDate last;
+};
+
+// In the order of their days; the file of a month comes before those of its
+// days, which were begun after it.
+QList<DaysFile> daysFilesIn(const QString &folder)
+{
+    static const QRegularExpression pattern{QLatin1String(FILE_PATTERN)};
+    const QDir dir(folder);
+    QList<DaysFile> files;
+    const QStringList names = dir.entryList(QDir::Files);
+    for (const QString &name : names) {
+        const QRegularExpressionMatch match = pattern.match(name);
+        if (!match.hasMatch())
+            continue;
+        const bool isMonth = match.captured(3).isEmpty();
+        DaysFile file;
+        file.path = dir.filePath(name);
+        file.first = QDate(match.captured(1).toInt(), match.captured(2).toInt(),
+                           isMonth ? 1 : match.captured(3).toInt());
+        if (!file.first.isValid())
+            continue;
+        file.last = isMonth ? file.first.addMonths(1).addDays(-1) : file.first;
+        files.append(file);
+    }
+    std::sort(files.begin(), files.end(), [](const DaysFile &a, const DaysFile &b) {
+        return std::tie(a.first, b.last) < std::tie(b.first, a.last);
+    });
+    return files;
 }
 
 } // namespace
@@ -326,7 +358,7 @@ QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime 
 
 QString HistoryFiles::pathFor(const QString &folder, const QDate &date)
 {
-    return QDir(folder).filePath(date.toString(QLatin1String(MONTH_FORMAT))
+    return QDir(folder).filePath(date.toString(QLatin1String(DAY_FORMAT))
                                  + QLatin1String(FILE_SUFFIX));
 }
 
@@ -340,7 +372,8 @@ bool HistoryFiles::append(const QString &folder, const HistoryEvent &event, QStr
         return false;
     }
     QTextStream out(&file);
-    if (file.size() == 0)
+    const bool isNew = file.size() == 0;
+    if (isNew)
         out << HEADER << '\n';
     out << csvLine(fieldsOf(event)) << '\n';
     out.flush();
@@ -348,6 +381,8 @@ bool HistoryFiles::append(const QString &folder, const HistoryEvent &event, QStr
         error = JsonFile::cannotWrite(path, file.errorString());
         return false;
     }
+    if (isNew)
+        prune(folder, event.time.date());
     return true;
 }
 
@@ -355,11 +390,12 @@ QList<HistoryEvent> HistoryFiles::read(const QString &folder, const QDate &from,
                                        QStringList &errors)
 {
     QList<HistoryEvent> events;
-    for (QDate month = monthStart(from); month <= to; month = month.addMonths(1)) {
-        const QString path = pathFor(folder, month);
-        QFile file(path);
-        if (!file.exists())
+    const QList<DaysFile> files = daysFilesIn(folder);
+    for (const DaysFile &days : files) {
+        if (days.last < from || days.first > to)
             continue;
+        const QString &path = days.path;
+        QFile file(path);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             errors.append(JsonFile::cannotOpen(path, file.errorString()));
             continue;
@@ -388,21 +424,16 @@ QList<HistoryEvent> HistoryFiles::read(const QString &folder, const QDate &from,
 
 QDate HistoryFiles::oldestKept(const QDate &today)
 {
-    return monthStart(today).addMonths(-1);
+    return today.addDays(-HISTORY_DAYS);
 }
 
 void HistoryFiles::prune(const QString &folder, const QDate &today)
 {
     const QDate oldest = oldestKept(today);
-    static const QRegularExpression pattern{QLatin1String(FILE_PATTERN)};
-    const QStringList names = QDir(folder).entryList(QDir::Files);
-    for (const QString &name : names) {
-        const QRegularExpressionMatch match = pattern.match(name);
-        if (!match.hasMatch())
-            continue;
-        const QDate month(match.captured(1).toInt(), match.captured(2).toInt(), 1);
-        if (month.isValid() && month < oldest)
-            QFile::remove(QDir(folder).filePath(name));
+    const QList<DaysFile> files = daysFilesIn(folder);
+    for (const DaysFile &file : files) {
+        if (file.last < oldest)
+            QFile::remove(file.path);
     }
 }
 

@@ -101,8 +101,11 @@ struct NodeSummary
 QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &begin,
                              const QDateTime &end);
 
-// The history is kept in a folder as a CSV file for each month,
-// "2026-12.csv"; that of this month and of the one before are kept.
+// The history is kept in a folder as a CSV file for each day,
+// "2026-12-22.csv", for HISTORY_DAYS days before today. The files of whole
+// months, "2026-12.csv", were written before; they are read until they are as
+// old.
+constexpr int HISTORY_DAYS = 30;
 class HistoryFiles
 {
     Q_DECLARE_TR_FUNCTIONS(pingala::HistoryFiles)
@@ -110,16 +113,17 @@ class HistoryFiles
 public:
     static QString pathFor(const QString &folder, const QDate &date);
 
-    // Adds the event to the file of its month, made with its header when it
-    // is new. False when it could not be written, with the reason in 'error'.
+    // Adds the event to the file of its day. A new file is made with its
+    // header, and those too old by then are removed. False when it could not
+    // be written, with the reason in 'error'.
     static bool append(const QString &folder, const HistoryEvent &event, QString &error);
-    // The events of the months from 'from' to 'to', those days included, in
-    // the order of the files. What cannot be read goes to 'errors'.
+    // The events from 'from' to 'to', those days included, in the order of
+    // the files. What cannot be read goes to 'errors'.
     static QList<HistoryEvent> read(const QString &folder, const QDate &from, const QDate &to,
                                     QStringList &errors);
-    // The first day of the months kept: that of the month before 'today'.
+    // The first of the days kept.
     static QDate oldestKept(const QDate &today);
-    // Removes the files of the months before those kept.
+    // Removes the files with no day that is kept.
     static void prune(const QString &folder, const QDate &today);
 };
 

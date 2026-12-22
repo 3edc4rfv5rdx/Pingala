@@ -55,7 +55,7 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
 {
     setWindowTitle(tr("History"));
     const QDate today = QDate::currentDate();
-    // All that is kept: this month and the one before.
+    // All that is kept.
     m_from->setDate(HistoryFiles::oldestKept(today));
     m_to->setDate(today);
     for (QDateEdit *edit : {m_from, m_to}) {

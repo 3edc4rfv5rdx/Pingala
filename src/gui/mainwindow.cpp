@@ -192,7 +192,6 @@ MainWindow::MainWindow(QWidget *parent)
 
     if (!restoreGeometry(AppSettings::windowGeometry()))
         resize(DEFAULT_WINDOW_SIZE);
-    HistoryFiles::prune(AppSettings::historyFolder(), QDate::currentDate());
     writeProgramEvent(HistoryEvent::Kind::Started);
 
     QFont dialogFont = font();
