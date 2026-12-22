@@ -112,7 +112,7 @@ void SettingsDialog::addSchedule()
     m_idle = addNumber(tr("Screensaver after, min"), m_schedule.idleMinutes,
                        ScreenSchedule().idleMinutes);
 
-    m_onlyRoundTheClock = addSwitch(tr("Ping only the Always nodes after hours"),
+    m_onlyRoundTheClock = addSwitch(tr("Only Always nodes at night"),
                                     m_schedule.onlyRoundTheClock);
     m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
 }

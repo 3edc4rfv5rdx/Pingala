@@ -624,8 +624,8 @@
         <translation>кінець не пізніше за початок</translation>
     </message>
     <message>
-        <source>Ping only the Always nodes after hours</source>
-        <translation>У неробочий час пінгувати лише постійні</translation>
+        <source>Only Always nodes at night</source>
+        <translation>Уночі лише постійні</translation>
     </message>
     <message>
         <source>Notification script</source>

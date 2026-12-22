@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The name of the setting that pings only the Always nodes after hours is shorter
 - F: What is on or off in the settings and in Edit is a switch after its name
 - F: The language and the question before quitting are on a General tab of the settings
 - N: The program asks before it quits, unless that is turned off in the settings
