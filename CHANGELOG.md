@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Work round the clock in the settings makes it work hours at any time
 - E: Night messages gathered in the last seconds are sent when the program is closed
 - E: The help says that the moon button only hides the map and mutes the sound
 - E: A right click with a small shake of the hand no longer ends the fitting of the map

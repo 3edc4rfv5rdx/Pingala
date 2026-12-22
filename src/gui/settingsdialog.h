@@ -59,6 +59,7 @@ private:
     QComboBox *m_soundDevice;
     QLineEdit *m_fallSound;
     QLineEdit *m_riseSound;
+    QCheckBox *m_alwaysWork;
     QCheckBox *m_screensaver;
     QCheckBox *m_keepScreenOn;
     // From Monday on.

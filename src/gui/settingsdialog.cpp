@@ -83,6 +83,7 @@ void SettingsDialog::addSound()
 void SettingsDialog::addSchedule()
 {
     addPage(tr("Schedule"));
+    m_alwaysWork = addSwitch(tr("Work round the clock"), m_schedule.alwaysWork);
     m_screensaver = addSwitch(tr("Screensaver"), m_schedule.screensaver);
     m_keepScreenOn = addSwitch(tr("Keep the screen on in full screen"), m_schedule.keepScreenOn);
 
@@ -185,6 +186,7 @@ void SettingsDialog::accept()
         refuse(m_workHours, tr("the end is not after the start"));
         return;
     }
+    schedule.alwaysWork = m_alwaysWork->isChecked();
     schedule.screensaver = m_screensaver->isChecked();
     schedule.keepScreenOn = m_keepScreenOn->isChecked();
     schedule.onlyRoundTheClock = m_onlyRoundTheClock->isChecked();

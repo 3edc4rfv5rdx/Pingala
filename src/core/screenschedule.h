@@ -17,6 +17,8 @@ struct ScreenSchedule
     // In full screen and in the hours of work the screen does not blank, nor
     // does the system's screensaver come; for the whole computer.
     bool keepScreenOn = true;
+    // It is work at any time: the days and the hours do not count.
+    bool alwaysWork = false;
     // As in Qt::DayOfWeek: 1 is Monday.
     QSet<int> workDays{1, 2, 3, 4, 5};
     QTime from{7, 30};
@@ -32,7 +34,7 @@ struct ScreenSchedule
 };
 constexpr Range IDLE_MINUTES_RANGE{1, 600};
 
-// The first of January is a holiday.
+// The first of January is a holiday, unless it is always work.
 bool isWorkTime(const ScreenSchedule &schedule, const QDateTime &now);
 // Whether the map is to be shown at this time, whatever the user does.
 bool isMapTime(const ScreenSchedule &schedule, const QDateTime &now);

@@ -37,6 +37,7 @@ const char KEY_FALL_SOUND[] = "alarm/fallSound";
 const char KEY_RISE_SOUND[] = "alarm/riseSound";
 const char KEY_SCREENSAVER[] = "screen/screensaver";
 const char KEY_KEEP_SCREEN_ON[] = "screen/keepOn";
+const char KEY_ALWAYS_WORK[] = "screen/alwaysWork";
 // The numbers of the days in a row, 1 is Monday: 12345.
 const char KEY_WORK_DAYS[] = "screen/workDays";
 const char KEY_WORK_FROM[] = "screen/workFrom";
@@ -317,6 +318,7 @@ ScreenSchedule AppSettings::screenSchedule()
     ScreenSchedule schedule;
     schedule.screensaver = readFlag(KEY_SCREENSAVER, schedule.screensaver);
     schedule.keepScreenOn = readFlag(KEY_KEEP_SCREEN_ON, schedule.keepScreenOn);
+    schedule.alwaysWork = readFlag(KEY_ALWAYS_WORK, schedule.alwaysWork);
 
     const QVariant days = readValue(KEY_WORK_DAYS);
     if (days.isValid()) {
@@ -351,6 +353,7 @@ void AppSettings::setScreenSchedule(const ScreenSchedule &schedule)
 {
     writeValue(KEY_SCREENSAVER, schedule.screensaver);
     writeValue(KEY_KEEP_SCREEN_ON, schedule.keepScreenOn);
+    writeValue(KEY_ALWAYS_WORK, schedule.alwaysWork);
     writeDays(schedule.workDays);
     writeTime(KEY_WORK_FROM, schedule.from);
     writeTime(KEY_WORK_TO, schedule.to);

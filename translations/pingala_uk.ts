@@ -624,6 +624,10 @@
         <translation>Блимати фоном</translation>
     </message>
     <message>
+        <source>Work round the clock</source>
+        <translation>Працювати цілодобово</translation>
+    </message>
+    <message>
         <source>Screensaver</source>
         <translation>Заставка</translation>
     </message>
