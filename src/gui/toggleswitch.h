@@ -18,7 +18,13 @@ public:
 
 protected:
     bool hitButton(const QPoint &position) const override;
+    void focusInEvent(QFocusEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+
+private:
+    // The focus came from the keyboard: only then it is shown.
+    bool m_focusByKey = false;
 };
 
 } // namespace pingala
