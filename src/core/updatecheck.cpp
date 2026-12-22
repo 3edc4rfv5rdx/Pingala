@@ -2,11 +2,14 @@
 
 #include <QCryptographicHash>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStringList>
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 namespace pingala {
 
@@ -70,6 +73,18 @@ bool isUpdateFile(const QString &path, const UpdateInfo &info)
         return false;
     QCryptographicHash hash(QCryptographicHash::Sha256);
     return hash.addData(&file) && hash.result().toHex() == info.sha256;
+}
+
+bool putInPlace(const QString &part, const QString &target, QString &error)
+{
+    // QFile::rename() does not replace a file.
+    std::error_code failure;
+    std::filesystem::rename(QFileInfo(part).filesystemFilePath(),
+                            QFileInfo(target).filesystemFilePath(), failure);
+    if (!failure)
+        return true;
+    error = QString::fromLocal8Bit(failure.message().c_str());
+    return false;
 }
 
 int compareVersions(const QString &a, const QString &b)

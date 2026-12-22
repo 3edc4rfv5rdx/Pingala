@@ -63,6 +63,10 @@ UpdateAnswer updateAnswer(bool answered, bool ok, const QByteArray &body, const 
 // file that cannot be read.
 bool isUpdateFile(const QString &path, const UpdateInfo &info);
 
+// Gives the file 'part' the name 'target' in one step: a file there gives way
+// to it, or on failure stays as it is, with the reason in 'error'.
+bool putInPlace(const QString &part, const QString &target, QString &error);
+
 // Negative, zero or positive as version 'a' ("0.2.80") is older than,
 // the same as or newer than 'b', number by number; a missing number is 0.
 int compareVersions(const QString &a, const QString &b);

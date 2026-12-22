@@ -255,10 +255,10 @@ void Updater::install(const QString &part, const UpdateInfo &info)
     // file it has open.
     const QString target = newAppImagePath(info);
     QFile::setPermissions(part, QFile::permissions(runningAppImage()) | QFileDevice::ExeOwner);
-    QFile::remove(target);
-    if (!QFile::rename(part, target)) {
+    QString reason;
+    if (!putInPlace(part, target, reason)) {
         QFile::remove(part);
-        message(cannotWriteText(QString()), true);
+        message(cannotWriteText(reason), true);
         return;
     }
     askRestart(target, info);

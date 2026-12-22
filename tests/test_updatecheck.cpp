@@ -107,6 +107,30 @@ private slots:
         QCOMPARE(found.info->version, QStringLiteral("1.0.1"));
     }
 
+    void putsFileInPlaceAtOnce()
+    {
+        QTemporaryDir folder;
+        const QString part = folder.filePath(QStringLiteral("new.part"));
+        const QString target = folder.filePath(QStringLiteral("new"));
+        for (const auto &[path, data] : {std::pair(part, "new"), std::pair(target, "old")}) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(data);
+        }
+        QString error;
+        QVERIFY2(putInPlace(part, target, error), qPrintable(error));
+        QVERIFY(!QFile::exists(part));
+        QFile file(target);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("new"));
+        file.close();
+
+        // With nothing to put there the file stays.
+        QVERIFY(!putInPlace(part, target, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(QFile::exists(target));
+    }
+
     void versionsCompareNumberByNumber()
     {
         QVERIFY(compareVersions(QStringLiteral("0.19.452"), QStringLiteral("0.20.453")) < 0);
