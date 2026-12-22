@@ -70,6 +70,7 @@ private:
     QLineEdit *m_idle;
     QCheckBox *m_onlyRoundTheClock;
     QLineEdit *m_notifyScript;
+    QCheckBox *m_notifyAtWork;
 };
 
 } // namespace pingala

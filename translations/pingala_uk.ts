@@ -656,6 +656,10 @@
         <translation>Скрипт сповіщення</translation>
     </message>
     <message>
+        <source>Notify in work hours too</source>
+        <translation>Сповіщати й у робочі години</translation>
+    </message>
+    <message>
         <source>Sound</source>
         <translation>Звук</translation>
     </message>

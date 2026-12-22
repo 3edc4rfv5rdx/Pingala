@@ -817,7 +817,7 @@ void MainWindow::reviewStates()
     // What rests gives no alarm, and nothing is to be known of it.
     m_alarms->update(watchedMap(), states, m_monitor->isOnline());
     m_status->setCounts(countStates(m_set.joined(), states));
-    if (!m_screenKeeper->isWorkTime())
+    if (!m_screenKeeper->isWorkTime() || m_screenKeeper->schedule().notifyAtWork)
         notifyOfNodes(states);
     recordHistory(states);
     showStates();

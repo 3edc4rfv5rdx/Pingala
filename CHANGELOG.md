@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Notify in work hours too in the settings runs the script at any time
 - E: The type of a pill can no longer be changed, which could take its branch away
 - N: Work round the clock in the settings makes it work hours at any time
 - E: Night messages gathered in the last seconds are sent when the program is closed

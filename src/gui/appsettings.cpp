@@ -45,6 +45,7 @@ const char KEY_WORK_TO[] = "screen/workTo";
 const char KEY_IDLE[] = "screen/idleMinutes";
 const char KEY_ONLY_ROUND_THE_CLOCK[] = "offHours/onlyRoundTheClock";
 const char KEY_NOTIFY_SCRIPT[] = "offHours/notifyScript";
+const char KEY_NOTIFY_AT_WORK[] = "offHours/notifyAtWork";
 const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 const char KEY_PING_SIZE[] = "window/pingSize";
@@ -346,6 +347,7 @@ ScreenSchedule AppSettings::screenSchedule()
     schedule.onlyRoundTheClock =
         readFlag(KEY_ONLY_ROUND_THE_CLOCK, schedule.onlyRoundTheClock);
     schedule.notifyScript = readText(KEY_NOTIFY_SCRIPT, schedule.notifyScript);
+    schedule.notifyAtWork = readFlag(KEY_NOTIFY_AT_WORK, schedule.notifyAtWork);
     return schedule;
 }
 
@@ -360,6 +362,7 @@ void AppSettings::setScreenSchedule(const ScreenSchedule &schedule)
     writeValue(KEY_IDLE, schedule.idleMinutes);
     writeValue(KEY_ONLY_ROUND_THE_CLOCK, schedule.onlyRoundTheClock);
     writeValue(KEY_NOTIFY_SCRIPT, schedule.notifyScript);
+    writeValue(KEY_NOTIFY_AT_WORK, schedule.notifyAtWork);
 }
 
 QByteArray AppSettings::windowGeometry()

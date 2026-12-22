@@ -117,6 +117,7 @@ void SettingsDialog::addSchedule()
     m_onlyRoundTheClock = addSwitch(tr("Only Always nodes at night"),
                                     m_schedule.onlyRoundTheClock);
     m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
+    m_notifyAtWork = addSwitch(tr("Notify in work hours too"), m_schedule.notifyAtWork);
 }
 
 void SettingsDialog::addFiles()
@@ -191,6 +192,7 @@ void SettingsDialog::accept()
     schedule.keepScreenOn = m_keepScreenOn->isChecked();
     schedule.onlyRoundTheClock = m_onlyRoundTheClock->isChecked();
     schedule.notifyScript = m_notifyScript->text().trimmed();
+    schedule.notifyAtWork = m_notifyAtWork->isChecked();
     schedule.workDays.clear();
     for (int i = 0; i < m_workDays.size(); ++i) {
         if (m_workDays.at(i)->isChecked())

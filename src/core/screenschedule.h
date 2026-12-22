@@ -31,6 +31,8 @@ struct ScreenSchedule
     // Run out of these hours with a message as its only argument; empty: no
     // messages.
     QString notifyScript = QStringLiteral("/etc/SendTelega.sh");
+    // It is run in these hours too.
+    bool notifyAtWork = false;
 };
 constexpr Range IDLE_MINUTES_RANGE{1, 600};
 
