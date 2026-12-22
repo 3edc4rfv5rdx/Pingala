@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Nodes of one name on one map have lines of their own in History, told apart by the address
 - E: The downtime in History ends when a node is renamed, deleted or left, or the program has crashed
 - E: An edit of a branch no longer ends the pinging of the other maps
 - N: The windows of Ping and History open in the size they were closed in
