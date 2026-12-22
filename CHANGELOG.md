@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: Build 0.2.83
 - N: Make a branch in the menu of a node turns it into the pill of a new branch, with its address and links
 - F: New branch asks only for the name and opens the new branch, whose first node is linked to the way back
 - F: The name of a new map that is taken or wrong is asked for again
