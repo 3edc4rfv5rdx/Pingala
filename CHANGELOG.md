@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Check for updates answers also when the automatic check is running
 - E: Settings that cannot be written are told over the map
 - E: A map changed by another program is kept in maps/bak before it is written over, and the window says so
 - E: Rename changes all the maps of the folder that lead to the branch, or nothing
