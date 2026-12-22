@@ -832,7 +832,7 @@ private slots:
         QSignalSpy menu(&view, &MapView::menuWanted);
         const QPoint from(100, 100);
         const QPoint shift(60, 40);
-        const auto drag = [&](Qt::MouseButton button) {
+        const auto drag = [&](Qt::MouseButton button, const QPoint &shift) {
             const QPointF place = view.mapToScene(from);
             QTest::mousePress(view.viewport(), button, Qt::NoModifier, from);
             // QTest::mouseMove() tells of no button held.
@@ -842,9 +842,14 @@ private slots:
             QTest::mouseRelease(view.viewport(), button, Qt::NoModifier, from + shift);
             return view.mapFromScene(place) - from;
         };
-        QCOMPARE(drag(Qt::LeftButton), QPoint(0, 0));
+        QCOMPARE(drag(Qt::LeftButton, shift), QPoint(0, 0));
         QVERIFY(view.isFitted());
-        QCOMPARE(drag(Qt::RightButton), shift);
+        // A hand that shakes makes a click.
+        QCOMPARE(drag(Qt::RightButton, QPoint(1, 0)), QPoint(0, 0));
+        QVERIFY(view.isFitted());
+        QCOMPARE(menu.count(), 1);
+        menu.clear();
+        QCOMPARE(drag(Qt::RightButton, shift), shift);
         QVERIFY(!view.isFitted());
         QCOMPARE(menu.count(), 0);
         QTest::mouseClick(view.viewport(), Qt::RightButton, Qt::NoModifier, from);

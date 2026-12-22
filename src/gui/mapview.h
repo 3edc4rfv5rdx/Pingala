@@ -104,6 +104,8 @@ private:
     void placeOverlays();
     void placeUplink();
     void scrollBy(const QPoint &pixels);
+    // So near to where the button went down that it is still a click.
+    bool isNearPress(const QPoint &position) const;
     // A left click on a locked map.
     void clickAt(const QPointF &position);
     // Puts the window beside its node, inside the view.
@@ -121,8 +123,10 @@ private:
     QColor m_flash = Qt::transparent;
     QColor m_frameColor;
     MapEditor *m_editor = nullptr;
-    // The map is being dragged.
+    // A button that drags the map is down.
     bool m_panning = false;
+    // It has gone farther than the hand shakes in a click.
+    bool m_panned = false;
     QPoint m_pannedAt;
     bool m_fitted = true;
     QPoint m_shift;

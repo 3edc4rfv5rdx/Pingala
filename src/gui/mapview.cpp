@@ -340,6 +340,7 @@ void MapView::mousePressEvent(QMouseEvent *event)
     m_pressedAt = event->pos();
     if (event->button() != Qt::LeftButton) {
         m_panning = true;
+        m_panned = false;
         m_pannedAt = event->pos();
         showCursor();
     } else if (isEditable()) {
@@ -355,21 +356,23 @@ void MapView::mouseDoubleClickEvent(QMouseEvent *event)
         mousePressEvent(event);
 }
 
+bool MapView::isNearPress(const QPoint &position) const
+{
+    return (position - m_pressedAt).manhattanLength() < QApplication::startDragDistance();
+}
+
 void MapView::mouseReleaseEvent(QMouseEvent *event)
 {
-    // Not the end of a drag.
-    const bool isClick =
-        (event->pos() - m_pressedAt).manhattanLength() < QApplication::startDragDistance();
     if (event->button() == Qt::LeftButton) {
         if (isEditable())
             m_editor->release();
-        else if (isClick)
+        else if (isNearPress(event->pos()))
             clickAt(mapToScene(event->pos()));
         return;
     }
     m_panning = false;
     showCursor();
-    if (event->button() == Qt::RightButton && isClick)
+    if (event->button() == Qt::RightButton && !m_panned && isNearPress(event->pos()))
         emit menuWanted(mapToScene(event->pos()));
 }
 
@@ -393,7 +396,8 @@ void MapView::clickAt(const QPointF &position)
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
 {
-    if (m_panning) {
+    m_panned = m_panned || (m_panning && !isNearPress(event->pos()));
+    if (m_panning && m_panned) {
         scrollBy(m_pannedAt - event->pos());
         m_pannedAt = event->pos();
         m_fitted = false;
