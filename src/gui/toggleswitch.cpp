@@ -10,7 +10,7 @@ namespace pingala {
 namespace {
 
 const double BORDER_PIXELS = 2.0;
-// With the focus of the keyboard; one that is on has no other border.
+// With the focus of the keyboard.
 const double FOCUS_BORDER_PIXELS = 4.0;
 // Between the knob and the edge of the switch.
 const double KNOB_GAP = 6.0;
@@ -62,13 +62,13 @@ void ToggleSwitch::paintEvent(QPaintEvent *)
     // Of a switch that is disabled, when it is.
     const QColor ink = palette().color(QPalette::WindowText);
     const bool showsFocus = hasFocus() && m_focusByKey;
-    const double border = showsFocus ? FOCUS_BORDER_PIXELS : isChecked() ? 0 : BORDER_PIXELS;
+    const double border = showsFocus ? FOCUS_BORDER_PIXELS : BORDER_PIXELS;
     const QColor on = palette().color(QPalette::Highlight);
     if (!isChecked())
         painter.setBrush(palette().color(QPalette::Base));
     else
         painter.setBrush(isEnabled() ? on : on.darker(DISABLED_PERCENT));
-    painter.setPen(border > 0 ? QPen(ink, border) : QPen(Qt::NoPen));
+    painter.setPen(QPen(ink, border));
     const QRectF body(rect());
     const QRectF line = body.adjusted(border / 2, border / 2, -border / 2, -border / 2);
     painter.drawRoundedRect(line, line.height() / 2, line.height() / 2);
