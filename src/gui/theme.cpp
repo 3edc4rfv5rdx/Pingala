@@ -20,6 +20,7 @@ const QColor FALL_FLASH(110, 0, 0);
 const QColor RISE_FLASH(0, 90, 40);
 const QColor NO_NETWORK_FLASH(75, 0, 115);
 const QColor FALL_FRAME(255, 45, 35);
+const QColor WRONG_FIELD(130, 0, 0);
 } // namespace color
 
 namespace {

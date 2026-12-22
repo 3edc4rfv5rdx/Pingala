@@ -28,6 +28,10 @@ public:
 
     void accept() override;
 
+protected:
+    // Of the address.
+    QString problemOf(const QWidget *field) const override;
+
 private:
     void addNodeFields(const MapNode &node, bool isRoot, const MonitorConfig &common);
 

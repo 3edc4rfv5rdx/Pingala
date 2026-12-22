@@ -67,6 +67,31 @@ void FormDialog::addPage(const QString &title)
 void FormDialog::addRow(const QString &label, QWidget *field)
 {
     m_form->addRow(label, field);
+    // Those of the time are inside of what is added.
+    QList<QLineEdit *> edits = field->findChildren<QLineEdit *>();
+    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field))
+        edits.append(edit);
+    for (const QLineEdit *edit : std::as_const(edits))
+        connect(edit, &QLineEdit::textChanged, this, [this, field] { checkField(field); });
+}
+
+QString FormDialog::problemOf(const QWidget *field) const
+{
+    Q_UNUSED(field);
+    return QString();
+}
+
+void FormDialog::checkField(QWidget *field)
+{
+    markWrong(field, !problemOf(field).isEmpty());
+}
+
+void FormDialog::markWrong(QWidget *field, bool wrong)
+{
+    QPalette palette; // nothing of its own: that of the program
+    if (wrong)
+        palette.setColor(QPalette::Base, color::WRONG_FIELD);
+    field->setPalette(palette);
 }
 
 QLineEdit *FormDialog::addField(const QString &label, const QString &text)
@@ -132,6 +157,7 @@ bool FormDialog::refuse(QWidget *field, const QString &reason)
     }
     m_hint->setText(withPlace(label ? label->text() : QString(), reason));
     m_hint->show();
+    markWrong(field, true);
     field->setFocus();
     if (QLineEdit *edit = qobject_cast<QLineEdit *>(field))
         edit->selectAll();

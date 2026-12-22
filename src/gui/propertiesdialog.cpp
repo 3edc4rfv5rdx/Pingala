@@ -88,6 +88,9 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     };
     enablePartOf();
     connect(m_kind, &QComboBox::currentIndexChanged, this, enablePartOf);
+    // The way back has no address.
+    connect(m_kind, &QComboBox::currentIndexChanged, this, [this] { checkField(m_host); });
+    checkField(m_host);
     addRow(tr("Part of"), m_partOf);
 
     m_note = addField(tr("Note"), node.note);
@@ -115,6 +118,24 @@ void PropertiesDialog::accept()
     FormDialog::accept();
 }
 
+QString PropertiesDialog::problemOf(const QWidget *field) const
+{
+    if (field != m_host || m_kind->currentData().toInt() == int(NodeKind::Uplink))
+        return QString();
+    const QString host = m_host->text().trimmed();
+    if (host.isEmpty())
+        return QString();
+    if (!isHost(host))
+        return tr("wrong address");
+    const QString key = hostKey(host);
+    QString other = m_taken.value(key);
+    for (const MapNode &each : m_editor->map().nodes) {
+        if (each.id != m_nodeId && hostKey(each.host) == key)
+            other = each.name;
+    }
+    return other.isEmpty() ? QString() : tr("same as %1").arg(other);
+}
+
 bool PropertiesDialog::applyNode()
 {
     const NetworkMap &map = m_editor->map();
@@ -132,18 +153,9 @@ bool PropertiesDialog::applyNode()
     if (isUplink)
         node.host.clear();
     dropUselessMarks(node);
-    if (!node.host.isEmpty()) {
-        if (!isHost(node.host))
-            return refuse(m_host, tr("wrong address"));
-        const QString key = hostKey(node.host);
-        QString other = m_taken.value(key);
-        for (const MapNode &each : map.nodes) {
-            if (each.id != node.id && hostKey(each.host) == key)
-                other = each.name;
-        }
-        if (!other.isEmpty())
-            return refuse(m_host, tr("same as %1").arg(other));
-    }
+    const QString problem = problemOf(m_host);
+    if (!problem.isEmpty())
+        return refuse(m_host, problem);
     node.partOf = m_partOf->isEnabled() ? m_partOf->currentData().toInt() : NO_NODE;
     node.note = m_note->text().trimmed();
     if (!readNumber(m_interval, INTERVAL_MS_RANGE, COMMON_LIMIT, node.limits.intervalMs,

@@ -1,6 +1,7 @@
 #include "mapeditor.h"
 #include "mapitems.h"
 #include "propertiesdialog.h"
+#include "theme.h"
 
 #include <QComboBox>
 #include <QLineEdit>
@@ -314,7 +315,12 @@ private slots:
                 host = field; // the first empty one: the address
         }
         QVERIFY(host);
+        const auto isRed = [](const QLineEdit *field) {
+            return field->palette().color(QPalette::Base) == color::WRONG_FIELD;
+        };
+        QVERIFY(!isRed(host));
         host->setText(QStringLiteral(" core.LAN ")); // of this map
+        QVERIFY(isRed(host)); // while it is typed
         dialog.accept();
         QVERIFY(dialog.result() != int(QDialog::Accepted));
         host->setText(QStringLiteral("10.0.0.9")); // of another map
@@ -325,7 +331,20 @@ private slots:
         dialog.accept();
         QVERIFY(dialog.result() != int(QDialog::Accepted));
         QVERIFY(editor.undoStack().isClean());
+        QVERIFY(isRed(host));
+        host->clear();
+        QVERIFY(!isRed(host));
         host->setText(QStringLiteral("10.0.0.2"));
+        QVERIFY(!isRed(host));
+        // Another field is only looked at on OK, and is red until it is changed.
+        QLineEdit *name = fields.first();
+        name->clear();
+        QVERIFY(!isRed(name));
+        dialog.accept();
+        QVERIFY(dialog.result() != int(QDialog::Accepted));
+        QVERIFY(isRed(name));
+        name->setText(QStringLiteral("N2"));
+        QVERIFY(!isRed(name));
         dialog.accept();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
         QCOMPARE(editor.map().nodes.at(1).host, QStringLiteral("10.0.0.2"));

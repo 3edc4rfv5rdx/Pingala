@@ -38,10 +38,18 @@ protected:
     // told; an empty field gives 'absent'.
     bool readNumber(QLineEdit *field, const Range &range, int absent, int &value,
                     double scale = 1.0);
-    // Says what is wrong with the field; always false.
+    // Says what is wrong with the field, which is red until it is changed;
+    // always false.
     bool refuse(QWidget *field, const QString &reason);
+    // What is wrong with the text of the field while it is typed, for it to be
+    // red at once; empty when nothing is, or it is only looked at on OK.
+    virtual QString problemOf(const QWidget *field) const;
+    // Makes the field red or usual as problemOf() says.
+    void checkField(QWidget *field);
 
 private:
+    static void markWrong(QWidget *field, bool wrong);
+
     QVBoxLayout *m_layout;
     // Null while the dialog has no pages.
     QTabWidget *m_tabs = nullptr;
