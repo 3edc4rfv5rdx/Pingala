@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A right click with a small shake of the hand no longer ends the fitting of the map
 - E: No window of the program stays over the screensaver, and each comes back as it was left
 - E: An update that cannot be put in place leaves the file there as it was and tells why
 - E: Check for updates answers also when the automatic check is running
