@@ -89,11 +89,9 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     addRow(tr("Part of"), m_partOf);
 
     m_note = addField(tr("Note"), node.note);
-    m_root = new QCheckBox(tr("This computer"));
-    m_root->setChecked(isRoot);
+    m_root = addSwitch(tr("This computer"), isRoot);
     // Another node is made the root instead of this one, not none.
     m_root->setEnabled(!isRoot);
-    addRow(QString(), m_root);
 
     m_interval = addNumber(tr("Interval, s"), node.limits.intervalMs, common.intervalMs,
                            MS_PER_SECOND);

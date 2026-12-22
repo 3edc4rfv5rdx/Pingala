@@ -3,6 +3,7 @@
 #include "jsonio.h"
 #include "nodestate.h"
 #include "theme.h"
+#include "toggleswitch.h"
 
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -72,6 +73,15 @@ QLineEdit *FormDialog::addField(const QString &label, const QString &text)
 {
     QLineEdit *field = new QLineEdit(text);
     field->setMinimumWidth(FIELD_WIDTH);
+    addRow(label, field);
+    return field;
+}
+
+QCheckBox *FormDialog::addSwitch(const QString &label, bool on)
+{
+    ToggleSwitch *field = new ToggleSwitch;
+    field->setChecked(on);
+    field->setAccessibleName(label);
     addRow(label, field);
     return field;
 }

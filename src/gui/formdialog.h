@@ -4,6 +4,7 @@
 
 #include <QDialog>
 
+class QCheckBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
@@ -26,6 +27,8 @@ protected:
     void addPage(const QString &title);
     void addRow(const QString &label, QWidget *field);
     QLineEdit *addField(const QString &label, const QString &text);
+    // The label, and a switch after it.
+    QCheckBox *addSwitch(const QString &label, bool on);
     // A number typed in units of which 'scale' make one of the value kept.
     // The field left empty stands for the usual one, shown in it faintly; it
     // begins empty when the value is COMMON_LIMIT.

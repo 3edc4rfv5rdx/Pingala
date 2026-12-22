@@ -17,6 +17,7 @@
 #include "statusline.h"
 #include "statetext.h"
 #include "theme.h"
+#include "toggleswitch.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -938,6 +939,25 @@ private slots:
         click(view->mapScene()->nodeBounds(1).center()); // the way back
         QCOMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
         QVERIFY(window.close());
+    }
+
+    void switchIsPressedAnywhere()
+    {
+        ToggleSwitch toggle;
+        toggle.resize(toggle.sizeHint());
+        toggle.show();
+        const auto hasColor = [&toggle] {
+            const QImage image = toggle.grab().toImage();
+            return image.pixelColor(image.rect().center())
+                   == toggle.palette().color(QPalette::Highlight);
+        };
+        QVERIFY(!hasColor());
+        QTest::mouseClick(&toggle, Qt::LeftButton, Qt::NoModifier,
+                          QPoint(toggle.width() - 3, toggle.height() / 2));
+        QVERIFY(toggle.isChecked());
+        QVERIFY(hasColor());
+        QTest::keyClick(&toggle, Qt::Key_Space);
+        QVERIFY(!toggle.isChecked());
     }
 
     void asksBeforeQuitting()

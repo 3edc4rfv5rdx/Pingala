@@ -27,7 +27,6 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     , m_alarms(alarms)
     , m_schedule(schedule)
     , m_language(new QComboBox)
-    , m_confirmQuit(new QCheckBox(tr("Ask before quitting")))
 {
     setWindowTitle(tr("Settings"));
     addPage(tr("General"));
@@ -38,8 +37,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     // One that is not known is the same as none.
     m_language->setCurrentIndex(qMax(0, m_language->findData(language)));
     addRow(tr("Language"), m_language);
-    m_confirmQuit->setChecked(confirmQuit);
-    addRow(QString(), m_confirmQuit);
+    m_confirmQuit = addSwitch(tr("Confirm quitting"), confirmQuit);
     addPage(tr("Ping"));
 
     const MonitorConfig usual;
@@ -57,9 +55,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addPage(tr("Alarms"));
     m_repeat = addNumber(tr("Repeat alarm, s"), alarms.repeatSeconds,
                          AlarmConfig().repeatSeconds);
-    m_flash = new QCheckBox(tr("Flash background"));
-    m_flash->setChecked(alarms.flash);
-    addRow(QString(), m_flash);
+    m_flash = addSwitch(tr("Flash background"), alarms.flash);
     addSound();
     addSchedule();
     addFiles();
@@ -68,9 +64,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
 
 void SettingsDialog::addSound()
 {
-    m_sound = new QCheckBox(tr("Sound"));
-    m_sound->setChecked(m_alarms.sound);
-    addRow(QString(), m_sound);
+    m_sound = addSwitch(tr("Sound"), m_alarms.sound);
 
     m_soundDevice = new QComboBox;
     const QList<SoundOutput> outputs = AlarmSound::outputs(m_alarms.soundDevice);
@@ -88,12 +82,8 @@ void SettingsDialog::addSound()
 void SettingsDialog::addSchedule()
 {
     addPage(tr("Schedule"));
-    m_screensaver = new QCheckBox(tr("Screensaver"));
-    m_screensaver->setChecked(m_schedule.screensaver);
-    addRow(QString(), m_screensaver);
-    m_keepScreenOn = new QCheckBox(tr("Keep the screen on in full screen"));
-    m_keepScreenOn->setChecked(m_schedule.keepScreenOn);
-    addRow(QString(), m_keepScreenOn);
+    m_screensaver = addSwitch(tr("Screensaver"), m_schedule.screensaver);
+    m_keepScreenOn = addSwitch(tr("Keep the screen on in full screen"), m_schedule.keepScreenOn);
 
     QWidget *days = new QWidget;
     QHBoxLayout *daysLayout = new QHBoxLayout(days);
@@ -122,9 +112,8 @@ void SettingsDialog::addSchedule()
     m_idle = addNumber(tr("Screensaver after, min"), m_schedule.idleMinutes,
                        ScreenSchedule().idleMinutes);
 
-    m_onlyRoundTheClock = new QCheckBox(tr("Ping only the Always nodes after hours"));
-    m_onlyRoundTheClock->setChecked(m_schedule.onlyRoundTheClock);
-    addRow(QString(), m_onlyRoundTheClock);
+    m_onlyRoundTheClock = addSwitch(tr("Ping only the Always nodes after hours"),
+                                    m_schedule.onlyRoundTheClock);
     m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
 }
 

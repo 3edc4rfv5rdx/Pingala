@@ -560,8 +560,8 @@
         <translation>Мова</translation>
     </message>
     <message>
-        <source>Ask before quitting</source>
-        <translation>Питати перед виходом</translation>
+        <source>Confirm quitting</source>
+        <translation>Підтвердження виходу</translation>
     </message>
     <message>
         <source>Interval, s</source>

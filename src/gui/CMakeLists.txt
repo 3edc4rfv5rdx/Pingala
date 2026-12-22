@@ -29,6 +29,7 @@ add_library(pingala_gui STATIC
     statusline.h statusline.cpp
     statetext.h statetext.cpp
     theme.h theme.cpp
+    toggleswitch.h toggleswitch.cpp
     updater.h updater.cpp
 )
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
