@@ -8,6 +8,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 namespace pingala {
 
 // The files of maps: "<name>.json".
@@ -66,6 +68,15 @@ struct SetMap
     QHash<int, int> ids;
 };
 
+// Makes the backup of a file before it is changed; false with the reason in
+// 'error'.
+using BackUpFile = std::function<bool(const QString &path, QString &error)>;
+// Renames the file 'from' to 'to', and has the nodes of the other maps of the
+// folder follow it, as renameDoors() says. 'set' are the maps watched with it:
+// none of them may be unreadable. All of it or nothing: false with the reason
+// in 'error', the files being as they were.
+bool renameMapFile(const QString &from, const QString &to, const MapRename &rename,
+                   const QList<SetMap> &set, const BackUpFile &backUp, QString &error);
 // The maps watched together: one at the top, the branches its nodes lead to,
 // and their branches in turn. They are joined into one map, the one that is
 // pinged, in which a branch hangs on the node leading to it: the uplink of the
@@ -79,6 +90,9 @@ class MapSet
     Q_DECLARE_TR_FUNCTIONS(pingala::MapSet)
 
 public:
+    // That the file could not be given another name.
+    static QString cannotRename(const QString &path);
+
     // Reads the map of 'path' and those watched with it, out of its folder:
     // when a main map there leads to it, that one is at the top, otherwise the
     // map itself is. The map of 'top' is preferred to both while it leads

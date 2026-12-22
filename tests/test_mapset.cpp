@@ -118,6 +118,64 @@ private slots:
         QCOMPARE(below.nodes.at(3).name, QStringLiteral("Shop"));
     }
 
+    void renamesFilesTogether()
+    {
+        QTemporaryDir folder;
+        write(folder, QStringLiteral("A.json"), mainMap(5));
+        write(folder, QStringLiteral("B.json"), mainMap(5)); // leads there too
+        write(folder, QStringLiteral("05.Pill.json"), branchMap(true));
+        const QString from = folder.filePath(QStringLiteral("05.Pill.json"));
+        const QString to = folder.filePath(QStringLiteral("01.Shop.json"));
+        MapSet set;
+        QString error;
+        QVERIFY2(set.load(folder.filePath(QStringLiteral("A.json")), error), qPrintable(error));
+        MapRename rename;
+        rename.from = QStringLiteral("Pill");
+        rename.to = QStringLiteral("Shop");
+        rename.branch = 5;
+        rename.newBranch = 1;
+        const auto doorOf = [&folder](const char *name) {
+            NetworkMap map;
+            QString ignored;
+            MapFile::read(folder.filePath(QLatin1String(name)), map, ignored);
+            return map.nodes.value(1);
+        };
+
+        // The second of them has no backup: nothing is done.
+        const auto failsAtB = [](const QString &path, QString &reason) {
+            reason = QStringLiteral("full");
+            return !path.endsWith(QStringLiteral("B.json"));
+        };
+        QVERIFY(!renameMapFile(from, to, rename, set.maps(), failsAtB, error));
+        QCOMPARE(error, QStringLiteral("full"));
+        QVERIFY(QFile::exists(from) && !QFile::exists(to));
+        QCOMPARE(doorOf("A.json").branch, 5);
+
+        // It goes away before it is written: the first one is put back.
+        const auto spoilsB = [](const QString &path, QString &) {
+            if (path.endsWith(QStringLiteral("B.json"))) {
+                QFile::remove(path);
+                QDir().mkpath(path + QStringLiteral("/in the way"));
+            }
+            return true;
+        };
+        QVERIFY(!renameMapFile(from, to, rename, set.maps(), spoilsB, error));
+        QVERIFY(error.contains(QStringLiteral("B.json")));
+        QVERIFY(QFile::exists(from) && !QFile::exists(to));
+        QCOMPARE(doorOf("A.json").branch, 5);
+        QCOMPARE(doorOf("A.json").name, QStringLiteral("Pill"));
+        QVERIFY(QDir(folder.filePath(QStringLiteral("B.json"))).removeRecursively());
+
+        write(folder, QStringLiteral("B.json"), mainMap(5));
+        const auto works = [](const QString &, QString &) { return true; };
+        QVERIFY2(renameMapFile(from, to, rename, set.maps(), works, error), qPrintable(error));
+        QVERIFY(!QFile::exists(from) && QFile::exists(to));
+        for (const char *name : {"A.json", "B.json"}) {
+            QCOMPARE(doorOf(name).branch, 1);
+            QCOMPARE(doorOf(name).name, QStringLiteral("Shop"));
+        }
+    }
+
     void readsFileNames()
     {
         MapFileName name = parseMapFileName(QStringLiteral("/m/23.Filial8.json"));

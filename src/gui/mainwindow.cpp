@@ -1163,32 +1163,20 @@ void MainWindow::renameMap()
         rename.newBranch = nextBranchNumber(folder.absolutePath(), rename.branch);
     const QString path = folder.absoluteFilePath(renamedMapFileName(oldPath, rename));
     QString error = nameError(name, path, oldPath);
-    if (error.isEmpty() && !QFile::rename(oldPath, path))
-        error = withPlace(oldPath, tr("cannot be renamed"));
-    if (!error.isEmpty()) {
+    const auto backUpFile = [this](const QString &file, QString &reason) {
+        return backUp(file, reason);
+    };
+    if (!error.isEmpty() || !renameMapFile(oldPath, path, rename, m_set.maps(), backUpFile,
+                                              error)) {
         QMessageBox::warning(this, title, error);
         return;
     }
     if (AppSettings::currentMap() == oldPath)
         AppSettings::setCurrentMap(path);
-
-    // The nodes leading to it, in the map above and in its branches.
-    QStringList errors;
-    for (int i = 0; i < int(m_set.maps().size()); ++i) {
-        const SetMap &other = m_set.maps().at(i);
-        NetworkMap map = other.map;
-        if (i == m_shown || !renameDoors(map, rename, other.parent == m_shown))
-            continue;
-        QString writeError;
-        if (!backUp(other.path, writeError) || !MapFile::write(other.path, map, writeError))
-            errors.append(writeError);
-    }
     m_backedUp.remove(oldPath);
     // Copied: the set is read anew.
     const QString top = m_shown == 0 ? path : m_set.maps().first().path;
     openMap(path, top);
-    if (!errors.isEmpty())
-        QMessageBox::warning(this, title, errors.join(QLatin1Char('\n')));
 }
 
 void MainWindow::createBranch(int node)

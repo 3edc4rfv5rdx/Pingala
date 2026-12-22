@@ -286,10 +286,6 @@
         <translation>Перейменувати</translation>
     </message>
     <message>
-        <source>cannot be renamed</source>
-        <translation>не перейменовується</translation>
-    </message>
-    <message>
         <source>&amp;History</source>
         <translation>&amp;Історія</translation>
     </message>
@@ -747,6 +743,10 @@
     <message>
         <source>led to twice</source>
         <translation>ведуть двічі</translation>
+    </message>
+    <message>
+        <source>cannot be renamed</source>
+        <translation>не перейменовується</translation>
     </message>
 </context>
 <context>

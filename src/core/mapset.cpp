@@ -4,6 +4,7 @@
 #include "mapedit.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
@@ -96,6 +97,66 @@ bool renameDoors(NetworkMap &map, const MapRename &rename, bool isBranchOfIt)
     return changed;
 }
 
+bool renameMapFile(const QString &from, const QString &to, const MapRename &rename,
+                   const QList<SetMap> &set, const BackUpFile &backUp, QString &error)
+{
+    struct Change
+    {
+        QString path;
+        NetworkMap before;
+        NetworkMap after;
+    };
+    const QString renamed = absolute(from);
+    QStringList watched;
+    QStringList itsBranches; // their ways back bear its name
+    for (const SetMap &map : set) {
+        watched.append(map.path);
+        if (map.parent >= 0 && set.at(map.parent).path == renamed)
+            itsBranches.append(map.path);
+    }
+    QList<Change> changes;
+    const QStringList paths = mapFilesIn(QFileInfo(from).absolutePath());
+    for (const QString &path : paths) {
+        if (path == renamed)
+            continue;
+        Change change;
+        change.path = path;
+        QString unreadable;
+        if (!MapFile::read(path, change.before, unreadable)) {
+            if (!watched.contains(path))
+                continue; // it leads nowhere
+            error = unreadable;
+            return false;
+        }
+        change.after = change.before;
+        if (!renameDoors(change.after, rename, itsBranches.contains(path)))
+            continue;
+        if (!backUp(path, error))
+            return false;
+        changes.append(change);
+    }
+    if (from != to && !QFile::rename(from, to)) {
+        error = MapSet::cannotRename(from);
+        return false;
+    }
+    for (int i = 0; i < int(changes.size()); ++i) {
+        if (MapFile::write(changes.at(i).path, changes.at(i).after, error))
+            continue;
+        // Back to what it was; what fails here too is told with the rest.
+        QStringList errors{error};
+        for (int k = 0; k < i; ++k) {
+            QString again;
+            if (!MapFile::write(changes.at(k).path, changes.at(k).before, again))
+                errors.append(again);
+        }
+        if (from != to && !QFile::rename(to, from))
+            errors.append(MapSet::cannotRename(to));
+        error = errors.join(QLatin1Char('\n'));
+        return false;
+    }
+    return true;
+}
+
 int nextBranchNumber(const QString &folder, int own)
 {
     QSet<int> taken;
@@ -115,6 +176,11 @@ int nextBranchNumber(const QString &folder, int own)
     while (taken.contains(number))
         ++number;
     return number;
+}
+
+QString MapSet::cannotRename(const QString &path)
+{
+    return withPlace(path, tr("cannot be renamed"));
 }
 
 bool MapSet::load(const QString &path, QString &error, const QString &top)

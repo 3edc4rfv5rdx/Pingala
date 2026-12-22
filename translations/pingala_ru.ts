@@ -286,10 +286,6 @@
         <translation>Переименовать</translation>
     </message>
     <message>
-        <source>cannot be renamed</source>
-        <translation>не переименовывается</translation>
-    </message>
-    <message>
         <source>&amp;History</source>
         <translation>Ис&amp;тория</translation>
     </message>
@@ -747,6 +743,10 @@
     <message>
         <source>led to twice</source>
         <translation>ведут дважды</translation>
+    </message>
+    <message>
+        <source>cannot be renamed</source>
+        <translation>не переименовывается</translation>
     </message>
 </context>
 <context>
