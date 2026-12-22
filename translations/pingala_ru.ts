@@ -242,6 +242,10 @@
         <translation>Постоянно</translation>
     </message>
     <message>
+        <source>Make a branch</source>
+        <translation>Сделать филиалом</translation>
+    </message>
+    <message>
         <source>New branch</source>
         <translation>Новый филиал</translation>
     </message>

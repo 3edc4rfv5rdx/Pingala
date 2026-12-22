@@ -72,6 +72,22 @@ int uplinkNode(const NetworkMap &map)
     return NO_NODE;
 }
 
+bool canLeadToBranch(const NetworkMap &map, int id)
+{
+    const int index = nodeIndex(map, id);
+    if (index < 0)
+        return false;
+    const MapNode &node = map.nodes.at(index);
+    if (node.branch != NO_BRANCH || node.partOf != NO_NODE || node.kind == NodeKind::Uplink
+        || node.kind == NodeKind::Ilo || node.kind == NodeKind::Interface)
+        return false;
+    for (const MapNode &other : map.nodes) {
+        if (other.partOf == id)
+            return false;
+    }
+    return true;
+}
+
 int addNode(NetworkMap &map, MapNode node)
 {
     QSet<int> used;

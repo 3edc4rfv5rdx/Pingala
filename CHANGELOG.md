@@ -3,6 +3,9 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Make a branch in the menu of a node turns it into the pill of a new branch, with its address and links
+- F: New branch asks only for the name and opens the new branch, whose first node is linked to the way back
+- F: The name of a new map that is taken or wrong is asked for again
 - F: A switch that is on has the same outline as one that is off
 - F: A switch has one outline, thicker when it is reached with Tab
 - F: The name of the setting that pings only the Always nodes after hours is shorter

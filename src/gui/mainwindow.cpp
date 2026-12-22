@@ -582,6 +582,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *door = nullptr;
     QAction *edit = nullptr;
     QAction *link = nullptr;
+    QAction *makeBranch = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
@@ -594,6 +595,8 @@ void MainWindow::showMenu(const QPointF &position)
     if (single && !selection.nodes.isEmpty()) {
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
+        if (canLeadToBranch(m_editor->map(), *selection.nodes.constBegin()))
+            makeBranch = menu.addAction(tr("Make a branch"));
     }
     if (!selection.nodes.isEmpty())
         marks = addMarks(menu, selection.nodes);
@@ -633,7 +636,9 @@ void MainWindow::showMenu(const QPointF &position)
     } else if (chosen && chosen == remove) {
         removeSelected();
     } else if (chosen && chosen == addBranch) {
-        createBranch();
+        createBranch(NO_NODE);
+    } else if (chosen && chosen == makeBranch) {
+        createBranch(*nodes.constBegin());
     } else if (chosen && (chosen == addNode || chosen == addArea)) {
         if (chosen == addNode)
             m_editor->addNodeAtMenu();
@@ -1041,17 +1046,12 @@ void MainWindow::createMap()
         lockMap(false); // there is all to be drawn yet
 }
 
-QString MainWindow::createMapFile(const QString &title, int number)
+QString MainWindow::createMapFile(const QString &title, int number, QString name)
 {
-    const QString name = QInputDialog::getText(this, title, tr("Name")).trimmed();
-    if (name.isEmpty())
-        return QString();
     const bool isBranch = number != NO_BRANCH;
     // A branch stands beside the map leading to it.
     const QString folder =
         isBranch ? QFileInfo(m_path).absolutePath() : AppSettings::mapsFolder();
-    const QString path = QDir(folder).absoluteFilePath(
-        isBranch ? branchFileName(number, name) : name + QLatin1String(MAP_FILE_SUFFIX));
     NetworkMap map;
     if (isBranch) {
         MapNode back;
@@ -1059,11 +1059,28 @@ QString MainWindow::createMapFile(const QString &title, int number)
         back.name = mapName(m_path);
         addNode(map, back);
     }
-    QString error = nameError(name, path, QString());
-    if (error.isEmpty() && MapFile::write(path, map, error))
-        return path;
-    QMessageBox::warning(this, title, error);
-    return QString();
+    while (true) {
+        bool ok = false;
+        name = QInputDialog::getText(this, title, tr("Name"), QLineEdit::Normal, name, &ok)
+                   .trimmed();
+        if (!ok || name.isEmpty())
+            return QString();
+        const QString path = QDir(folder).absoluteFilePath(
+            isBranch ? branchFileName(number, name) : name + QLatin1String(MAP_FILE_SUFFIX));
+        QString error = nameError(name, path, QString());
+        // "5.Office" would be read as the branch 5.
+        if (error.isEmpty() && !isBranch && parseMapFileName(path).branch != NO_BRANCH)
+            error = withPlace(name, tr("wrong name"));
+        // Two maps of one name could not be told apart, whatever their numbers.
+        const QStringList others = mapFilesIn(folder);
+        for (const QString &other : others) {
+            if (error.isEmpty() && mapName(other).compare(name, Qt::CaseInsensitive) == 0)
+                error = withPlace(name, tr("already exists"));
+        }
+        if (error.isEmpty() && MapFile::write(path, map, error))
+            return path;
+        QMessageBox::warning(this, title, error);
+    }
 }
 
 QString MainWindow::nameError(const QString &name, const QString &path, const QString &own)
@@ -1125,22 +1142,35 @@ void MainWindow::renameMap()
         QMessageBox::warning(this, title, errors.join(QLatin1Char('\n')));
 }
 
-void MainWindow::createBranch()
+void MainWindow::createBranch(int node)
 {
-    if (m_shown < 0)
+    if (m_shown < 0 || !leaveMap())
         return;
+    const int index = nodeIndex(m_editor->map(), node);
+    const QString title = index < 0 ? tr("New branch") : tr("Make a branch");
     const int number = nextBranchNumber(QFileInfo(m_path).absolutePath());
-    const QString path = createMapFile(tr("New branch"), number);
+    const QString path = createMapFile(
+        title, number, index < 0 ? QString() : m_editor->map().nodes.at(index).name);
     if (path.isEmpty())
         return;
     // The map at the top of the set becomes a main one.
     const bool isTop = m_set.maps().at(m_shown).parent < 0;
-    m_editor->addBranchAtMenu(number, parseMapFileName(path).name, isTop);
-    // Given up before the node has got its properties: the branch goes too.
-    if (!editProperties()) {
-        m_editor->undo();
-        QFile::remove(path);
+    const QString name = parseMapFileName(path).name;
+    if (index < 0)
+        node = m_editor->addBranchAtMenu(number, name, isTop);
+    else
+        m_editor->makeBranch(node, number, name, isTop);
+    const int branch = m_set.branchAt(m_shown, node);
+    if (m_saveError.isEmpty() && branch >= 0) {
+        goToMap(branch, false);
+        return;
     }
+    // Nothing is left of a branch that no saved map leads to.
+    const QString error =
+        m_saveError.isEmpty() ? m_set.problems().join(QLatin1Char('\n')) : m_saveError;
+    m_editor->undo();
+    QFile::remove(path);
+    QMessageBox::warning(this, title, error);
 }
 
 bool MainWindow::saveMap()

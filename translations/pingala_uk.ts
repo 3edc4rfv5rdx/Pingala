@@ -242,6 +242,10 @@
         <translation>Постійно</translation>
     </message>
     <message>
+        <source>Make a branch</source>
+        <translation>Зробити філією</translation>
+    </message>
+    <message>
         <source>New branch</source>
         <translation>Нова філія</translation>
     </message>

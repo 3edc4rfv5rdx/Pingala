@@ -32,6 +32,10 @@ int nodeIndex(const NetworkMap &map, int id);
 // NO_NODE when there is none.
 int uplinkNode(const NetworkMap &map);
 
+// Whether the node can lead to a branch of its own: it leads to none yet, is
+// no way back and no board, and has no parts, which a pill has no place for.
+bool canLeadToBranch(const NetworkMap &map, int id);
+
 // Adds the node under a new number, which is returned. The first node of a
 // map becomes its root.
 int addNode(NetworkMap &map, MapNode node);

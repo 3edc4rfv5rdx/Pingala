@@ -67,10 +67,11 @@ private:
 
     // Asks for a name and makes an empty map.
     void createMap();
-    // Asks for a name and makes a map of 'number' in its file name: an
-    // empty one, or a branch with its way back. Returns the path; empty when
-    // the user has given up or the file could not be written, which is told.
-    QString createMapFile(const QString &title, int number);
+    // Asks for a name, at first 'name', and makes a map of 'number' in its
+    // file name: an empty one, or a branch with its way back. What is wrong is
+    // told, and the name asked for again. Returns the path; empty when the
+    // user has given up.
+    QString createMapFile(const QString &title, int number, QString name = QString());
     // Why a map cannot be named so, in the file of 'path'; empty when it
     // can. 'own' is the file of the map renamed, empty for a new one.
     QString nameError(const QString &name, const QString &path, const QString &own);
@@ -78,9 +79,9 @@ private:
     // nodes of the set leading to it that bore the old one. A branch takes
     // the first number not taken, and the nodes leading to it with it.
     void renameMap();
-    // A new branch of the map shown, and the node leading to it where the
-    // menu was opened.
-    void createBranch();
+    // Makes a branch of the map shown and opens it. The node leads to it; for
+    // NO_NODE, a new one where the menu was opened.
+    void createBranch(int node);
     // Shows another map of the set; 'automatic': not because the user asked.
     void goToMap(int index, bool automatic);
     // Puts the map of the set in m_shown into the editor and the view.

@@ -430,6 +430,58 @@ private slots:
         QVERIFY(editor.map().areas == map.areas);
     }
 
+    void makesBranches()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[0].host = QStringLiteral("10.0.0.1");
+        MapEditor editor;
+        editor.open(map);
+        editor.makeBranch(1, 7, QStringLiteral("Office"), true);
+        const MapNode door = editor.map().nodes.at(0);
+        QCOMPARE(door.branch, 7);
+        QCOMPARE(door.name, QStringLiteral("Office"));
+        QCOMPARE(door.host, QStringLiteral("10.0.0.1"));
+        QVERIFY(editor.map().links == map.links);
+        QVERIFY(editor.map().isMain);
+        QCOMPARE(editor.undoStack().count(), 1);
+        editor.makeBranch(1, 8, QStringLiteral("Again"), true); // it leads to one
+        QCOMPARE(editor.undoStack().count(), 1);
+        editor.undo();
+        QVERIFY(editor.map().nodes == map.nodes);
+        QVERIFY(!editor.map().isMain);
+
+        // Neither a part nor what has one.
+        map.nodes[2].kind = NodeKind::Ilo;
+        map.nodes[2].partOf = 2;
+        QVERIFY(canLeadToBranch(map, 1));
+        QVERIFY(!canLeadToBranch(map, 2));
+        QVERIFY(!canLeadToBranch(map, 3));
+    }
+
+    void linksFirstNodeOfBranch()
+    {
+        NetworkMap map;
+        MapNode back;
+        back.name = QStringLiteral("Main");
+        back.kind = NodeKind::Uplink;
+        addNode(map, back);
+        MapEditor editor;
+        editor.open(map);
+        editor.selectForMenu(QPointF(400, 0), 1.0);
+        editor.addNodeAtMenu();
+        QCOMPARE(editor.map().links.size(), 1);
+        QCOMPARE(editor.map().links.at(0).from, 1);
+        QCOMPARE(editor.map().links.at(0).to, 2);
+        editor.selectForMenu(QPointF(800, 0), 1.0);
+        editor.addNodeAtMenu(); // where it hangs is not known
+        QCOMPARE(editor.map().nodes.size(), 3);
+        QCOMPARE(editor.map().links.size(), 1);
+        editor.undo();
+        editor.undo();
+        QVERIFY(editor.map().links.isEmpty());
+        QCOMPARE(editor.map().nodes.size(), 1);
+    }
+
     void resizesPill()
     {
         NetworkMap map = sampleMap();

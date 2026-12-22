@@ -65,7 +65,7 @@ the network of this computer itself is lost, the map flashes violet.</p>
 Then:</p>
 <ul>
   <li>the right button on an empty place: New node, New branch, New area, Undo, Redo, Lock, Fit;</li>
-  <li>the right button on a node: Edit, Link, Always, Start maintenance, Duplicate, Delete;</li>
+  <li>the right button on a node: Edit, Link, Make a branch, Always, Start maintenance, Duplicate, Delete;</li>
   <li>a drag with the left button moves what is selected; a frame drawn on an empty place selects
     several;</li>
   <li>Link draws a line from the node; the next click on another node ends it.</li>
@@ -75,8 +75,11 @@ interval, misses, loss and slowness. Every change is saved at once; the map as i
 the <code>bak</code> folder beside it. Lock ends editing.</p>
 
 <h2 id="branches">Branches</h2>
-<p>A big network is a main map and a map of its own for each office or floor. New branch in the menu of
-the right button makes one; on the main map it is a pill with its name, its ping time and the colour
+<p>A big network is a main map and a map of its own for each office or floor. To make one, unlock the map
+and choose New branch in the menu of the right button, or Make a branch in that of a node, which keeps its
+address and links. After its name is typed, the empty branch opens; its first node is linked to the circle
+with "&lt;&lt;" by itself, and what else stands right behind that circle is linked to it by hand. On the
+main map a branch is a pill with its name, its ping time and the colour
 of the worst node in it. A click opens it; the circle with "&lt;&lt;" leads back. On an unlocked
 map a selected pill is resized by its corners, with the texts inside.</p>
 <p>All the maps are pinged at once. The program shows the map where something has just gone down, and

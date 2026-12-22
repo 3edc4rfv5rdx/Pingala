@@ -707,12 +707,17 @@ void MapEditor::addNodeAtMenu()
     node.kind = m_lastKind;
     node.position = onGrid(m_menuAt);
     node.name = tr("Node");
+    const int uplink = uplinkNode(after);
+    const bool isFirst = uplink != NO_NODE && after.nodes.size() == 1;
+    const int id = addNode(after, node);
+    if (isFirst)
+        after.links.append(MapLink{uplink, id, QString()});
     MapSelection selection;
-    selection.nodes.insert(addNode(after, node));
+    selection.nodes.insert(id);
     commit(after, selection);
 }
 
-void MapEditor::addBranchAtMenu(int branch, const QString &name, bool makeMain)
+int MapEditor::addBranchAtMenu(int branch, const QString &name, bool makeMain)
 {
     NetworkMap after = m_map;
     after.isMain = after.isMain || makeMain;
@@ -721,9 +726,23 @@ void MapEditor::addBranchAtMenu(int branch, const QString &name, bool makeMain)
     node.position = onGrid(m_menuAt);
     node.name = name;
     node.branch = branch;
+    const int id = addNode(after, node);
     MapSelection selection;
-    selection.nodes.insert(addNode(after, node));
+    selection.nodes.insert(id);
     commit(after, selection);
+    return id;
+}
+
+void MapEditor::makeBranch(int node, int branch, const QString &name, bool makeMain)
+{
+    if (!canLeadToBranch(m_map, node))
+        return;
+    NetworkMap after = m_map;
+    after.isMain = after.isMain || makeMain;
+    MapNode &door = after.nodes[nodeIndex(after, node)];
+    door.branch = branch;
+    door.name = name;
+    commit(after, m_selection);
 }
 
 void MapEditor::addAreaAtMenu()

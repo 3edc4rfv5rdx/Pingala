@@ -54,11 +54,14 @@ public:
     // With nothing chosen, what was selected before the menu is so again. A
     // press on the map ends the menu by itself.
     void endMenu(bool chosen);
-    // Add a new one where the menu was opened.
+    // Add a new one where the menu was opened. The first node of a branch is
+    // linked to its way back: that is how the branch is known to be cut off.
     void addNodeAtMenu();
     // A node leading to the branch; the map becomes a main one with it when
-    // 'makeMain' says so.
-    void addBranchAtMenu(int branch, const QString &name, bool makeMain);
+    // 'makeMain' says so. Returns the number of the node.
+    int addBranchAtMenu(int branch, const QString &name, bool makeMain);
+    // The same of a node there is: it keeps its address and its links.
+    void makeBranch(int node, int branch, const QString &name, bool makeMain);
     void addAreaAtMenu();
     // Draws a link from the selected node after the pointer; the next click
     // on a node puts it there.
