@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.2.86 (2026-12-22)
 - I: Build 0.2.86
 - F: Errors and Not pinging are plain text over the top of the map, which no longer moves for them
 - E: The window and the tool tip of a node no longer tell of its neighbour in the same body
