@@ -1,4 +1,4 @@
-base_version=0.4
-build=109
-version=0.4.109
+base_version=0.5
+build=111
+version=0.5.111
 build_date=2026-12-23

@@ -8,6 +8,8 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QLockFile>
+#include <QStandardPaths>
 #include <QStringList>
 
 int main(int argc, char *argv[])
@@ -36,6 +38,14 @@ int main(int argc, char *argv[])
                                  QCoreApplication::translate("main", "A map to show this time only"));
     parser.process(app);
     const QStringList maps = parser.positionalArguments();
+
+    // One copy per user: a second start leaves at once. The lock of a copy that
+    // crashed is taken over, its age alone never makes it stale.
+    QLockFile instanceLock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
+                           + QStringLiteral("/pingala.lock"));
+    instanceLock.setStaleLockTime(0);
+    if (!instanceLock.tryLock())
+        return 0;
 
     pingala::MainWindow window;
     if (!maps.isEmpty())

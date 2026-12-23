@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Only one copy of Pingala runs at a time
 ## v0.4.109 (2026-12-23)
 - I: The WIN folder is not kept in git
 - E: The Windows build on GitHub gets Qt Multimedia, which it failed without
