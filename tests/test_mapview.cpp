@@ -906,6 +906,15 @@ private slots:
         QTest::mouseClick(view.viewport(), Qt::RightButton, Qt::NoModifier, from);
         QCOMPARE(menu.count(), 1);
 
+        // A release taken by a menu: the map does not stay in the hand.
+        const QPointF place = view.mapToScene(from);
+        QTest::mousePress(view.viewport(), Qt::RightButton, Qt::NoModifier, from);
+        QMouseEvent move(QEvent::MouseMove, from + shift, view.mapToGlobal(from + shift),
+                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(view.viewport(), &move);
+        QCOMPARE(view.mapFromScene(place), from);
+        QCOMPARE(view.viewport()->cursor().shape(), Qt::ArrowCursor);
+
         // The name of the map fits it again.
         view.setTitle(QStringLiteral("Title"));
         QLabel *title = nullptr;

@@ -396,6 +396,12 @@ void MapView::clickAt(const QPointF &position)
 
 void MapView::mouseMoveEvent(QMouseEvent *event)
 {
+    // A menu opened by the press, as that of the speaker, takes the release:
+    // with no button held the map is let go.
+    if (m_panning && !(event->buttons() & ~Qt::LeftButton)) {
+        m_panning = false;
+        showCursor();
+    }
     m_panned = m_panned || (m_panning && !isNearPress(event->pos()));
     if (m_panning && m_panned) {
         scrollBy(m_pannedAt - event->pos());
