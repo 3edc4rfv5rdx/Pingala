@@ -848,9 +848,8 @@ private slots:
         // From the side: to the round end.
         QList<QPointF> visible = visibleLink(map, map.links.at(0));
         QVERIFY(qAbs(visible.first().x() - (center.x() + pill.left())) < 1e-9);
-        // The plain node keeps its gap.
-        QVERIFY(qAbs(visible.last().x() - visibleLink(center, QPointF(0, 0), 1.0).last().x())
-                < 1e-9);
+        // At the plain node, a router: just short of its circle.
+        QVERIFY(qAbs(visible.last().x() - 35) < 0.5);
         // From above: to the straight side.
         map.nodes[0].position = center + QPointF(0, -300);
         visible = visibleLink(map, map.links.at(0));

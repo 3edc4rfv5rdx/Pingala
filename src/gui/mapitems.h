@@ -22,13 +22,11 @@ QRectF nodeDrawingRect(const MapNode &node);
 
 // Where things of a map are drawn; 'scale' is that of its drawings and texts.
 // The points of the part of a link that is seen; empty when its nodes are too
-// close. It stops short of the square of a node, and at the edge of a pill.
+// close. It stops just short of the body of a node, and at the edge of a pill.
 QList<QPointF> visibleLink(const NetworkMap &map, const MapLink &link);
 // The arrow up from a node, in the place of its link to the way back: that one
 // is kept in a corner of the view, and lines to it would cover the map.
 QList<QPointF> uplinkArrow(const NetworkMap &map, const MapNode &node);
-// The same as visibleLink() between two nodes that are no pills.
-QList<QPointF> visibleLink(const QPointF &from, const QPointF &to, double scale);
 // The straight pieces of the line through the points.
 QList<QLineF> piecesOf(const QList<QPointF> &path);
 // Null when there is no text.

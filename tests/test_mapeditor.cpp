@@ -384,13 +384,13 @@ private slots:
         drag(editor, QPointF(200, 0), QPointF(277, 60));
         const auto label = [&editor] {
             return linkLabelRect(editor.map().links.at(0),
-                                 visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0), 1.0);
+                                 visibleLink(editor.map(), editor.map().links.at(0)), 1.0);
         };
         QVERIFY(std::abs(label().center().x() - 277) < 3);
         QCOMPARE(label().center().y(), 0.0);
         drag(editor, label().center(), QPointF(900, 0));
         QVERIFY(label().right()
-                <= visibleLink(QPointF(0, 0), QPointF(400, 0), 1.0).last().x() + 1e-9);
+                <= visibleLink(editor.map(), editor.map().links.at(0)).last().x() + 1e-9);
         QCOMPARE(editor.map().links.at(0).labelPlace, 100);
         QCOMPARE(editor.selection().links, QSet<int>{0});
 

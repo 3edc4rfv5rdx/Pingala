@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Links reach close to the bodies of the nodes
 - I: IPv6 is no longer among the ideas for later
 - N: Move to map in the menu takes a node, a group or an area to another map of the set
 - N: Only one copy of Pingala runs at a time

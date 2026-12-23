@@ -38,9 +38,8 @@ const int TITLE_SIZE = 20;
 // The gap between the drawing and the text under it, around a text with a
 // background, and between a frame and its title.
 const double TEXT_GAP = 4.0;
-// A link ends this far from the centre of a node of the usual size: close to
-// the square of a node that is down.
-const double LINK_GAP = ICON_RADIUS + 4.0;
+// A link ends this far short of the body of a node of the usual size.
+const double LINK_GAP = 3.0;
 // The arrow in the place of a link to the way back: its length, and how far
 // the sides of its head reach along it and across.
 const double ARROW_LENGTH = 20.0;
@@ -290,21 +289,50 @@ QRectF nodeDrawingRect(const MapNode &node)
 
 namespace {
 
+// How far from the centre the body drawn by 'icon' reaches in the direction of
+// 'unit': to the outermost line there, or, where the ray passes between the
+// lines, to the frame round them all.
+double bodyReach(const QPainterPath &icon, const QPointF &unit)
+{
+    const QLineF ray(QPointF(0, 0), unit * (4 * ICON_RADIUS));
+    double reach = 0;
+    const QList<QPolygonF> outlines = icon.toSubpathPolygons();
+    for (const QPolygonF &outline : outlines) {
+        for (int i = 1; i < int(outline.size()); ++i) {
+            QPointF at;
+            if (ray.intersects(QLineF(outline.at(i - 1), outline.at(i)), &at)
+                == QLineF::BoundedIntersection)
+                reach = std::max(reach, std::hypot(at.x(), at.y()));
+        }
+    }
+    if (reach > 0)
+        return reach;
+    const QRectF frame = icon.boundingRect();
+    const double across = unit.x() > 0 ? frame.right() / unit.x()
+                          : unit.x() < 0 ? frame.left() / unit.x()
+                                         : 4 * ICON_RADIUS;
+    const double down = unit.y() > 0 ? frame.bottom() / unit.y()
+                        : unit.y() < 0 ? frame.top() / unit.y()
+                                       : 4 * ICON_RADIUS;
+    return std::max(0.0, std::min(across, down));
+}
+
 // How far from the centre of the node a link going off in 'direction' begins,
-// at the usual size: on the edge of a pill.
+// at the usual size: at its body, or on the edge of a pill.
 double linkGap(const MapNode &node, const QPointF &direction)
 {
-    if (node.kind == NodeKind::Uplink && node.branch == NO_BRANCH)
-        return LINK_GAP - ICON_RADIUS + UPLINK_RADIUS;
-    if (node.branch == NO_BRANCH)
-        return LINK_GAP;
+    const double length = std::hypot(direction.x(), direction.y());
+    if (length <= 0)
+        return 0;
+    if (node.branch == NO_BRANCH) {
+        const QPainterPath icon =
+            isBoard(node) ? boardIcon(boardHalfWidth(node)) : nodeIcon(node.kind);
+        return bodyReach(icon, direction / length) + LINK_GAP;
+    }
     const QRectF pill = pillRect(node);
     const double radius = pill.height() / 2;
     // Half of the straight part between the round ends.
     const double straight = pill.width() / 2 - radius;
-    const double length = std::hypot(direction.x(), direction.y());
-    if (length <= 0)
-        return 0;
     const double across = std::abs(direction.x()) / length;
     const double up = std::abs(direction.y()) / length;
     if (up > 0 && across * radius / up <= straight)
@@ -372,11 +400,6 @@ QList<QPointF> uplinkArrow(const NetworkMap &map, const MapNode &node)
     const double scale = map.itemScale();
     return {node.position + up * gap * scale,
             node.position + up * (gap + ARROW_LENGTH) * scale};
-}
-
-QList<QPointF> visibleLink(const QPointF &from, const QPointF &to, double scale)
-{
-    return shortened({from, to}, LINK_GAP * scale, LINK_GAP * scale);
 }
 
 QRectF linkLabelRect(const MapLink &link, const QList<QPointF> &visible, double scale)
