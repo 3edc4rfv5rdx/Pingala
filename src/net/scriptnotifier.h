@@ -24,15 +24,21 @@ public:
     // The path of the script; empty: nothing is sent.
     void setScript(const QString &path);
     void add(const QString &line);
+    // Sends "Pingala: test" with the date and time at once, for finished() to
+    // tell of; nothing happens while a message is being sent.
+    void sendTest();
 
     // Why the last message was not sent; empty when it was.
     QString error() const { return m_error; }
 
 signals:
     void errorChanged();
+    // The script has ended, or could not be run; error() tells which.
+    void finished();
 
 private:
     void send();
+    void run(const QString &message);
     // The lines gathered as one text; there are none then.
     QString takeMessage();
     void setError(const QString &error);

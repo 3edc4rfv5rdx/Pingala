@@ -41,6 +41,8 @@ protected:
     // Says what is wrong with the field, which is red until it is changed;
     // always false.
     bool refuse(QWidget *field, const QString &reason);
+    // Takes back what refuse() has said of the field.
+    void clearRefusal(QWidget *field);
     // What is wrong with the text of the field while it is typed, for it to be
     // red at once; empty when nothing is, or it is only looked at on OK.
     virtual QString problemOf(const QWidget *field) const;

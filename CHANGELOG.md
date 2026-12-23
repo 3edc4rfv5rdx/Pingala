@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Test beside the notification script sends a test message by it
+- I: The build number is 0.4.107
 - I: The build number is 0.4.106
 - E: The map no longer stays in the hand after the menu of the speaker is closed
 - I: The build number is 0.4.105

@@ -731,6 +731,14 @@
         <source>Test</source>
         <translation>Перевірити</translation>
     </message>
+    <message>
+        <source>Sent</source>
+        <translation>Надіслано</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>Надсилання</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>

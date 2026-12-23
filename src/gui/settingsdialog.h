@@ -7,12 +7,14 @@
 
 class QCheckBox;
 class QComboBox;
+class QPushButton;
 class QSlider;
 class QTimeEdit;
 
 namespace pingala {
 
 class AlarmSound;
+class ScriptNotifier;
 
 // The settings of the program. It only lets them be typed in: whoever opens
 // it takes them from here once it is accepted.
@@ -44,6 +46,10 @@ private:
     // Plays the sound of a fall as chosen now.
     void testSound(QWidget *button);
     void addSchedule();
+    // The path of the script, and the button that tries it.
+    void addScript();
+    // Sends a test message by the script typed now.
+    void testScript();
     // Where the files are; nothing to change there.
     void addFiles();
 
@@ -83,6 +89,9 @@ private:
     QLineEdit *m_idle;
     QCheckBox *m_onlyRoundTheClock;
     QLineEdit *m_notifyScript;
+    QPushButton *m_testScript;
+    // Null until the script is tried.
+    ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
 };
 

@@ -4,6 +4,7 @@
 #include "appsettings.h"
 #include "jsonio.h"
 #include "language.h"
+#include "scriptnotifier.h"
 #include "toggleswitch.h"
 
 #include <QCheckBox>
@@ -163,8 +164,52 @@ void SettingsDialog::addSchedule()
 
     m_onlyRoundTheClock = addSwitch(tr("Only Always nodes at night"),
                                     m_schedule.onlyRoundTheClock);
-    m_notifyScript = addField(tr("Notification script"), m_schedule.notifyScript);
+    addScript();
     m_notifyAtWork = addSwitch(tr("Notify in work hours too"), m_schedule.notifyAtWork);
+}
+
+void SettingsDialog::addScript()
+{
+    QWidget *row = new QWidget;
+    QHBoxLayout *rowLayout = new QHBoxLayout(row);
+    rowLayout->setContentsMargins(0, 0, 0, 0);
+    m_notifyScript = new QLineEdit(m_schedule.notifyScript);
+    rowLayout->addWidget(m_notifyScript, 1);
+    m_testScript = new QPushButton(tr("Test"));
+    m_testScript->setAutoDefault(false); // Enter stays with OK
+    connect(m_testScript, &QPushButton::clicked, this, &SettingsDialog::testScript);
+    rowLayout->addWidget(m_testScript);
+    row->setFocusProxy(m_notifyScript);
+    // Another path has not been tried; nor is there one to try in an empty field.
+    const auto untried = [this] {
+        delete m_notifier;
+        m_notifier = nullptr;
+        m_testScript->setText(tr("Test"));
+        m_testScript->setEnabled(!m_notifyScript->text().trimmed().isEmpty());
+    };
+    connect(m_notifyScript, &QLineEdit::textChanged, this, untried);
+    untried();
+    addRow(tr("Notification script"), row);
+}
+
+void SettingsDialog::testScript()
+{
+    QWidget *row = m_notifyScript->parentWidget();
+    clearRefusal(row);
+    delete m_notifier;
+    m_notifier = new ScriptNotifier(ScriptNotifier::GATHER_MS, this);
+    m_notifier->setScript(m_notifyScript->text().trimmed());
+    connect(m_notifier, &ScriptNotifier::finished, this, [this, row] {
+        const bool sent = m_notifier->error().isEmpty();
+        m_testScript->setText(sent ? tr("Sent") : tr("Test"));
+        m_testScript->setEnabled(true);
+        if (!sent)
+            refuse(row, m_notifier->error());
+    });
+    // Before the start: one that cannot be run says so at once.
+    m_testScript->setText(tr("Sending"));
+    m_testScript->setEnabled(false);
+    m_notifier->sendTest();
 }
 
 void SettingsDialog::addFiles()

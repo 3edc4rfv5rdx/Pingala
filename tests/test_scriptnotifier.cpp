@@ -68,6 +68,18 @@ private slots:
         QTRY_COMPARE(sentBy(folder).count("done\n"), 2); // both have finished
     }
 
+    void sendsTestAtOnce()
+    {
+        QTemporaryDir folder;
+        ScriptNotifier notifier(QUICK_MS);
+        QSignalSpy finished(&notifier, &ScriptNotifier::finished);
+        notifier.setScript(writeScript(folder, "exit 0\n"));
+        notifier.sendTest();
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(sentBy(folder).startsWith("1|Pingala: test "));
+        QVERIFY(notifier.error().isEmpty());
+    }
+
     void tellsOfFailure()
     {
         QTemporaryDir folder;

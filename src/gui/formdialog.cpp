@@ -139,6 +139,12 @@ bool FormDialog::readNumber(QLineEdit *field, const Range &range, int absent, in
     return true;
 }
 
+void FormDialog::clearRefusal(QWidget *field)
+{
+    m_hint->hide();
+    markWrong(field, false);
+}
+
 bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
     const QLabel *label = nullptr;

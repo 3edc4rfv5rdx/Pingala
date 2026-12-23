@@ -2,6 +2,8 @@
 
 #include "jsonio.h"
 
+#include <QDateTime>
+
 namespace pingala {
 
 namespace {
@@ -10,6 +12,7 @@ namespace {
 const int SCRIPT_TIMEOUT_MS = 60000;
 // The same script may send the messages of other programs too.
 const char HEADING[] = "Pingala";
+const char TEST_TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
 
 void muteStreams(QProcess &process)
 {
@@ -38,6 +41,7 @@ ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent)
             return;
         m_killTimer.stop();
         setError(withPlace(m_process->program(), tr("cannot be run")));
+        emit finished();
     });
     connect(m_process, &QProcess::finished, this,
             [this](int exitCode, QProcess::ExitStatus status) {
@@ -45,6 +49,7 @@ ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent)
                 const bool sent = status == QProcess::NormalExit && exitCode == 0;
                 setError(sent ? QString()
                               : withPlace(m_process->program(), tr("the message was not sent")));
+                emit finished();
             });
 }
 
@@ -56,6 +61,8 @@ ScriptNotifier::~ScriptNotifier()
     // left to the system, as the program is ending.
     if (m_process->state() == QProcess::NotRunning)
         delete m_process;
+    else
+        connect(m_process, &QProcess::finished, m_process, &QObject::deleteLater);
     // The lines gathered would never be sent; nor is this one waited for.
     if (m_script.isEmpty() || m_lines.isEmpty())
         return;
@@ -101,9 +108,22 @@ void ScriptNotifier::send()
         m_gatherTimer.start(); // still busy with the message before
         return;
     }
+    run(takeMessage());
+}
+
+void ScriptNotifier::sendTest()
+{
+    if (m_script.isEmpty() || m_process->state() != QProcess::NotRunning)
+        return;
+    const QString time = QDateTime::currentDateTime().toString(QLatin1String(TEST_TIME_FORMAT));
+    run(QStringLiteral("%1: test %2").arg(QLatin1String(HEADING), time));
+}
+
+void ScriptNotifier::run(const QString &message)
+{
     // Run as it is, with no shell: names out of the map cannot be commands.
     m_killTimer.start();
-    m_process->start(m_script, {takeMessage()});
+    m_process->start(m_script, {message});
 }
 
 void ScriptNotifier::setError(const QString &error)
