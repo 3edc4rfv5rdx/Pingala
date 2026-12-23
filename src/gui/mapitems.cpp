@@ -472,7 +472,6 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     , m_shown(m_state)
     , m_maintenance(node.maintenance)
     , m_roundTheClock(node.roundTheClock)
-    , m_isUplink(node.kind == NodeKind::Uplink)
 {
     setPos(node.position);
 
@@ -486,6 +485,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
             m_icon = boardIcon(boardHalfWidth(node));
             m_boardText = m_name;
         }
+        m_body = nodeBody(node.kind, m_icon);
     } else if (node.branch != NO_BRANCH) {
         // The name and the time of answer inside, the address under it.
         m_pill = drawing;
@@ -503,6 +503,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_textTop + m_hostRect.height() / 2));
     } else {
+        m_body = nodeBody(node.kind, m_icon);
         // That of a node with a part ends where the part begins.
         m_square = drawing;
         const double partTop = drawingBottom(node.kind);
@@ -655,11 +656,15 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
             painter->setPen(Qt::NoPen);
             painter->setBrush(fill);
             painter->drawRoundedRect(m_square, SQUARE_CORNER, SQUARE_CORNER);
+        } else {
+            // The links under the node end at its body.
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(color::BACKGROUND);
+            for (const QPolygonF &outline : std::as_const(m_body))
+                painter->drawPolygon(outline);
         }
         painter->setPen(linePen(drawing, style.linePixels));
-        // The map moves under the way back, which stays where it is.
-        painter->setBrush(m_isUplink && !style.filled ? QBrush(color::BACKGROUND)
-                                                      : QBrush(Qt::NoBrush));
+        painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
         if (!m_boardText.isEmpty()) {
             painter->setFont(boardFont());

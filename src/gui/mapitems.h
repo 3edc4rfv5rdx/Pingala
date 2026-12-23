@@ -84,6 +84,8 @@ private:
     double placeNote(double top);
 
     QPainterPath m_icon;
+    // Its insides; none for a pill.
+    QList<QPolygonF> m_body;
     QString m_name;
     // Written on the board of an interface.
     QString m_boardText;
@@ -113,7 +115,6 @@ private:
     bool m_roundTheClock;
     bool m_dim = false;
     bool m_isPart = false;
-    bool m_isUplink;
 };
 
 // A link between two nodes; it stops short of their drawings.

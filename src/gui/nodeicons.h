@@ -2,7 +2,9 @@
 
 #include "networkmap.h"
 
+#include <QList>
 #include <QPainterPath>
+#include <QPolygonF>
 
 namespace pingala {
 
@@ -18,5 +20,8 @@ QPainterPath boardIcon(double halfWidth);
 
 // The drawing of a node of this kind, as lines to be stroked.
 QPainterPath nodeIcon(NodeKind kind);
+// The insides of the drawing 'icon' of a node of this kind, to be filled so
+// that what passes behind the node is not seen through it.
+QList<QPolygonF> nodeBody(NodeKind kind, const QPainterPath &icon);
 
 } // namespace pingala

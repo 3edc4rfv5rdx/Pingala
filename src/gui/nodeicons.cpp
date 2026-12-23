@@ -208,6 +208,7 @@ QPainterPath computerIcon()
     path.lineTo(-28, 16);
     path.lineTo(28, 16);
     path.lineTo(20, 6);
+    path.closeSubpath();
     return path;
 }
 
@@ -285,6 +286,20 @@ QPainterPath nodeIcon(NodeKind kind)
         break;
     }
     return otherIcon();
+}
+
+QList<QPolygonF> nodeBody(NodeKind kind, const QPainterPath &icon)
+{
+    // The frame of dashes closes nothing.
+    if (kind == NodeKind::VirtualMachine)
+        return {QPolygonF(icon.boundingRect())};
+    QList<QPolygonF> body;
+    const QList<QPolygonF> outlines = icon.toSubpathPolygons();
+    for (const QPolygonF &outline : outlines) {
+        if (outline.isClosed())
+            body.append(outline);
+    }
+    return body;
 }
 
 } // namespace pingala
