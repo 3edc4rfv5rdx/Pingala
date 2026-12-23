@@ -96,6 +96,31 @@ private slots:
         QCOMPARE(map.nodes.at(nodeIndex(map, 3)).partOf, NO_NODE);
     }
 
+    void transfersParts()
+    {
+        NetworkMap from;
+        for (int i = 0; i < 3; ++i)
+            addNode(from, MapNode());
+        from.links = {MapLink{1, 2, {}}, MapLink{2, 3, {}}};
+        NetworkMap to;
+        MapNode back;
+        back.kind = NodeKind::Uplink;
+        addNode(to, back);
+
+        const MapSelection parts = movableParts(from, MapSelection{{2, 3}, {0}, {}});
+        QCOMPARE(parts.nodes, QSet<int>({2, 3}));
+        QCOMPARE(cutLinks(from, parts), 1);
+        transferParts(from, to, parts, 20);
+
+        QCOMPARE(int(from.nodes.size()), 1);
+        QVERIFY(from.links.isEmpty());
+        QCOMPARE(int(to.nodes.size()), 3);
+        // The link between them, and that of the top one to the way back.
+        QCOMPARE(int(to.links.size()), 2);
+        QCOMPARE(to.links.at(1).from, 1);
+        QCOMPARE(to.links.at(1).to, 2);
+    }
+
     void removesParts()
     {
         NetworkMap map = sampleMap();

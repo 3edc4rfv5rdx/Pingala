@@ -83,4 +83,18 @@ void moveParts(NetworkMap &map, const MapSelection &parts, QPointF delta);
 // copies returned.
 MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF &delta);
 
+// What of the selection goes to another map: its nodes and areas, with all that
+// stands inside the areas and the other halves of the nodes. The way back stays:
+// every map has its own.
+MapSelection movableParts(const NetworkMap &map, const MapSelection &selection);
+
+// The links that transferParts() cannot keep: those with one end among the parts.
+int cutLinks(const NetworkMap &map, const MapSelection &parts);
+
+// Takes movableParts() from one map to another, with the links between them.
+// The nodes get new numbers. Where they would cover what is there, they go below
+// it, by whole steps of 'grid'. In a branch that had only its way back, the top
+// one of them is linked to it, as the first node added there would be.
+void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, double grid);
+
 } // namespace pingala

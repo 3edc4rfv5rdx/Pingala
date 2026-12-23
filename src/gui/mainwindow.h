@@ -82,6 +82,12 @@ private:
     // Makes a branch of the map shown and opens it. The node leads to it; for
     // NO_NODE, a new one where the menu was opened.
     void createBranch(int node);
+    // Takes what is selected to another map of the set, and writes both files;
+    // that is no step to be undone, and the steps before it are forgotten.
+    void moveToMap(const QString &path);
+    // The maps of the set the nodes can be taken to: not the one shown, nor
+    // those behind a branch that goes with them.
+    QStringList moveTargets(const QSet<int> &nodes) const;
     // Shows another map of the set; 'automatic': not because the user asked.
     void goToMap(int index, bool automatic);
     // Puts the map of the set in m_shown into the editor and the view.

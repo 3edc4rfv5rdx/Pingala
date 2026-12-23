@@ -325,6 +325,18 @@
         <source>Cannot open the help</source>
         <translation>Не вдається відкрити довідку</translation>
     </message>
+    <message>
+        <source>Move to map</source>
+        <translation>Перенести на карту</translation>
+    </message>
+    <message>
+        <source>Move %1?</source>
+        <translation>Перенести %1?</translation>
+    </message>
+    <message>
+        <source>Links removed: %1</source>
+        <translation>Буде видалено зв’язків: %1</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

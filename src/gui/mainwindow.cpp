@@ -635,6 +635,17 @@ void MainWindow::showMenu(const QPointF &position)
             ping = addPing(menu, selection.nodes);
         marks = addMarks(menu, selection.nodes);
     }
+    QHash<const QAction *, QString> moves;
+    const MapSelection movable = movableParts(m_editor->map(), selection);
+    if (!movable.isEmpty()) {
+        const QStringList targets = moveTargets(movable.nodes);
+        if (!targets.isEmpty()) {
+            QMenu *maps = menu.addMenu(tr("Move to map"));
+            setTextPixels(maps, EDIT_TEXT_PIXELS);
+            for (const QString &target : targets)
+                moves.insert(maps->addAction(mapName(target)), target);
+        }
+    }
     // A link is copied only together with its nodes.
     if (hasCopyable(m_editor->map(), selection))
         duplicate = menu.addAction(tr("Duplicate"));
@@ -670,6 +681,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == ping) {
         showPing(*nodes.constBegin());
+    } else if (moves.contains(chosen)) {
+        moveToMap(moves.value(chosen));
     } else if (chosen && chosen == duplicate) {
         m_editor->copySelected();
     } else if (chosen && chosen == remove) {
@@ -1215,6 +1228,68 @@ void MainWindow::createBranch(int node)
     m_editor->undo();
     QFile::remove(path);
     warn(this, title, error);
+}
+
+QStringList MainWindow::moveTargets(const QSet<int> &nodes) const
+{
+    QStringList targets;
+    const QList<SetMap> &maps = m_set.maps();
+    for (int i = 0; i < int(maps.size()); ++i) {
+        bool behind = false;
+        for (int k = i; maps.at(k).parent >= 0; k = maps.at(k).parent)
+            behind = behind || (maps.at(k).parent == m_shown && nodes.contains(maps.at(k).door));
+        if (i != m_shown && !behind)
+            targets.append(maps.at(i).path);
+    }
+    return targets;
+}
+
+void MainWindow::moveToMap(const QString &path)
+{
+    if (m_shown < 0 || !leaveMap())
+        return;
+    const MapSelection parts = movableParts(m_editor->map(), m_editor->selection());
+    if (parts.isEmpty())
+        return; // it went with the changes discarded
+    const QString title = tr("Move to map");
+    const int cut = cutLinks(m_editor->map(), parts);
+    if (cut > 0) {
+        QMessageBox question(QMessageBox::Question, title,
+                             tr("Move %1?").arg(selectionText()) + QLatin1Char('\n')
+                                 + tr("Links removed: %1").arg(cut),
+                             QMessageBox::Yes | QMessageBox::Cancel, this);
+        question.setTextFormat(Qt::PlainText); // names come from the user
+        question.setDefaultButton(QMessageBox::Yes);
+        setTextPixels(&question, EDIT_TEXT_PIXELS);
+        if (execDialog(question) != QMessageBox::Yes)
+            return;
+    }
+    // Read anew: what was written there meanwhile is kept.
+    NetworkMap target;
+    QString error;
+    if (!MapFile::read(path, target, error)) {
+        warn(this, title, error);
+        return;
+    }
+    const NetworkMap before = target;
+    NetworkMap left = m_editor->map();
+    transferParts(left, target, parts, MapEditor::GRID_STEP);
+    // The other map first: a node may be in both for a moment, never in none.
+    bool written = keepOutsideChange(error) && backUp(m_path, error) && backUp(path, error)
+                   && MapFile::write(path, target, error);
+    if (written && !MapFile::write(m_path, left, error)) {
+        written = false;
+        QString again;
+        if (!MapFile::write(path, before, again))
+            error += QLatin1Char('\n') + again;
+    }
+    if (!written) {
+        showCondition();
+        warn(this, title, error);
+        return;
+    }
+    m_savedMap = left;
+    takeSavedMap();
 }
 
 bool MainWindow::saveMap()

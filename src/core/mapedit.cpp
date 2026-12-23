@@ -4,6 +4,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace pingala {
@@ -31,6 +32,25 @@ int topOf(const QHash<int, int> &parents, int id)
 bool isCopied(const MapNode &node, const MapSelection &parts)
 {
     return parts.nodes.contains(node.id) && node.kind != NodeKind::Uplink;
+}
+
+// Room round the middle of a node for its drawing and texts.
+constexpr double NODE_ROOM = 40.0;
+
+// The frame of these nodes and areas; null when there are none.
+QRectF frameOf(const NetworkMap &map, const MapSelection &parts)
+{
+    QRectF frame;
+    for (const MapNode &node : map.nodes) {
+        if (parts.nodes.contains(node.id))
+            frame |= QRectF(node.position - QPointF(NODE_ROOM, NODE_ROOM),
+                            QSizeF(2 * NODE_ROOM, 2 * NODE_ROOM));
+    }
+    for (int i = 0; i < int(map.areas.size()); ++i) {
+        if (parts.areas.contains(i))
+            frame |= map.areas.at(i).rect;
+    }
+    return frame;
 }
 
 } // namespace
@@ -305,6 +325,77 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
     }
     moveParts(map, copies, delta);
     return copies;
+}
+
+MapSelection movableParts(const NetworkMap &map, const MapSelection &selection)
+{
+    MapSelection parts = withHalves(map, withContents(map, selection));
+    parts.links.clear();
+    parts.nodes.remove(uplinkNode(map));
+    return parts;
+}
+
+int cutLinks(const NetworkMap &map, const MapSelection &parts)
+{
+    return int(std::count_if(map.links.cbegin(), map.links.cend(), [&parts](const MapLink &link) {
+        return parts.nodes.contains(link.from) != parts.nodes.contains(link.to);
+    }));
+}
+
+void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, double grid)
+{
+    // What is there, but for the way back: that stands where the view keeps it.
+    MapSelection there;
+    for (const MapNode &node : std::as_const(to.nodes)) {
+        if (node.kind != NodeKind::Uplink)
+            there.nodes.insert(node.id);
+    }
+    for (int i = 0; i < int(to.areas.size()); ++i)
+        there.areas.insert(i);
+    const QRectF taken = frameOf(to, there);
+    const int uplink = uplinkNode(to);
+    const bool onlyWayBack = uplink != NO_NODE && to.nodes.size() == 1;
+
+    const QHash<int, int> parents = nodeParents(from);
+    MapSelection moved;
+    QHash<int, int> numbers; // in 'to', by those in 'from'
+    int top = NO_NODE;
+    for (const MapNode &node : std::as_const(from.nodes)) {
+        if (!parts.nodes.contains(node.id))
+            continue;
+        const int id = addNode(to, node);
+        numbers.insert(node.id, id);
+        moved.nodes.insert(id);
+        if (top == NO_NODE && node.partOf == NO_NODE
+            && !parts.nodes.contains(parents.value(node.id)))
+            top = id;
+    }
+    for (MapNode &node : to.nodes) {
+        if (moved.nodes.contains(node.id))
+            node.partOf = numbers.value(node.partOf, NO_NODE);
+    }
+    for (const MapLink &link : std::as_const(from.links)) {
+        if (!numbers.contains(link.from) || !numbers.contains(link.to))
+            continue;
+        MapLink copy = link;
+        copy.from = numbers.value(link.from);
+        copy.to = numbers.value(link.to);
+        to.links.append(copy);
+    }
+    for (int i = 0; i < int(from.areas.size()); ++i) {
+        if (!parts.areas.contains(i))
+            continue;
+        moved.areas.insert(int(to.areas.size()));
+        to.areas.append(from.areas.at(i));
+    }
+    const QRectF frame = frameOf(to, moved);
+    if (frame.intersects(taken)) {
+        const double down = std::ceil((taken.bottom() - frame.top()) / grid + 1) * grid;
+        moveParts(to, moved, QPointF(0, down));
+    }
+    if (onlyWayBack && top != NO_NODE)
+        to.links.append(MapLink{uplink, top, QString()});
+    removeParts(from, parts);
 }
 
 } // namespace pingala
