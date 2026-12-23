@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The wrench of maintenance stands at the lower right of a node
 - F: Links that pass behind a node are not seen through its body
 - E: The test of moving a link takes its ends where they are now
 - F: Links reach close to the bodies of the nodes

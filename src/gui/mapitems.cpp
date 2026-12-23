@@ -64,7 +64,9 @@ const double QUESTION_HEIGHT = 1.4 * ICON_RADIUS;
 // Up and to the right, to leave more of the drawing seen.
 const QPointF QUESTION_PLACE(8, -8);
 // The middle of the wrench of a node under maintenance.
-const QPointF MAINTENANCE_PLACE(-28, -26);
+const QPointF MAINTENANCE_PLACE(28, 20);
+// Its height at the left end of a pill, where it stands above the text.
+const double PILL_MAINTENANCE_Y = -26.0;
 
 QFont mapFont(int size, bool bold)
 {
@@ -650,7 +652,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
                           Qt::AlignCenter | Qt::TextSingleLine, m_rtt);
         painter->restore();
         questionShift = QPointF(m_pill.right() - QUESTION_PLACE.x(), 0);
-        maintenanceShift = QPointF(m_pill.left() - MAINTENANCE_PLACE.x(), 0);
+        maintenanceShift = QPointF(m_pill.left(), PILL_MAINTENANCE_Y) - MAINTENANCE_PLACE;
     } else {
         if (style.filled) {
             painter->setPen(Qt::NoPen);
