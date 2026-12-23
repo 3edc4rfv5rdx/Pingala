@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The WIN folder is not kept in git
 - E: The Windows build on GitHub gets Qt Multimedia, which it failed without
 - I: The build number is 0.4.108
 - N: Test beside the notification script sends a test message by it

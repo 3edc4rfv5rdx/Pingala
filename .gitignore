@@ -2,6 +2,7 @@
 /ADD/
 CMakeLists.txt.user*
 /OUT/
+/WIN/
 /DOC/
 /tools/
 .*.swp
