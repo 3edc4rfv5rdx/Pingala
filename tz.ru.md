@@ -263,7 +263,6 @@ sudo sysctl --system
 - Автопоиск узлов в сети, импорт из Zabbix.
 - Уведомления в Telegram/почту.
 - Сборка AppImage для ARM (arm64).
-- IPv6.
 
 ## Открытые вопросы
 
