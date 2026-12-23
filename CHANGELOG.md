@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.4.109 (2026-12-23)
 - I: The WIN folder is not kept in git
 - E: The Windows build on GitHub gets Qt Multimedia, which it failed without
 - I: The build number is 0.4.108
