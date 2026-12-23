@@ -459,25 +459,25 @@ private slots:
         click(editor, QPointF(250, 0));
         QCOMPARE(editor.selection().links, QSet<int>{0});
         // The end at node 2 goes to node 3; the text goes along.
-        drag(editor, QPointF(352, 0), QPointF(800, 0));
+        drag(editor, QPointF(371, 0), QPointF(800, 0));
         QCOMPARE(editor.map().links.size(), 1);
         QCOMPARE(editor.map().links.at(0).from, 1);
         QCOMPARE(editor.map().links.at(0).to, 3);
         QCOMPARE(editor.map().links.at(0).labelPlace, 30);
         // To nowhere, to its own other end and back to its node: no steps.
-        drag(editor, QPointF(752, 0), QPointF(600, 300));
-        drag(editor, QPointF(752, 0), QPointF(0, 0));
-        drag(editor, QPointF(752, 0), QPointF(800, 10));
+        drag(editor, QPointF(771, 0), QPointF(600, 300));
+        drag(editor, QPointF(771, 0), QPointF(0, 0));
+        drag(editor, QPointF(771, 0), QPointF(800, 10));
         QCOMPARE(editor.undoStack().count(), 1);
         // The release was lost: the next press starts afresh.
-        editor.press(QPointF(752, 0), 1.0, Qt::NoModifier);
+        editor.press(QPointF(771, 0), 1.0, Qt::NoModifier);
         editor.move(QPointF(500, 0));
         click(editor, QPointF(400, 0));
         QCOMPARE(editor.undoStack().count(), 1);
         QCOMPARE(editor.selection().nodes, QSet<int>{2});
         click(editor, QPointF(250, 0));
         // The other end.
-        drag(editor, QPointF(48, 0), QPointF(400, 0));
+        drag(editor, QPointF(29, 0), QPointF(400, 0));
         QCOMPARE(editor.map().links.at(0).from, 2);
         QCOMPARE(editor.map().links.at(0).to, 3);
         editor.undo();
