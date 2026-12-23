@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The build number is 0.4.105
+- E: Alarms move to another sound output at once, without a restart
 - N: A slider beside Sound in the settings sets the volume, and Test plays the sound as chosen
 - I: The build number is 0.4.104
 - N: A field that is wrong is red, that of an address already while it is typed

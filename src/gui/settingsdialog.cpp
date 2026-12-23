@@ -116,7 +116,7 @@ void SettingsDialog::testSound(QWidget *button)
     AlarmConfig config;
     readSound(config);
     config.sound = true; // asked for, even while alarms are not heard
-    // A new one each time: Qt 6.4 keeps the output a sound was first played on.
+    // A new one each time, for what is wrong to be told again.
     delete m_preview;
     m_preview = new AlarmSound(this);
     connect(m_preview, &AlarmSound::errorChanged, this, [this, button] {

@@ -4,7 +4,6 @@
 #include "jsonio.h"
 
 #include <QAudio>
-#include <QAudioDevice>
 #include <QDir>
 #include <QStringList>
 #include <QUrl>
@@ -22,14 +21,14 @@ const char RISE_SOUND[] = "qrc:/sounds/rise.wav";
 
 AlarmSound::AlarmSound(QObject *parent)
     : QObject(parent)
+    , m_fall(std::make_unique<QSoundEffect>())
+    , m_rise(std::make_unique<QSoundEffect>())
 {
     // An output that comes or goes, a USB card plugged in, is taken at once.
     connect(&m_devices, &QMediaDevices::audioOutputsChanged, this, [this] {
-        chooseDevice();
+        prepare();
         showError();
     });
-    for (QSoundEffect *effect : {&m_fall, &m_rise})
-        connect(effect, &QSoundEffect::statusChanged, this, &AlarmSound::showError);
 }
 
 QList<SoundOutput> AlarmSound::outputs(const QString &chosen)
@@ -53,15 +52,7 @@ void AlarmSound::setConfig(const AlarmConfig &config)
     m_config = config;
     if (!m_config.sound)
         stop();
-    chooseDevice();
-    load(m_fall, m_config.fallSound, QLatin1String(FALL_SOUND));
-    load(m_rise, m_config.riseSound, QLatin1String(RISE_SOUND));
-    // The ear does not hear an amplitude in a straight line.
-    const qreal volume = QAudio::convertVolume(m_config.volumePercent / 100.0,
-                                               QAudio::LogarithmicVolumeScale,
-                                               QAudio::LinearVolumeScale);
-    for (QSoundEffect *effect : {&m_fall, &m_rise})
-        effect->setVolume(float(volume));
+    prepare();
     showError();
 }
 
@@ -77,18 +68,17 @@ void AlarmSound::play(AlarmEvent event)
     if (!m_config.sound || m_silent || event == AlarmEvent::None)
         return;
     stop(); // one alarm at a time
-    (event == AlarmEvent::Rise ? m_rise : m_fall).play();
+    (event == AlarmEvent::Rise ? m_rise : m_fall)->play();
 }
 
 void AlarmSound::stop()
 {
-    m_fall.stop();
-    m_rise.stop();
+    m_fall->stop();
+    m_rise->stop();
 }
 
-void AlarmSound::chooseDevice()
+QAudioDevice AlarmSound::chooseDevice()
 {
-    QAudioDevice device = QMediaDevices::defaultAudioOutput();
     m_deviceMissing = false;
     if (!m_config.soundDevice.isEmpty()) {
         const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
@@ -96,24 +86,38 @@ void AlarmSound::chooseDevice()
         const auto found = std::find_if(outputs.cbegin(), outputs.cend(),
                                         [&id](const QAudioDevice &output) { return output.id() == id; });
         if (found != outputs.cend())
-            device = *found;
-        else
-            m_deviceMissing = true;
+            return *found;
+        m_deviceMissing = true;
     }
-    for (QSoundEffect *effect : {&m_fall, &m_rise}) {
-        if (effect->audioDevice() != device)
-            effect->setAudioDevice(device);
-    }
+    return QMediaDevices::defaultAudioOutput();
 }
 
-void AlarmSound::load(QSoundEffect &effect, const QString &path, const QString &builtIn)
+void AlarmSound::prepare()
 {
+    const QAudioDevice device = chooseDevice();
+    prepare(m_fall, device, m_config.fallSound, QLatin1String(FALL_SOUND));
+    prepare(m_rise, device, m_config.riseSound, QLatin1String(RISE_SOUND));
+}
+
+void AlarmSound::prepare(std::unique_ptr<QSoundEffect> &effect, const QAudioDevice &device,
+                         const QString &path, const QString &builtIn)
+{
+    // Qt 6.4 keeps a sound on the output it was loaded for: another output
+    // takes another sound.
+    if (effect->audioDevice() != device)
+        effect = std::make_unique<QSoundEffect>(device);
+    connect(effect.get(), &QSoundEffect::statusChanged, this, &AlarmSound::showError,
+            Qt::UniqueConnection);
+    // The ear does not hear an amplitude in a straight line.
+    effect->setVolume(float(QAudio::convertVolume(m_config.volumePercent / 100.0,
+                                                  QAudio::LogarithmicVolumeScale,
+                                                  QAudio::LinearVolumeScale)));
     // A name alone is looked for beside the settings.
     const QUrl source = path.isEmpty()
                             ? QUrl(builtIn)
                             : QUrl::fromLocalFile(QDir(AppSettings::dataFolder()).filePath(path));
-    if (effect.source() != source)
-        effect.setSource(source);
+    if (effect->source() != source)
+        effect->setSource(source);
 }
 
 void AlarmSound::showError()
@@ -122,7 +126,7 @@ void AlarmSound::showError()
     if (m_config.sound) {
         if (m_deviceMissing)
             lines.append(withPlace(m_config.soundDevice, tr("no such sound output")));
-        for (const QSoundEffect *effect : {&m_fall, &m_rise}) {
+        for (const QSoundEffect *effect : {m_fall.get(), m_rise.get()}) {
             if (effect->status() == QSoundEffect::Error)
                 lines.append(withPlace(effect->source().toDisplayString(QUrl::PreferLocalFile),
                                        tr("cannot be played")));

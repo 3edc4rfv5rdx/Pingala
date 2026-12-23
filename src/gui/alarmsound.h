@@ -2,9 +2,12 @@
 
 #include "alarmtracker.h"
 
+#include <QAudioDevice>
 #include <QMediaDevices>
 #include <QObject>
 #include <QSoundEffect>
+
+#include <memory>
 
 namespace pingala {
 
@@ -42,9 +45,12 @@ signals:
     void errorChanged();
 
 private:
-    // Takes the output chosen, or the system's one.
-    void chooseDevice();
-    void load(QSoundEffect &effect, const QString &path, const QString &builtIn);
+    // The output chosen, or the system's one.
+    QAudioDevice chooseDevice();
+    // Makes both sounds ready for that output, as the settings say.
+    void prepare();
+    void prepare(std::unique_ptr<QSoundEffect> &effect, const QAudioDevice &device,
+                 const QString &path, const QString &builtIn);
     void showError();
 
     AlarmConfig m_config;
@@ -52,8 +58,9 @@ private:
     bool m_deviceMissing = false;
     QString m_error;
     QMediaDevices m_devices;
-    QSoundEffect m_fall;
-    QSoundEffect m_rise;
+    // Never null.
+    std::unique_ptr<QSoundEffect> m_fall;
+    std::unique_ptr<QSoundEffect> m_rise;
 };
 
 } // namespace pingala
