@@ -7,9 +7,12 @@
 
 class QCheckBox;
 class QComboBox;
+class QSlider;
 class QTimeEdit;
 
 namespace pingala {
+
+class AlarmSound;
 
 // The settings of the program. It only lets them be typed in: whoever opens
 // it takes them from here once it is accepted.
@@ -36,6 +39,10 @@ public:
 
 private:
     void addSound();
+    // What is chosen of the sound now, accepted or not.
+    void readSound(AlarmConfig &config) const;
+    // Plays the sound of a fall as chosen now.
+    void testSound(QWidget *button);
     void addSchedule();
     // Where the files are; nothing to change there.
     void addFiles();
@@ -59,6 +66,9 @@ private:
     QLineEdit *m_repeat;
     QCheckBox *m_flash;
     QCheckBox *m_sound;
+    QSlider *m_volume;
+    // Null until a sound is tried.
+    AlarmSound *m_preview = nullptr;
     QComboBox *m_soundDevice;
     QLineEdit *m_fallSound;
     QLineEdit *m_riseSound;

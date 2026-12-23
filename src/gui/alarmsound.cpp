@@ -3,6 +3,7 @@
 #include "appsettings.h"
 #include "jsonio.h"
 
+#include <QAudio>
 #include <QAudioDevice>
 #include <QDir>
 #include <QStringList>
@@ -55,6 +56,12 @@ void AlarmSound::setConfig(const AlarmConfig &config)
     chooseDevice();
     load(m_fall, m_config.fallSound, QLatin1String(FALL_SOUND));
     load(m_rise, m_config.riseSound, QLatin1String(RISE_SOUND));
+    // The ear does not hear an amplitude in a straight line.
+    const qreal volume = QAudio::convertVolume(m_config.volumePercent / 100.0,
+                                               QAudio::LogarithmicVolumeScale,
+                                               QAudio::LinearVolumeScale);
+    for (QSoundEffect *effect : {&m_fall, &m_rise})
+        effect->setVolume(float(volume));
     showError();
 }
 

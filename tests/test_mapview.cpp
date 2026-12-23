@@ -39,6 +39,7 @@
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -656,6 +657,10 @@ private slots:
         fields.at(8)->setText(QStringLiteral("90"));
         pages->widget(2)->findChild<QCheckBox *>()->setChecked(false); // the flashes
         fields.at(9)->setText(QStringLiteral(" down.wav "));
+        QSlider *volume = pages->widget(2)->findChild<QSlider *>();
+        QVERIFY(volume);
+        QCOMPARE(volume->value(), 100);
+        volume->setValue(40);
         fields.at(13)->setText(QStringLiteral("3"));
         QCOMPARE(fields.at(14)->text(), QStringLiteral("/etc/SendTelega.sh"));
         fields.at(14)->clear(); // no messages
@@ -680,6 +685,7 @@ private slots:
         QCOMPARE(AppSettings::alarmConfig().repeatSeconds, 90);
         QVERIFY(!AppSettings::alarmConfig().flash);
         QVERIFY(AppSettings::alarmConfig().sound);
+        QCOMPARE(AppSettings::alarmConfig().volumePercent, 40);
         QVERIFY(AppSettings::alarmConfig().soundDevice.isEmpty()); // the system's
         QCOMPARE(AppSettings::alarmConfig().fallSound, QStringLiteral("down.wav"));
         QVERIFY(AppSettings::alarmConfig().riseSound.isEmpty()); // the built-in one

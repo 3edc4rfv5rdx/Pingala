@@ -4,6 +4,7 @@
 #include "appsettings.h"
 #include "jsonio.h"
 #include "language.h"
+#include "toggleswitch.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -11,6 +12,7 @@
 #include <QDir>
 #include <QLabel>
 #include <QPushButton>
+#include <QSlider>
 #include <QUrl>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -67,7 +69,25 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
 
 void SettingsDialog::addSound()
 {
-    m_sound = addSwitch(tr("Sound"), m_alarms.sound);
+    QWidget *row = new QWidget;
+    QHBoxLayout *rowLayout = new QHBoxLayout(row);
+    rowLayout->setContentsMargins(0, 0, 0, 0);
+    m_sound = new ToggleSwitch;
+    m_sound->setChecked(m_alarms.sound);
+    m_sound->setAccessibleName(tr("Sound"));
+    rowLayout->addWidget(m_sound);
+    m_volume = new QSlider(Qt::Horizontal);
+    m_volume->setRange(VOLUME_PERCENT_RANGE.least, VOLUME_PERCENT_RANGE.most);
+    m_volume->setValue(m_alarms.volumePercent);
+    m_volume->setAccessibleName(tr("Volume"));
+    m_volume->setToolTip(tr("Volume"));
+    rowLayout->addWidget(m_volume, 1);
+    QPushButton *test = new QPushButton(tr("Test"));
+    test->setAutoDefault(false); // Enter stays with OK
+    connect(test, &QPushButton::clicked, this, [this, test] { testSound(test); });
+    rowLayout->addWidget(test);
+    row->setFocusProxy(m_sound);
+    addRow(tr("Sound"), row);
 
     m_soundDevice = new QComboBox;
     const QList<SoundOutput> outputs = AlarmSound::outputs(m_alarms.soundDevice);
@@ -80,6 +100,31 @@ void SettingsDialog::addSound()
     m_riseSound = addField(tr("Up sound"), m_alarms.riseSound);
     for (QLineEdit *field : {m_fallSound, m_riseSound})
         field->setPlaceholderText(tr("Built-in"));
+}
+
+void SettingsDialog::readSound(AlarmConfig &config) const
+{
+    config.sound = m_sound->isChecked();
+    config.volumePercent = m_volume->value();
+    config.soundDevice = m_soundDevice->currentData().toString();
+    config.fallSound = m_fallSound->text().trimmed();
+    config.riseSound = m_riseSound->text().trimmed();
+}
+
+void SettingsDialog::testSound(QWidget *button)
+{
+    AlarmConfig config;
+    readSound(config);
+    config.sound = true; // asked for, even while alarms are not heard
+    // A new one each time: Qt 6.4 keeps the output a sound was first played on.
+    delete m_preview;
+    m_preview = new AlarmSound(this);
+    connect(m_preview, &AlarmSound::errorChanged, this, [this, button] {
+        if (!m_preview->error().isEmpty())
+            refuse(button, m_preview->error());
+    });
+    m_preview->setConfig(config);
+    m_preview->play(AlarmEvent::Fall);
 }
 
 void SettingsDialog::addSchedule()
@@ -210,10 +255,7 @@ void SettingsDialog::accept()
     config.graceMs = graceSeconds * MS_PER_SECOND;
     m_config = config;
     alarms.flash = m_flash->isChecked();
-    alarms.sound = m_sound->isChecked();
-    alarms.soundDevice = m_soundDevice->currentData().toString();
-    alarms.fallSound = m_fallSound->text().trimmed();
-    alarms.riseSound = m_riseSound->text().trimmed();
+    readSound(alarms);
     m_alarms = alarms;
     FormDialog::accept();
 }

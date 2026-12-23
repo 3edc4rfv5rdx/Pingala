@@ -723,6 +723,14 @@
         <source>cannot be opened</source>
         <translation>не открывается</translation>
     </message>
+    <message>
+        <source>Volume</source>
+        <translation>Громкость</translation>
+    </message>
+    <message>
+        <source>Test</source>
+        <translation>Проверить</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>

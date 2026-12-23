@@ -34,6 +34,7 @@ const char KEY_FLASH[] = "alarm/flash";
 const char KEY_REPEAT[] = "alarm/repeatSeconds";
 const char KEY_SOUND[] = "alarm/sound";
 const char KEY_SOUND_DEVICE[] = "alarm/soundDevice";
+const char KEY_VOLUME[] = "alarm/volume";
 const char KEY_FALL_SOUND[] = "alarm/fallSound";
 const char KEY_RISE_SOUND[] = "alarm/riseSound";
 const char KEY_SCREENSAVER[] = "screen/screensaver";
@@ -310,6 +311,8 @@ AlarmConfig AppSettings::alarmConfig()
         readNumber(KEY_REPEAT, config.repeatSeconds, REPEAT_SECONDS_RANGE);
     config.sound = readFlag(KEY_SOUND, config.sound);
     config.soundDevice = readText(KEY_SOUND_DEVICE, config.soundDevice);
+    config.volumePercent =
+        readNumber(KEY_VOLUME, config.volumePercent, VOLUME_PERCENT_RANGE);
     config.fallSound = readText(KEY_FALL_SOUND, config.fallSound);
     config.riseSound = readText(KEY_RISE_SOUND, config.riseSound);
     return config;
@@ -321,6 +324,7 @@ void AppSettings::setAlarmConfig(const AlarmConfig &config)
     writeValue(KEY_REPEAT, config.repeatSeconds);
     writeValue(KEY_SOUND, config.sound);
     writeValue(KEY_SOUND_DEVICE, config.soundDevice);
+    writeValue(KEY_VOLUME, config.volumePercent);
     writeValue(KEY_FALL_SOUND, config.fallSound);
     writeValue(KEY_RISE_SOUND, config.riseSound);
 }

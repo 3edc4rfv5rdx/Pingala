@@ -19,6 +19,8 @@ struct AlarmConfig
     // Alarms are heard: a node down or the network lost, and one that works
     // again.
     bool sound = true;
+    // How loud, as it is heard: 100 is that of the output itself.
+    int volumePercent = 100;
     // The id of the output they are heard from; empty: the system's own.
     QString soundDevice;
     // WAV files of the user; empty: the built-in ones.
@@ -26,6 +28,8 @@ struct AlarmConfig
     QString riseSound;
 };
 constexpr Range REPEAT_SECONDS_RANGE{10, 3600};
+// Never nothing: silence is the business of 'sound'.
+constexpr Range VOLUME_PERCENT_RANGE{1, 100};
 
 // What is to be told to the user.
 enum class AlarmEvent {
