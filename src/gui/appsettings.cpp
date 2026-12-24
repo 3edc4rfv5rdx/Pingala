@@ -83,9 +83,12 @@ QVariant readValue(const char *key)
 }
 
 bool lastWriteFailed = false;
+bool unwritten = false;
 
 void writeValue(const char *key, const QVariant &value)
 {
+    if (unwritten)
+        return;
     QSettings settings(pathInDataFolder(SETTINGS_FILE), QSettings::IniFormat);
     settings.setValue(QLatin1String(key), value);
     settings.sync();
@@ -182,6 +185,11 @@ QString AppSettings::dataFolderFor(const QString &programFolder)
         || QFileInfo(beside.filePath(QLatin1String(MAPS_FOLDER))).isDir())
         return programFolder;
     return QDir::home().filePath(QLatin1String(DATA_FOLDER));
+}
+
+void AppSettings::leaveUnwritten()
+{
+    unwritten = true;
 }
 
 bool AppSettings::cannotWrite()

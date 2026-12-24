@@ -43,6 +43,11 @@ int main(int argc, char *argv[])
     parser.process(app);
     const QStringList maps = parser.positionalArguments();
 
+    // Such a copy is for drawing maps beside the watching one, whose settings
+    // it must not change.
+    if (parser.isSet(noPing))
+        pingala::AppSettings::leaveUnwritten();
+
     // One copy per user, unless the settings allow more: a second start leaves
     // at once. The lock is taken in either case, for the setting to work when
     // turned on again. That of a copy that crashed is taken over, its age alone

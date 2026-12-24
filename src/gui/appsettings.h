@@ -22,6 +22,8 @@ public:
     static QString settingsFile();
     // Whether what was to be written last did not reach the file.
     static bool cannotWrite();
+    // Nothing is written to the settings file from now on.
+    static void leaveUnwritten();
     // The folder whose files the menu offers as maps.
     static QString mapsFolder();
     // The folder of the history, a file for each day.
