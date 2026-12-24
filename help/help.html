@@ -63,9 +63,10 @@ sparingly.</p>
 <p>When a node goes down, the background of the map flashes red and the sound of a fall is heard; when
 it comes back, green and the sound of a rise. The alarm repeats until it is acknowledged with
 <kbd>Space</kbd> or the Acknowledge button.
-When a node turns orange, or yellow with No alarm, the background flashes yellow, with no sound.</p>
+When a node turns orange, or yellow with No alarm, the background flashes yellow and three short beeps are heard; they do not cut the sound of a fall short.</p>
 <p>A click on the speaker turns the sound off and on; the right button on it chooses the output. How
-loud they are is set in the settings, where Test plays the sound of a fall. When
+loud they are is set in the settings. The sounds of a fall, a rise and a warning each have their own
+switch there, a field for a WAV file of your own (empty: the built-in one) and a Test button. When
 the network of this computer itself is lost, the map flashes violet.</p>
 
 <h2 id="editing">Making a map</h2>
@@ -124,7 +125,7 @@ of that node. With a server set in Send to syslog server in the settings (an add
 <table>
   <tr><td>General</td><td>language, the question before quitting, One copy only: a second start of the program does nothing, Do not ping: no node is asked and no new alarm is given, as while maps are drawn; Thin links when up: links with nothing wrong are thinner than the others</td></tr>
   <tr><td>Ping</td><td>interval, timeout, misses and answers, what counts as poor</td></tr>
-  <tr><td>Alarms</td><td>repeat, flash, sound, volume, output and the sounds of a fall and a rise</td></tr>
+  <tr><td>Alarms</td><td>repeat, flash, sound, volume, output and the sounds of a fall, a rise and a warning</td></tr>
   <tr><td>Schedule</td><td>work round the clock, work days and hours, the screensaver, keeping the screen on, Notify in work hours too</td></tr>
   <tr><td>Files</td><td>where the settings, the maps and the history are; the notification script and the syslog server</td></tr>
 </table>
