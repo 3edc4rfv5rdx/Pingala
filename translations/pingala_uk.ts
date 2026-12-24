@@ -553,10 +553,6 @@
         <translation>Втрати, %</translation>
     </message>
     <message>
-        <source>Slow, ms</source>
-        <translation>Погано, мс</translation>
-    </message>
-    <message>
         <source>Node</source>
         <translation>Вузол</translation>
     </message>
@@ -638,10 +634,6 @@
     <message>
         <source>Poor: loss, %</source>
         <translation>Погано: втрати, %</translation>
-    </message>
-    <message>
-        <source>Poor: RTT, ms</source>
-        <translation>Погано: RTT, мс</translation>
     </message>
     <message>
         <source>Good again after, s</source>
@@ -1050,6 +1042,10 @@
 </context>
 <context>
     <name>pingala::FormDialog</name>
+    <message>
+        <source>Poor: RTT, ms</source>
+        <translation>Погано: RTT, мс</translation>
+    </message>
     <message>
         <source>wrong address</source>
         <translation>неприпустима адреса</translation>

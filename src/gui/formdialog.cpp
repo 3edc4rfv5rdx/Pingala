@@ -150,6 +150,11 @@ QString FormDialog::wrongAddress()
     return tr("wrong address");
 }
 
+QString FormDialog::slowLabel()
+{
+    return tr("Poor: RTT, ms");
+}
+
 bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
     const QLabel *label = nullptr;

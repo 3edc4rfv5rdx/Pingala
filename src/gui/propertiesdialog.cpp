@@ -102,7 +102,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
                            MS_PER_SECOND);
     m_downAfter = addNumber(tr("Misses"), node.limits.downAfter, common.downAfter);
     m_loss = addNumber(tr("Loss, %"), node.limits.lossPercent, common.lossPercent);
-    m_slow = addNumber(tr("Slow, ms"), node.limits.slowMs, common.slowMs);
+    m_slow = addNumber(slowLabel(), node.limits.slowMs, common.slowMs);
 }
 
 void PropertiesDialog::accept()

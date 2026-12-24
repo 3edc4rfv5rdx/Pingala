@@ -56,7 +56,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_downAfter = addNumber(tr("Down after misses"), config.downAfter, usual.downAfter);
     m_upAfter = addNumber(tr("Up after answers"), config.upAfter, usual.upAfter);
     m_loss = addNumber(tr("Poor: loss, %"), config.lossPercent, usual.lossPercent);
-    m_slow = addNumber(tr("Poor: RTT, ms"), config.slowMs, usual.slowMs);
+    m_slow = addNumber(slowLabel(), config.slowMs, usual.slowMs);
     m_recover = addNumber(tr("Good again after, s"), config.recoverMs / MS_PER_SECOND,
                           usual.recoverMs / MS_PER_SECOND);
     m_grace = addNumber(tr("Grace after outage, s"), config.graceMs / MS_PER_SECOND,
