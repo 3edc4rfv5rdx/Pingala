@@ -646,7 +646,7 @@ private slots:
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false, true, false);
+                              false, true, false, QString());
         QVERIFY(!dialog.confirmQuit());
         QVERIFY(!dialog.thinLinks());
         QVERIFY(dialog.pingPaused());
@@ -658,7 +658,7 @@ private slots:
         QList<QLineEdit *> fields;
         for (int i = 0; i < pages->count(); ++i)
             fields += pages->widget(i)->findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 15); // two of them belong to the hours
+        QCOMPARE(fields.size(), 16); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("10"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -684,6 +684,11 @@ private slots:
         fields.at(13)->setText(QStringLiteral("3"));
         QCOMPARE(fields.at(14)->text(), QStringLiteral("/etc/SendTelega.sh"));
         fields.at(14)->clear(); // no messages
+        fields.at(15)->setText(QStringLiteral("10.0.0"));
+        dialog.accept(); // no address of a syslog server
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        fields.at(15)->setText(QStringLiteral(" log.lan:1514 "));
+        QCOMPARE(dialog.syslogServer(), QStringLiteral("log.lan:1514"));
         const QList<QTimeEdit *> hours = dialog.findChildren<QTimeEdit *>();
         QCOMPARE(hours.size(), 2);
         hours.at(0)->setTime(QTime(18, 0));

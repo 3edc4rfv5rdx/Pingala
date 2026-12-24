@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The test of the settings window knows of the syslog server
 - N: Syslog server in the settings takes every line of the history over UDP
 - N: Reload maps in the main menu reads the maps changed or added outside the program
 - I: 16-MakeArm.sh installs Docker and the arm64 emulation when they are missing
