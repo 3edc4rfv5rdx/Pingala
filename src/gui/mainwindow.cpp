@@ -1578,7 +1578,7 @@ void MainWindow::showSetMap()
 
 void MainWindow::showTitle()
 {
-    const QString name = mapName(m_path);
+    const QString name = QStringLiteral("[ %1 ]").arg(mapName(m_path));
     // An empty field would not tell that all is well.
     m_view->setTitle(m_editor->map().nodes.isEmpty() ? withPlace(name, tr("the map is empty"))
                                                      : name);
