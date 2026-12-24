@@ -728,6 +728,8 @@ void MainWindow::createMenus()
     m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
     m_renameAction = m_mainMenu->addAction(QString(), this, &MainWindow::renameMap);
+    m_reloadAction = m_mainMenu->addAction(QString(), this, &MainWindow::reloadMaps);
+    m_reloadAction->setShortcut(QKeySequence(Qt::Key_F5));
     m_mainMenu->addSeparator();
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
@@ -1057,6 +1059,7 @@ void MainWindow::retranslate()
     m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));
     m_renameAction->setText(tr("&Rename"));
+    m_reloadAction->setText(tr("Re&load maps"));
     m_editMenu->setTitle(tr("&Edit"));
     nameLockAction();
     m_lockButton->setText(tr("Lock"));
@@ -1350,6 +1353,33 @@ bool MainWindow::leaveMap()
         return false;
     takeSavedMap();
     return true;
+}
+
+void MainWindow::reloadMaps()
+{
+    if (!leaveMap())
+        return;
+    // With no map shown there is nothing to keep.
+    if (!m_hasMap) {
+        openMap(m_path);
+        return;
+    }
+    // Into a copy: a file half written does not end the watching.
+    MapSet read = m_set;
+    QString error;
+    if (!read.load(m_path, error, m_set.maps().first().path)) {
+        warn(this, mapName(m_path), error, QMessageBox::Ok, QMessageBox::Ok);
+        return;
+    }
+    m_set = read;
+    m_shown = m_set.indexOf(m_path);
+    // As when opened: the next edit keeps the file as it is now.
+    m_backedUp.clear();
+    m_saveError.clear();
+    m_outsideChange.clear();
+    m_monitor->updateMap(watchedMap());
+    showSetMap();
+    reviewStates();
 }
 
 void MainWindow::takeSavedMap()

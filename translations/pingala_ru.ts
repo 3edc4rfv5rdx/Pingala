@@ -286,6 +286,10 @@
         <translation>Звук</translation>
     </message>
     <message>
+        <source>Re&amp;load maps</source>
+        <translation>Пере&amp;читать карты</translation>
+    </message>
+    <message>
         <source>&amp;Rename</source>
         <translation>Пере&amp;именовать</translation>
     </message>

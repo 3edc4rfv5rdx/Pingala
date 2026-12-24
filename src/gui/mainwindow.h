@@ -150,6 +150,9 @@ private:
     // it. When they do not, it is again as it was saved last: nodes may have
     // come or gone, and the numbers of the maps of the set changed.
     bool leaveMap();
+    // Reads the files of the set anew, as another program has left them; what
+    // is known of the nodes and the alarms stay.
+    void reloadMaps();
     void takeSavedMap();
     void takeEditedMap();
     // Draws the map of the editor with the states known now.
@@ -295,6 +298,7 @@ private:
     QMenu *m_mapListMenu = nullptr;
     QAction *m_newAction = nullptr;
     QAction *m_renameAction = nullptr;
+    QAction *m_reloadAction = nullptr;
     QAction *m_openAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_fullScreenAction = nullptr;
