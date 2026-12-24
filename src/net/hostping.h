@@ -59,9 +59,9 @@ public:
     int distance() const { return m_distance; }
 
 signals:
-    // A request to the host sent at this time has ended; totals() count it
-    // already.
-    void ended(const QTime &sentAt, pingala::PingOutcome outcome, double rttMs);
+    // A request to the host has ended, the 'number'th one, sent at this time;
+    // totals() count it already.
+    void ended(int number, const QTime &sentAt, pingala::PingOutcome outcome, double rttMs);
     // Nothing can be asked; told once for each reason, and tried on.
     void failed(const QString &error);
 
@@ -72,6 +72,8 @@ private:
         QTime sentAt;
         // How many steps it may go; DEFAULT_TTL for one to the host itself.
         int ttl = DEFAULT_TTL;
+        // Of those to the host, from 1 on; 0 for one to a router.
+        int number = 0;
     };
 
     void ask();
@@ -98,6 +100,8 @@ private:
     QList<Hop> m_hops;
     QHash<int, Request> m_requests; // by token
     int m_lastToken = 0;
+    // How many requests to the host have gone.
+    int m_sent = 0;
     QTimer m_timer;
 };
 

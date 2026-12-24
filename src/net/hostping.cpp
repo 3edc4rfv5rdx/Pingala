@@ -77,7 +77,8 @@ void HostPing::ask()
 void HostPing::send(int ttl)
 {
     const int token = ++m_lastToken;
-    m_requests.insert(token, Request{QTime::currentTime(), ttl});
+    const int number = ttl == DEFAULT_TTL ? ++m_sent : 0;
+    m_requests.insert(token, Request{QTime::currentTime(), ttl, number});
     m_pinger->ping(token, m_address, m_timeoutMs, ttl);
 }
 
@@ -122,7 +123,7 @@ void HostPing::takeOutcome(int token, PingOutcome outcome, double rttMs, quint32
         m_totals.addAnswer(rttMs);
     else
         m_totals.addMiss();
-    emit ended(request.sentAt, outcome, rttMs);
+    emit ended(request.number, request.sentAt, outcome, rttMs);
 }
 
 void HostPing::takeHop(int ttl, PingOutcome outcome, double rttMs, quint32 from)

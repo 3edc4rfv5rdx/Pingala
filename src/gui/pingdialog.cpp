@@ -53,12 +53,13 @@ PingDialog::PingDialog(const QString &name, const QString &host, int timeoutMs,
     resize(kept.isValid() ? kept : DIALOG_SIZE);
 
     connect(m_ping, &HostPing::ended, this,
-            [this](const QTime &sentAt, PingOutcome outcome, double rttMs) {
-                if (outcome == PingOutcome::Reply)
-                    addLine(sentAt, StateText::milliseconds(rttMs));
-                else
-                    addLine(sentAt, outcome == PingOutcome::NoNetwork ? tr("no network")
-                                                                      : tr("no answer"));
+            [this](int number, const QTime &sentAt, PingOutcome outcome, double rttMs) {
+                const QString result = outcome == PingOutcome::Reply
+                                           ? StateText::milliseconds(rttMs)
+                                       : outcome == PingOutcome::NoNetwork ? tr("no network")
+                                                                           : tr("no answer");
+                // An answer that is missing is told after those sent later.
+                addLine(sentAt, QString::number(number) + QLatin1String(GAP) + result);
                 showRoute();
             });
     connect(m_ping, &HostPing::failed, this,
