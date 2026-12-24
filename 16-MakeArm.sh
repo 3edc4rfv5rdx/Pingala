@@ -2,7 +2,9 @@
 #
 # Build the program for 64-bit ARM (as Armbian on an Amlogic S912) on this
 # computer, into OUT/arm64. It is compiled in an arm64 Debian container under
-# emulation, so it is slow. Run it on Debian 12, Ubuntu 24.04 or newer.
+# emulation, so it is slow. The compiler and Qt are put into an image of its
+# own, once, and taken from there later.
+# Run it on Debian 12, Ubuntu 24.04 or newer.
 #
 # Docker and the arm64 emulation are installed by apt when they are missing.
 # Docker is started for the build and stopped after it, unless other containers
@@ -19,13 +21,15 @@ cd "$(dirname "$0")" || exit 1
 . ./98-common
 
 # The oldest system the program is to run on.
-IMAGE=debian:bookworm
+BASE_IMAGE=debian:bookworm
+# The same with what the build needs.
+IMAGE="$PROJECT-arm64-build"
 PLATFORM=linux/arm64
 BUILD_DIR=build-arm64
 ARM_OUT="$OUT_DIR/arm64"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
-    sed -n '2,16p' "$0"
+    sed -n '2,18p' "$0"
     exit 0
 fi
 
@@ -64,6 +68,13 @@ sudo systemctl start docker.service || die "Docker does not start"
 docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
 trap stop_docker EXIT
 
+# Made anew only when this list changes; otherwise docker takes it from its cache.
+"${DOCKER[@]}" build --platform "$PLATFORM" --force-rm -t "$IMAGE" - <<EOF || die "No build image"
+FROM $BASE_IMAGE
+RUN apt-get update && apt-get install -y build-essential cmake ninja-build \\
+    qt6-base-dev qt6-multimedia-dev libx11-dev qt6-tools-dev qt6-l10n-tools
+EOF
+
 rm -rf "$ARM_OUT"
 # What the container writes belongs to root; it is given back to the user even
 # after a failure.
@@ -72,9 +83,6 @@ rm -rf "$ARM_OUT"
     -e OUT_DIR="$OUT_DIR" "$IMAGE" bash -c '
         set -e
         trap "chown -R $OWNER $BUILD_DIR $OUT_DIR 2>/dev/null || true" EXIT
-        apt-get update
-        apt-get install -y build-essential cmake ninja-build qt6-base-dev \
-            qt6-multimedia-dev libx11-dev qt6-tools-dev qt6-l10n-tools
         cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release
         cmake --build "$BUILD_DIR" --target pingala
         cmake --install "$BUILD_DIR" --prefix "/src/$ARM_OUT"
