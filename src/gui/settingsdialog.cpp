@@ -91,10 +91,6 @@ void SettingsDialog::addSound()
     m_volume->setAccessibleName(tr("Volume"));
     m_volume->setToolTip(tr("Volume"));
     rowLayout->addWidget(m_volume, 1);
-    QPushButton *test = new QPushButton(tr("Test"));
-    test->setAutoDefault(false); // Enter stays with OK
-    connect(test, &QPushButton::clicked, this, [this, test] { testSound(test); });
-    rowLayout->addWidget(test);
     row->setFocusProxy(m_sound);
     addRow(tr("Sound"), row);
 
@@ -105,26 +101,32 @@ void SettingsDialog::addSound()
     m_soundDevice->setCurrentIndex(m_soundDevice->findData(m_alarms.soundDevice));
     addRow(tr("Sound output"), m_soundDevice);
 
-    m_fallSound = addSoundFile(tr("Down sound"), m_alarms.fallOn, m_alarms.fallSound, m_fallOn);
-    m_riseSound = addSoundFile(tr("Up sound"), m_alarms.riseOn, m_alarms.riseSound, m_riseOn);
-    m_warningSound = addSoundFile(tr("Warning sound"), m_alarms.warningOn,
+    m_fallSound = addSoundFile(tr("Down sound"), &AlarmConfig::fallOn, m_alarms.fallSound,
+                               m_fallOn);
+    m_riseSound = addSoundFile(tr("Up sound"), &AlarmConfig::riseOn, m_alarms.riseSound,
+                               m_riseOn);
+    m_warningSound = addSoundFile(tr("Warning sound"), &AlarmConfig::warningOn,
                                   m_alarms.warningSound, m_warningOn);
 }
 
-QLineEdit *SettingsDialog::addSoundFile(const QString &label, bool on, const QString &path,
-                                        QCheckBox *&toggle)
+QLineEdit *SettingsDialog::addSoundFile(const QString &label, bool AlarmConfig::*sound,
+                                        const QString &path, QCheckBox *&toggle)
 {
     QWidget *row = new QWidget;
     QHBoxLayout *rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
     toggle = new ToggleSwitch;
-    toggle->setChecked(on);
+    toggle->setChecked(m_alarms.*sound);
     toggle->setAccessibleName(label);
     rowLayout->addWidget(toggle);
     QLineEdit *field = new QLineEdit(path);
     field->setAccessibleName(label);
     field->setPlaceholderText(tr("Built-in"));
     rowLayout->addWidget(field, 1);
+    QPushButton *test = new QPushButton(tr("Test"));
+    test->setAutoDefault(false); // Enter stays with OK
+    connect(test, &QPushButton::clicked, this, [this, row, sound] { testSound(row, sound); });
+    rowLayout->addWidget(test);
     row->setFocusProxy(field);
     addRow(label, row);
     return field;
@@ -143,22 +145,29 @@ void SettingsDialog::readSound(AlarmConfig &config) const
     config.warningSound = m_warningSound->text().trimmed();
 }
 
-void SettingsDialog::testSound(QWidget *button)
+void SettingsDialog::testSound(QWidget *row, bool AlarmConfig::*sound)
 {
+    for (const QLineEdit *field : {m_fallSound, m_riseSound, m_warningSound})
+        clearRefusal(field->parentWidget());
     AlarmConfig config;
     readSound(config);
     // Asked for, even while alarms are not heard.
     config.sound = true;
-    config.fallOn = true;
+    // That one alone: what is wrong with the others is not told.
+    config.fallOn = config.riseOn = config.warningOn = false;
+    config.*sound = true;
     // A new one each time, for what is wrong to be told again.
     delete m_preview;
     m_preview = new AlarmSound(this);
-    connect(m_preview, &AlarmSound::errorChanged, this, [this, button] {
+    connect(m_preview, &AlarmSound::errorChanged, this, [this, row] {
         if (!m_preview->error().isEmpty())
-            refuse(button, m_preview->error());
+            refuse(row, m_preview->error());
     });
     m_preview->setConfig(config);
-    m_preview->play(AlarmEvent::Fall);
+    if (sound == &AlarmConfig::warningOn)
+        m_preview->playWarning();
+    else
+        m_preview->play(sound == &AlarmConfig::riseOn ? AlarmEvent::Rise : AlarmEvent::Fall);
 }
 
 void SettingsDialog::addSchedule()

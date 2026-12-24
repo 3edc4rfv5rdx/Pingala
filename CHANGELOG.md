@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Each sound has its own Test button instead of the common one
 - N: Each sound has a switch in the settings, and the warning one can be a WAV file of your own
 - N: Three short beeps sound when a node turns orange or yellow
 - I: FEATURES.md lists all the features, and the README is shortened

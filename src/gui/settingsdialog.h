@@ -49,14 +49,14 @@ public:
 private:
     QString problemOf(const QWidget *field) const override;
     void addSound();
-    // A switch that lets a sound be played, and the file to play instead of
-    // the built-in one.
-    QLineEdit *addSoundFile(const QString &label, bool on, const QString &path,
+    // A switch that lets a sound be played, the file to play instead of the
+    // built-in one and a button to hear it.
+    QLineEdit *addSoundFile(const QString &label, bool AlarmConfig::*sound, const QString &path,
                             QCheckBox *&toggle);
     // What is chosen of the sound now, accepted or not.
     void readSound(AlarmConfig &config) const;
-    // Plays the sound of a fall as chosen now.
-    void testSound(QWidget *button);
+    // Plays one of the sounds as chosen now; what is wrong is said of 'row'.
+    void testSound(QWidget *row, bool AlarmConfig::*sound);
     void addSchedule();
     // A field with a button that tries what is typed; 'forget' drops the
     // last try when that changes. 'before' stands in front of the field.
