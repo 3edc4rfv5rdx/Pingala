@@ -27,6 +27,7 @@ public:
     SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                    const ScreenSchedule &schedule, const QString &language,
                    bool confirmQuit, bool pingPaused, bool thinLinks,
+                   const QString &syslogServer,
                    QWidget *parent = nullptr);
 
     const MonitorConfig &config() const { return m_config; }
@@ -36,10 +37,12 @@ public:
     bool confirmQuit() const;
     bool pingPaused() const;
     bool thinLinks() const;
+    QString syslogServer() const;
 
     void accept() override;
 
 private:
+    QString problemOf(const QWidget *field) const override;
     void addSound();
     // What is chosen of the sound now, accepted or not.
     void readSound(AlarmConfig &config) const;
@@ -93,6 +96,7 @@ private:
     // Null until the script is tried.
     ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
+    QLineEdit *m_syslogServer;
 };
 
 } // namespace pingala

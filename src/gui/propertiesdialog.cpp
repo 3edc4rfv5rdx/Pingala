@@ -126,7 +126,7 @@ QString PropertiesDialog::problemOf(const QWidget *field) const
     if (host.isEmpty())
         return QString();
     if (!isHost(host))
-        return tr("wrong address");
+        return wrongAddress();
     const QString key = hostKey(host);
     QString other = m_taken.value(key);
     for (const MapNode &each : m_editor->map().nodes) {

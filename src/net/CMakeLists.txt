@@ -10,6 +10,7 @@ add_library(pingala_net STATIC
     monitor.h monitor.cpp
     pinger.h ${PINGALA_PINGER}
     scriptnotifier.h scriptnotifier.cpp
+    syslogsender.h syslogsender.cpp
 )
 target_include_directories(pingala_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pingala_net PUBLIC pingala_core PRIVATE Qt6::Network)

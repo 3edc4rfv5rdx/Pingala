@@ -5,6 +5,7 @@
 #include "jsonio.h"
 #include "language.h"
 #include "scriptnotifier.h"
+#include "syslog.h"
 #include "toggleswitch.h"
 
 #include <QCheckBox>
@@ -25,7 +26,7 @@ namespace pingala {
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
                                bool confirmQuit, bool pingPaused, bool thinLinks,
-                               QWidget *parent)
+                               const QString &syslogServer, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
@@ -64,6 +65,10 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = addSwitch(tr("Flash background"), alarms.flash);
     addSound();
     addSchedule();
+    m_syslogServer = addField(tr("Syslog server"), syslogServer);
+    connect(m_syslogServer, &QLineEdit::textChanged, this,
+            [this] { checkField(m_syslogServer); });
+    checkField(m_syslogServer);
     addFiles();
     m_language->setFocus();
 }
@@ -166,6 +171,18 @@ void SettingsDialog::addSchedule()
                                     m_schedule.onlyRoundTheClock);
     addScript();
     m_notifyAtWork = addSwitch(tr("Notify in work hours too"), m_schedule.notifyAtWork);
+}
+
+QString SettingsDialog::syslogServer() const
+{
+    return m_syslogServer->text().trimmed();
+}
+
+QString SettingsDialog::problemOf(const QWidget *field) const
+{
+    if (field != m_syslogServer || syslogServer().isEmpty() || parseSyslogServer(syslogServer()))
+        return QString();
+    return wrongAddress();
 }
 
 void SettingsDialog::addScript()
@@ -278,6 +295,11 @@ void SettingsDialog::accept()
                        alarms.repeatSeconds)
         || !readNumber(m_idle, IDLE_MINUTES_RANGE, schedule.idleMinutes, schedule.idleMinutes))
         return;
+    const QString problem = problemOf(m_syslogServer);
+    if (!problem.isEmpty()) {
+        refuse(m_syslogServer, problem);
+        return;
+    }
     schedule.from = m_from->time();
     schedule.to = m_to->time();
     if (schedule.from >= schedule.to) {

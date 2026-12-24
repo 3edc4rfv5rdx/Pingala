@@ -577,10 +577,6 @@
         <translation>пусто</translation>
     </message>
     <message>
-        <source>wrong address</source>
-        <translation>неверный адрес</translation>
-    </message>
-    <message>
         <source>Return</source>
         <translation>Возврат</translation>
     </message>
@@ -591,6 +587,10 @@
 </context>
 <context>
     <name>pingala::SettingsDialog</name>
+    <message>
+        <source>Syslog server</source>
+        <translation>Сервер syslog</translation>
+    </message>
     <message>
         <source>Settings</source>
         <translation>Настройки</translation>
@@ -1046,6 +1046,20 @@
     <message>
         <source>name not found</source>
         <translation>имя не найдено</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::FormDialog</name>
+    <message>
+        <source>wrong address</source>
+        <translation>неверный адрес</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::SyslogSender</name>
+    <message>
+        <source>wrong address</source>
+        <translation>неверный адрес</translation>
     </message>
 </context>
 </TS>

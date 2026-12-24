@@ -18,6 +18,7 @@
 #include "screenkeeper.h"
 #include "screensaver.h"
 #include "scriptnotifier.h"
+#include "syslogsender.h"
 #include "settingsdialog.h"
 #include "soundbutton.h"
 #include "statetext.h"
@@ -52,6 +53,7 @@
 #include <QStackedWidget>
 #include <QDateTime>
 #include <QTime>
+#include <QSysInfo>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -135,6 +137,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
     , m_screenAwake(ScreenAwake::create())
     , m_notifier(new ScriptNotifier(ScriptNotifier::GATHER_MS, this))
+    , m_syslog(new SyslogSender(this))
     , m_pictureShift(new PictureShift(this))
     , m_updater(new Updater(this))
     , m_updateLabel(new QLabel)
@@ -181,6 +184,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_screenKeeper, &ScreenKeeper::workEnded, this, &MainWindow::endWork);
     m_notifier->setScript(m_screenKeeper->schedule().notifyScript);
     connect(m_notifier, &ScriptNotifier::errorChanged, this, &MainWindow::showCondition);
+    connect(m_syslog, &SyslogSender::errorChanged, this, &MainWindow::showCondition);
+    m_syslog->setServer(AppSettings::syslogServer());
     connect(m_screenAwake.get(), &ScreenAwake::errorChanged, this, &MainWindow::showCondition);
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
@@ -355,7 +360,8 @@ void MainWindow::editSettings()
     const QString language = AppSettings::language();
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
                           language, AppSettings::confirmQuit(), m_pingPaused,
-                          AppSettings::thinLinks(), this);
+                          AppSettings::thinLinks(),
+                          AppSettings::syslogServer(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) != QDialog::Accepted)
         return;
@@ -365,6 +371,8 @@ void MainWindow::editSettings()
     m_screenKeeper->setSchedule(dialog.schedule());
     keepScreenOn();
     m_notifier->setScript(dialog.schedule().notifyScript);
+    AppSettings::setSyslogServer(dialog.syslogServer());
+    m_syslog->setServer(dialog.syslogServer());
     m_pingPaused = dialog.pingPaused();
     AppSettings::setPingPaused(m_pingPaused);
     m_monitor->setConfig(dialog.config(), watchedMap());
@@ -887,6 +895,7 @@ void MainWindow::recordHistory(const QHash<int, NodeState> &states)
 
 void MainWindow::writeHistory(const HistoryEvent &event)
 {
+    m_syslog->send(syslogMessage(event, QSysInfo::machineHostName()));
     QString error;
     if (HistoryFiles::append(AppSettings::historyFolder(), event, error))
         error.clear();
@@ -1611,6 +1620,8 @@ void MainWindow::showCondition()
         lines.append(tr("No network"));
     if (!m_notifier->error().isEmpty())
         lines.append(m_notifier->error());
+    if (!m_syslog->error().isEmpty())
+        lines.append(m_syslog->error());
     if (!m_alarms->sound().error().isEmpty())
         lines.append(m_alarms->sound().error());
     if (!m_screenAwake->error().isEmpty())

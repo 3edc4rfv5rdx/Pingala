@@ -42,6 +42,9 @@ public:
     static void setConfirmQuit(bool confirm);
     // Whether links with nothing wrong are thinner than the others.
     static bool thinLinks();
+    // "host" or "host:port"; empty: the history is not sent.
+    static QString syslogServer();
+    static void setSyslogServer(const QString &server);
     static void setThinLinks(bool thin);
 
     // No node is asked, as while the maps are being drawn.

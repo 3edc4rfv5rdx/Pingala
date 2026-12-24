@@ -1,4 +1,5 @@
 #include "history.h"
+#include "syslog.h"
 
 #include <QDir>
 #include <QFile>
@@ -38,6 +39,31 @@ class TestHistory : public QObject
     Q_OBJECT
 
 private slots:
+    void syslogServerIsRead()
+    {
+        QCOMPARE(parseSyslogServer(QStringLiteral("10.0.0.1"))->port, SYSLOG_PORT);
+        QCOMPARE(parseSyslogServer(QStringLiteral("log.lan:1514"))->port, 1514);
+        QCOMPARE(parseSyslogServer(QStringLiteral("log.lan:1514"))->host,
+                 QStringLiteral("log.lan"));
+        QVERIFY(!parseSyslogServer(QStringLiteral("log.lan:0")));
+        QVERIFY(!parseSyslogServer(QStringLiteral("10.0.0")));
+    }
+
+    void syslogMessageOfAFall()
+    {
+        HistoryEvent event;
+        event.time = QDateTime(QDate(2026, 12, 5), QTime(9, 8, 7));
+        event.map = QStringLiteral("Main");
+        event.node = QStringLiteral("SW");
+        event.host = QStringLiteral("10.0.0.1");
+        event.from = NodeState::Up;
+        event.to = NodeState::Down;
+        event.lastedSeconds = 60;
+        QCOMPARE(syslogMessage(event, QStringLiteral("pc")),
+                 QByteArray("<131>Dec  5 09:08:07 pc pingala: Main/SW 10.0.0.1: up -> down "
+                            "after 60 s"));
+    }
+
     void quotesCsv()
     {
         const QStringList fields{QStringLiteral("plain"), QStringLiteral("a, b"),

@@ -30,6 +30,7 @@ class PictureShift;
 class ScreenAwake;
 class ScreenKeeper;
 class ScriptNotifier;
+class SyslogSender;
 class Screensaver;
 class SoundButton;
 class StatusLine;
@@ -236,6 +237,7 @@ private:
     ScreenKeeper *m_screenKeeper;
     std::unique_ptr<ScreenAwake> m_screenAwake;
     ScriptNotifier *m_notifier;
+    SyslogSender *m_syslog;
     PictureShift *m_pictureShift;
     Updater *m_updater;
     // In the corner of the map while a newer build is there.

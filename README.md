@@ -8,6 +8,7 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 
 - **Alarms.** When a node goes down, the screen flashes and a sound is heard until it is acknowledged with the space key. A node under maintenance, or with No alarm, gives no alarm.
 - **Maps** are made in the program: New in the main menu, then Unlock in the menu of the right button. Every change is saved at once; the map as it was opened stays in the `bak` folder beside it. Nodes and areas can be moved from one map of the set to another. They are plain JSON, see `examples/map.json`; Reload maps reads files changed outside.
+- **Syslog.** The history can be sent to a syslog server, set in the settings.
 - **Branches.** A main map can have a map of its own for each office or floor, in a file named `<number>.<name>.json` (`07.Office.json`, shown as Office). There a branch is a pill in the colour of the worst node in it; a click opens it. All of them are pinged at once, and the map where something has just gone down is shown.
 - **Work hours.** Out of them a screensaver takes the place of the map, and only the nodes marked Always and those on the way to them are pinged; when work begins, a summary tells what went down. Work round the clock in the settings turns this off.
 - **Messages.** Out of work hours, or at any time if the settings say so, a script of yours is run when a node goes down or works again, with the message as its only argument (`/etc/SendTelega.sh` unless the settings name another).

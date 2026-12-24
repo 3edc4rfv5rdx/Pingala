@@ -145,6 +145,11 @@ void FormDialog::clearRefusal(QWidget *field)
     markWrong(field, false);
 }
 
+QString FormDialog::wrongAddress()
+{
+    return tr("wrong address");
+}
+
 bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
     const QLabel *label = nullptr;

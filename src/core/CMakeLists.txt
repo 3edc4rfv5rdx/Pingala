@@ -9,6 +9,7 @@ add_library(pingala_core STATIC
     nodestate.h nodestate.cpp
     screenschedule.h screenschedule.cpp
     statetracker.h statetracker.cpp
+    syslog.h syslog.cpp
     updatecheck.h updatecheck.cpp
     version.h version.cpp
 )

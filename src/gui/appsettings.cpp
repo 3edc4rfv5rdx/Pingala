@@ -21,6 +21,7 @@ const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
 const char KEY_THIN_LINKS[] = "interface/thinLinks";
+const char KEY_SYSLOG_SERVER[] = "syslog/server";
 const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
@@ -249,6 +250,16 @@ bool AppSettings::confirmQuit()
 void AppSettings::setConfirmQuit(bool confirm)
 {
     writeValue(KEY_CONFIRM_QUIT, confirm);
+}
+
+QString AppSettings::syslogServer()
+{
+    return readText(KEY_SYSLOG_SERVER, QString());
+}
+
+void AppSettings::setSyslogServer(const QString &server)
+{
+    writeValue(KEY_SYSLOG_SERVER, server);
 }
 
 bool AppSettings::thinLinks()

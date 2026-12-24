@@ -20,6 +20,9 @@ class FormDialog : public QDialog
     Q_OBJECT
 
 protected:
+    // Said of an address that is none.
+    static QString wrongAddress();
+
     explicit FormDialog(QWidget *parent = nullptr);
 
     // The rows from now on go to a tab of this title; to be called before

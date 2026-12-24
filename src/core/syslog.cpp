@@ -1,0 +1,82 @@
+#include "syslog.h"
+
+#include "networkmap.h"
+
+#include <QLocale>
+
+namespace pingala {
+
+namespace {
+
+const int FACILITY_LOCAL0 = 16;
+// The severities of syslog used here.
+const int ERROR_SEVERITY = 3;
+const int WARNING_SEVERITY = 4;
+const int NOTICE_SEVERITY = 5;
+const int INFO_SEVERITY = 6;
+
+int severityOf(const HistoryEvent &event)
+{
+    if (event.kind != HistoryEvent::Kind::State)
+        return INFO_SEVERITY;
+    switch (event.to) {
+    case NodeState::Down:
+    case NodeState::LikelyDown:
+        return ERROR_SEVERITY;
+    case NodeState::Degraded:
+    case NodeState::Unreachable:
+        return WARNING_SEVERITY;
+    default:
+        return NOTICE_SEVERITY;
+    }
+}
+
+QString textOf(const HistoryEvent &event)
+{
+    if (event.kind == HistoryEvent::Kind::Started)
+        return QStringLiteral("program started");
+    if (event.kind == HistoryEvent::Kind::Stopped)
+        return QStringLiteral("program stopped");
+    QString text = event.map + QLatin1Char('/') + event.node;
+    if (!event.host.isEmpty())
+        text += QLatin1Char(' ') + event.host;
+    text += QLatin1String(": ") + stateCode(event.from) + QLatin1String(" -> ")
+            + stateCode(event.to);
+    if (event.lastedSeconds >= 0)
+        text += QStringLiteral(" after %1 s").arg(event.lastedSeconds);
+    return text;
+}
+
+} // namespace
+
+std::optional<SyslogServer> parseSyslogServer(const QString &text)
+{
+    SyslogServer server;
+    server.host = text.trimmed();
+    const qsizetype colon = server.host.indexOf(QLatin1Char(':'));
+    if (colon >= 0) {
+        bool ok = false;
+        server.port = server.host.mid(colon + 1).toInt(&ok);
+        if (!ok || server.port < 1 || server.port > 65535)
+            return std::nullopt;
+        server.host.truncate(colon);
+    }
+    if (!isHost(server.host))
+        return std::nullopt;
+    return server;
+}
+
+QByteArray syslogMessage(const HistoryEvent &event, const QString &hostName)
+{
+    // The day of the month takes two places, the first one blank before 10.
+    const QString stamp =
+        QLocale::c().toString(event.time.date(), QStringLiteral("MMM"))
+        + QStringLiteral(" %1 ").arg(event.time.date().day(), 2)
+        + event.time.time().toString(QStringLiteral("HH:mm:ss"));
+    const int priority = FACILITY_LOCAL0 * 8 + severityOf(event);
+    return QStringLiteral("<%1>%2 %3 pingala: %4")
+        .arg(QString::number(priority), stamp, hostName, textOf(event))
+        .toUtf8();
+}
+
+} // namespace pingala
