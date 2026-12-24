@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+#
+# Build the program for 64-bit ARM (as Armbian on an Amlogic S912) on this
+# computer, into OUT/arm64. It is compiled in an arm64 Debian container under
+# emulation, so it is slow. Run it on Debian 12, Ubuntu 24.04 or newer.
+#
+# Once on this computer:
+#   sudo apt install docker.io qemu-user-static binfmt-support
+#
+# Copy OUT/arm64 to the ARM computer as a whole (the help is in share/) and
+# once there:
+#   sudo apt install libqt6widgets6 libqt6network6 libqt6multimedia6 qt6-qpa-plugins qt6-translations-l10n
+#
+# The build number is left as it is, and no tests are run.
+#
+set -e
+cd "$(dirname "$0")" || exit 1
+. ./98-common
+
+# The oldest system the program is to run on.
+IMAGE=debian:bookworm
+PLATFORM=linux/arm64
+BUILD_DIR=build-arm64
+ARM_OUT="$OUT_DIR/arm64"
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    sed -n '2,15p' "$0"
+    exit 0
+fi
+
+version_load
+
+command -v docker >/dev/null || die "No docker: sudo apt install docker.io"
+[ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ] ||
+    die "No arm64 emulation: sudo apt install qemu-user-static binfmt-support"
+DOCKER=(docker)
+# Outside the docker group its socket is closed to the user.
+docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
+
+rm -rf "$ARM_OUT"
+# What the container writes belongs to root; it is given back to the user even
+# after a failure.
+"${DOCKER[@]}" run --rm --platform "$PLATFORM" -v "$PWD":/src -w /src \
+    -e OWNER="$(id -u):$(id -g)" -e BUILD_DIR="$BUILD_DIR" -e ARM_OUT="$ARM_OUT" \
+    -e OUT_DIR="$OUT_DIR" "$IMAGE" bash -c '
+        set -e
+        trap "chown -R $OWNER $BUILD_DIR $OUT_DIR 2>/dev/null || true" EXIT
+        apt-get update
+        apt-get install -y build-essential cmake ninja-build qt6-base-dev \
+            qt6-multimedia-dev libx11-dev qt6-tools-dev qt6-l10n-tools
+        cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release
+        cmake --build "$BUILD_DIR" --target pingala
+        cmake --install "$BUILD_DIR" --prefix "/src/$ARM_OUT"
+    '
+
+[ -x "$ARM_OUT/bin/$PROJECT" ] || die "No $ARM_OUT/bin/$PROJECT"
+echo
+echo ">>> OK: $ARM_OUT/bin/$PROJECT, version $version"
+pause

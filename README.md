@@ -25,6 +25,8 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-multimedia-d
 ./00-Make.sh
 ```
 
+For 64-bit ARM (Armbian and the like) `./16-MakeArm.sh` builds it in a container into `OUT/arm64`; what it needs is said at its top.
+
 ## Permission to ping
 
 Once on every Linux computer Pingala runs on; the program says so itself when it is missing:

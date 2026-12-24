@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: 16-MakeArm.sh builds the program for 64-bit ARM in a container
 - N: History in the menu of a node shows the events of that node
 - E: The columns of the history are wide enough for their texts
 - N: A node with No alarm in its menu is light blue while it answers and yellow when down, and gives no alarm
