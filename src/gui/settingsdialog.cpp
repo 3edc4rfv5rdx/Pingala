@@ -194,11 +194,13 @@ QString SettingsDialog::problemOf(const QWidget *field) const
 }
 
 QPushButton *SettingsDialog::addTested(const QString &label, QLineEdit *field,
-                                       const std::function<void()> &forget)
+                                       const std::function<void()> &forget, QWidget *before)
 {
     QWidget *row = new QWidget;
     QHBoxLayout *rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
+    if (before)
+        rowLayout->addWidget(before);
     rowLayout->addWidget(field, 1);
     QPushButton *button = new QPushButton(tr("Test"));
     button->setAutoDefault(false); // Enter stays with OK
@@ -256,12 +258,18 @@ void SettingsDialog::testScript()
 
 void SettingsDialog::addSyslog(bool send, const QString &server)
 {
-    m_syslogSend = addSwitch(tr("Send to server"), send);
+    const QString label = tr("Send to syslog server");
+    m_syslogSend = new ToggleSwitch;
+    m_syslogSend->setChecked(send);
+    m_syslogSend->setAccessibleName(label);
     m_syslogServer = new QLineEdit(server);
-    m_testSyslog = addTested(tr("Syslog server"), m_syslogServer, [this] {
-        delete m_syslogTry;
-        m_syslogTry = nullptr;
-    });
+    m_testSyslog = addTested(
+        label, m_syslogServer,
+        [this] {
+            delete m_syslogTry;
+            m_syslogTry = nullptr;
+        },
+        m_syslogSend);
     connect(m_testSyslog, &QPushButton::clicked, this, &SettingsDialog::testSyslog);
     checkField(m_syslogServer->parentWidget());
 }

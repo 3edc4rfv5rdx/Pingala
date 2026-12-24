@@ -3,7 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
-- N: Send to server beside the syslog server turns the sending off, keeping the address
+- F: The syslog switch and the server are in one row
+- N: A switch before the syslog server turns the sending off, keeping the address
 - F: The start of the program no longer sends the syslog a line for every node
 - N: The background flashes yellow when a node turns orange or yellow
 - F: Fit is on Ctrl+F instead of Ctrl+0

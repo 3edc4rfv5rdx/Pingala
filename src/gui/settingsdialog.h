@@ -55,9 +55,10 @@ private:
     void testSound(QWidget *button);
     void addSchedule();
     // A field with a button that tries what is typed; 'forget' drops the
-    // last try when that changes.
+    // last try when that changes. 'before' stands in front of the field.
     QPushButton *addTested(const QString &label, QLineEdit *field,
-                           const std::function<void()> &forget);
+                           const std::function<void()> &forget,
+                           QWidget *before = nullptr);
     void showSending(QPushButton *button);
     // 'error' is empty when it was sent; otherwise it is said of 'row'.
     void showSent(QPushButton *button, QWidget *row, const QString &error);
