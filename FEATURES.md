@@ -30,7 +30,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - The background flashes red when a node goes down, green when it comes back, violet when the network is lost, yellow when a node turns orange or yellow.
 - The failed node blinks and a frame stays until Acknowledge or the space key.
 - The alarm repeats until acknowledged.
-- Sounds of a fall and a rise, built in or WAV files of your own, and three short beeps for yellow, with a choice of the output and the volume.
+- Sounds of a fall, a rise and a warning (three short beeps), built in or WAV files of your own, each with its own switch, and a choice of the output and the volume.
 - A script of yours is run with a message when a node goes down or works again, out of work hours or at any time.
 
 ## Editor

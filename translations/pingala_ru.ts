@@ -692,6 +692,10 @@
         <translation>Звук подъёма</translation>
     </message>
     <message>
+        <source>Warning sound</source>
+        <translation>Звук предупреждения</translation>
+    </message>
+    <message>
         <source>Built-in</source>
         <translation>Встроенный</translation>
     </message>

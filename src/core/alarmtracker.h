@@ -23,9 +23,15 @@ struct AlarmConfig
     int volumePercent = 100;
     // The id of the output they are heard from; empty: the system's own.
     QString soundDevice;
+    // Which of the sounds are played while 'sound' is on. That of a fall is
+    // also that of a lost network.
+    bool fallOn = true;
+    bool riseOn = true;
+    bool warningOn = true;
     // WAV files of the user; empty: the built-in ones.
     QString fallSound;
     QString riseSound;
+    QString warningSound;
 };
 constexpr Range REPEAT_SECONDS_RANGE{10, 3600};
 // Never nothing: silence is the business of 'sound'.

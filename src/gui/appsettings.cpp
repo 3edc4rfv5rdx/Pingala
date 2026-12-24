@@ -40,6 +40,10 @@ const char KEY_SOUND_DEVICE[] = "alarm/soundDevice";
 const char KEY_VOLUME[] = "alarm/volume";
 const char KEY_FALL_SOUND[] = "alarm/fallSound";
 const char KEY_RISE_SOUND[] = "alarm/riseSound";
+const char KEY_WARNING_SOUND[] = "alarm/warningSound";
+const char KEY_FALL_ON[] = "alarm/fallOn";
+const char KEY_RISE_ON[] = "alarm/riseOn";
+const char KEY_WARNING_ON[] = "alarm/warningOn";
 const char KEY_SCREENSAVER[] = "screen/screensaver";
 const char KEY_KEEP_SCREEN_ON[] = "screen/keepOn";
 const char KEY_ALWAYS_WORK[] = "screen/alwaysWork";
@@ -356,6 +360,10 @@ AlarmConfig AppSettings::alarmConfig()
         readNumber(KEY_VOLUME, config.volumePercent, VOLUME_PERCENT_RANGE);
     config.fallSound = readText(KEY_FALL_SOUND, config.fallSound);
     config.riseSound = readText(KEY_RISE_SOUND, config.riseSound);
+    config.warningSound = readText(KEY_WARNING_SOUND, config.warningSound);
+    config.fallOn = readFlag(KEY_FALL_ON, config.fallOn);
+    config.riseOn = readFlag(KEY_RISE_ON, config.riseOn);
+    config.warningOn = readFlag(KEY_WARNING_ON, config.warningOn);
     return config;
 }
 
@@ -368,6 +376,10 @@ void AppSettings::setAlarmConfig(const AlarmConfig &config)
     writeValue(KEY_VOLUME, config.volumePercent);
     writeValue(KEY_FALL_SOUND, config.fallSound);
     writeValue(KEY_RISE_SOUND, config.riseSound);
+    writeValue(KEY_WARNING_SOUND, config.warningSound);
+    writeValue(KEY_FALL_ON, config.fallOn);
+    writeValue(KEY_RISE_ON, config.riseOn);
+    writeValue(KEY_WARNING_ON, config.warningOn);
 }
 
 ScreenSchedule AppSettings::screenSchedule()

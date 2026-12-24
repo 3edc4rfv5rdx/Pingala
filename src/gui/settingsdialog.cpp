@@ -105,10 +105,29 @@ void SettingsDialog::addSound()
     m_soundDevice->setCurrentIndex(m_soundDevice->findData(m_alarms.soundDevice));
     addRow(tr("Sound output"), m_soundDevice);
 
-    m_fallSound = addField(tr("Down sound"), m_alarms.fallSound);
-    m_riseSound = addField(tr("Up sound"), m_alarms.riseSound);
-    for (QLineEdit *field : {m_fallSound, m_riseSound})
-        field->setPlaceholderText(tr("Built-in"));
+    m_fallSound = addSoundFile(tr("Down sound"), m_alarms.fallOn, m_alarms.fallSound, m_fallOn);
+    m_riseSound = addSoundFile(tr("Up sound"), m_alarms.riseOn, m_alarms.riseSound, m_riseOn);
+    m_warningSound = addSoundFile(tr("Warning sound"), m_alarms.warningOn,
+                                  m_alarms.warningSound, m_warningOn);
+}
+
+QLineEdit *SettingsDialog::addSoundFile(const QString &label, bool on, const QString &path,
+                                        QCheckBox *&toggle)
+{
+    QWidget *row = new QWidget;
+    QHBoxLayout *rowLayout = new QHBoxLayout(row);
+    rowLayout->setContentsMargins(0, 0, 0, 0);
+    toggle = new ToggleSwitch;
+    toggle->setChecked(on);
+    toggle->setAccessibleName(label);
+    rowLayout->addWidget(toggle);
+    QLineEdit *field = new QLineEdit(path);
+    field->setAccessibleName(label);
+    field->setPlaceholderText(tr("Built-in"));
+    rowLayout->addWidget(field, 1);
+    row->setFocusProxy(field);
+    addRow(label, row);
+    return field;
 }
 
 void SettingsDialog::readSound(AlarmConfig &config) const
@@ -116,15 +135,21 @@ void SettingsDialog::readSound(AlarmConfig &config) const
     config.sound = m_sound->isChecked();
     config.volumePercent = m_volume->value();
     config.soundDevice = m_soundDevice->currentData().toString();
+    config.fallOn = m_fallOn->isChecked();
+    config.riseOn = m_riseOn->isChecked();
+    config.warningOn = m_warningOn->isChecked();
     config.fallSound = m_fallSound->text().trimmed();
     config.riseSound = m_riseSound->text().trimmed();
+    config.warningSound = m_warningSound->text().trimmed();
 }
 
 void SettingsDialog::testSound(QWidget *button)
 {
     AlarmConfig config;
     readSound(config);
-    config.sound = true; // asked for, even while alarms are not heard
+    // Asked for, even while alarms are not heard.
+    config.sound = true;
+    config.fallOn = true;
     // A new one each time, for what is wrong to be told again.
     delete m_preview;
     m_preview = new AlarmSound(this);

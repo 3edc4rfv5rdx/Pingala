@@ -692,6 +692,10 @@
         <translation>Звук відновлення</translation>
     </message>
     <message>
+        <source>Warning sound</source>
+        <translation>Звук попередження</translation>
+    </message>
+    <message>
         <source>Built-in</source>
         <translation>Вбудований</translation>
     </message>

@@ -49,6 +49,10 @@ public:
 private:
     QString problemOf(const QWidget *field) const override;
     void addSound();
+    // A switch that lets a sound be played, and the file to play instead of
+    // the built-in one.
+    QLineEdit *addSoundFile(const QString &label, bool on, const QString &path,
+                            QCheckBox *&toggle);
     // What is chosen of the sound now, accepted or not.
     void readSound(AlarmConfig &config) const;
     // Plays the sound of a fall as chosen now.
@@ -95,8 +99,12 @@ private:
     // Null until a sound is tried.
     AlarmSound *m_preview = nullptr;
     QComboBox *m_soundDevice;
+    QCheckBox *m_fallOn;
     QLineEdit *m_fallSound;
+    QCheckBox *m_riseOn;
     QLineEdit *m_riseSound;
+    QCheckBox *m_warningOn;
+    QLineEdit *m_warningSound;
     QCheckBox *m_alwaysWork;
     QCheckBox *m_screensaver;
     QCheckBox *m_keepScreenOn;
