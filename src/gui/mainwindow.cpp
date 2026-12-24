@@ -745,7 +745,7 @@ void MainWindow::createMenus()
     m_reloadAction->setShortcut(QKeySequence(Qt::Key_F5));
     m_mainMenu->addSeparator();
     m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
-    m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+    m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F));
     // On the monitor the window is on; the geometry of the window keeps both
     // for the next start.
     m_fullScreenAction = m_mainMenu->addAction(QString(), this, [this] {

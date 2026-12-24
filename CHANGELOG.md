@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Fit is on Ctrl+F instead of Ctrl+0
 - F: The arrow and page keys no longer move the map
 - F: --noping is renamed to --draw, for drawing maps
 - F: A copy started with --noping writes nothing to the settings
