@@ -42,7 +42,7 @@ echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-ping
 OUT/pingala                      # shows the map chosen last, from ~/.Pingala/maps
 OUT/pingala examples/map.json    # shows another map
 OUT/pingala --fullscreen         # in full screen, for a start with the system
-OUT/pingala --noping             # pings nothing this time, to look at the maps
+OUT/pingala --draw             # draws maps beside the watching copy, pings nothing
 ```
 
 ## Files

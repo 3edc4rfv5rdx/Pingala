@@ -34,10 +34,10 @@ int main(int argc, char *argv[])
     const QCommandLineOption fullScreen(QStringLiteral("fullscreen"),
                                         QCoreApplication::translate("main", "Start in full screen"));
     parser.addOption(fullScreen);
-    const QCommandLineOption noPing(
-        QStringLiteral("noping"),
-        QCoreApplication::translate("main", "Ping nothing, this time only"));
-    parser.addOption(noPing);
+    const QCommandLineOption drawOnly(
+        QStringLiteral("draw"),
+        QCoreApplication::translate("main", "Draw maps: ping nothing and keep no settings"));
+    parser.addOption(drawOnly);
     parser.addPositionalArgument(QStringLiteral("map"),
                                  QCoreApplication::translate("main", "A map to show this time only"));
     parser.process(app);
@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
 
     // Such a copy is for drawing maps beside the watching one, whose settings
     // it must not change.
-    if (parser.isSet(noPing))
+    if (parser.isSet(drawOnly))
         pingala::AppSettings::leaveUnwritten();
 
     // One copy per user, unless the settings allow more: a second start leaves
@@ -56,10 +56,10 @@ int main(int argc, char *argv[])
     QLockFile instanceLock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
                            + QStringLiteral("/pingala.lock"));
     instanceLock.setStaleLockTime(0);
-    if (!parser.isSet(noPing) && !instanceLock.tryLock() && pingala::AppSettings::oneCopy())
+    if (!parser.isSet(drawOnly) && !instanceLock.tryLock() && pingala::AppSettings::oneCopy())
         return 0;
 
-    pingala::MainWindow window(parser.isSet(noPing));
+    pingala::MainWindow window(parser.isSet(drawOnly));
     if (!maps.isEmpty())
         window.openMap(maps.first());
     else

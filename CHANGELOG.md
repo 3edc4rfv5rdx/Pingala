@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: --noping is renamed to --draw, for drawing maps
 - F: A copy started with --noping writes nothing to the settings
 - F: --noping starts beside a running copy, One copy only on or not
 - N: --noping starts a copy that pings nothing and writes no history, leaving the settings as they are

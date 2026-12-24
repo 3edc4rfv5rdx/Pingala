@@ -825,8 +825,8 @@
 <context>
     <name>main</name>
     <message>
-        <source>Ping nothing, this time only</source>
-        <translation>Ничего не пинговать, только в этот раз</translation>
+        <source>Draw maps: ping nothing and keep no settings</source>
+        <translation>Рисовать карты: ничего не пинговать и не менять настройки</translation>
     </message>
     <message>
         <source>Start in full screen</source>
