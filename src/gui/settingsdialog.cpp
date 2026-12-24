@@ -67,8 +67,10 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = addSwitch(tr("Flash background"), alarms.flash);
     addSound();
     addSchedule();
-    addSyslog(syslogServer);
     addFiles();
+    // Both stand on the page of the files, under them.
+    addScript();
+    addSyslog(syslogServer);
     m_language->setFocus();
 }
 
@@ -168,7 +170,6 @@ void SettingsDialog::addSchedule()
 
     m_onlyRoundTheClock = addSwitch(tr("Only Always nodes at night"),
                                     m_schedule.onlyRoundTheClock);
-    addScript();
     m_notifyAtWork = addSwitch(tr("Notify in work hours too"), m_schedule.notifyAtWork);
 }
 

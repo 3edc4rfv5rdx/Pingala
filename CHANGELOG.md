@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The notification script and the syslog server are on the Files page of the settings
 - E: The tests of the settings window build again
 - E: The settings window asks nothing of the syslog field before it is made
 - N: Test beside the syslog server sends a test message to it
