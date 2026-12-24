@@ -125,6 +125,8 @@ private:
     // Writes down what has changed since the last time.
     void recordHistory(const QHash<int, NodeState> &states);
     // A failure is shown over the map until a writing succeeds.
+    // An empty server takes nothing.
+    void applySyslog(bool send, const QString &server);
     void writeHistory(const HistoryEvent &event);
     void writeProgramEvent(HistoryEvent::Kind kind);
     void showAlarms();

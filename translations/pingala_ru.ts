@@ -580,6 +580,10 @@
         <translation>Только одна копия</translation>
     </message>
     <message>
+        <source>Send to server</source>
+        <translation>Слать на сервер</translation>
+    </message>
+    <message>
         <source>Syslog server</source>
         <translation>Сервер syslog</translation>
     </message>

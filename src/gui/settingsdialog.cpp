@@ -28,7 +28,8 @@ namespace pingala {
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
                                bool confirmQuit, bool pingPaused, bool thinLinks,
-                               bool oneCopy,                               const QString &syslogServer, QWidget *parent)
+                               bool oneCopy, bool syslogSend, const QString &syslogServer,
+                               QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
@@ -71,7 +72,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     addFiles();
     // Both stand on the page of the files, under them.
     addScript();
-    addSyslog(syslogServer);
+    addSyslog(syslogSend, syslogServer);
     m_language->setFocus();
 }
 
@@ -174,6 +175,11 @@ void SettingsDialog::addSchedule()
     m_notifyAtWork = addSwitch(tr("Notify in work hours too"), m_schedule.notifyAtWork);
 }
 
+bool SettingsDialog::syslogSend() const
+{
+    return m_syslogSend->isChecked();
+}
+
 QString SettingsDialog::syslogServer() const
 {
     return m_syslogServer->text().trimmed();
@@ -248,8 +254,9 @@ void SettingsDialog::testScript()
     m_notifier->sendTest();
 }
 
-void SettingsDialog::addSyslog(const QString &server)
+void SettingsDialog::addSyslog(bool send, const QString &server)
 {
+    m_syslogSend = addSwitch(tr("Send to server"), send);
     m_syslogServer = new QLineEdit(server);
     m_testSyslog = addTested(tr("Syslog server"), m_syslogServer, [this] {
         delete m_syslogTry;

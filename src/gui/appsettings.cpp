@@ -23,6 +23,7 @@ const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
 const char KEY_THIN_LINKS[] = "interface/thinLinks";
 const char KEY_ONE_COPY[] = "interface/oneCopy";
 const char KEY_SYSLOG_SERVER[] = "syslog/server";
+const char KEY_SYSLOG_SEND[] = "syslog/send";
 const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
@@ -269,6 +270,16 @@ QString AppSettings::syslogServer()
 void AppSettings::setSyslogServer(const QString &server)
 {
     writeValue(KEY_SYSLOG_SERVER, server);
+}
+
+bool AppSettings::syslogSend()
+{
+    return readFlag(KEY_SYSLOG_SEND, true);
+}
+
+void AppSettings::setSyslogSend(bool send)
+{
+    writeValue(KEY_SYSLOG_SEND, send);
 }
 
 bool AppSettings::oneCopy()

@@ -30,7 +30,7 @@ public:
     SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                    const ScreenSchedule &schedule, const QString &language,
                    bool confirmQuit, bool pingPaused, bool thinLinks,
-                   bool oneCopy,                   const QString &syslogServer,
+                   bool oneCopy, bool syslogSend, const QString &syslogServer,
                    QWidget *parent = nullptr);
 
     const MonitorConfig &config() const { return m_config; }
@@ -41,6 +41,7 @@ public:
     bool pingPaused() const;
     bool thinLinks() const;
     bool oneCopy() const;
+    bool syslogSend() const;
     QString syslogServer() const;
 
     void accept() override;
@@ -61,7 +62,7 @@ private:
     // 'error' is empty when it was sent; otherwise it is said of 'row'.
     void showSent(QPushButton *button, QWidget *row, const QString &error);
     void addScript();
-    void addSyslog(const QString &server);
+    void addSyslog(bool send, const QString &server);
     // Sends a test message to the server typed now.
     void testSyslog();
     // Sends a test message by the script typed now.
@@ -110,6 +111,7 @@ private:
     // Null until the script is tried.
     ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
+    QCheckBox *m_syslogSend;
     // Null until made: problemOf() is asked of other fields before.
     QLineEdit *m_syslogServer = nullptr;
     QPushButton *m_testSyslog;

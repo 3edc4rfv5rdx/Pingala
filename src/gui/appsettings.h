@@ -50,6 +50,9 @@ public:
     // "host" or "host:port"; empty: the history is not sent.
     static QString syslogServer();
     static void setSyslogServer(const QString &server);
+    // Whether the history is sent there.
+    static bool syslogSend();
+    static void setSyslogSend(bool send);
     static void setThinLinks(bool thin);
 
     // No node is asked, as while the maps are being drawn.

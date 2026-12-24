@@ -186,7 +186,7 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     m_notifier->setScript(m_screenKeeper->schedule().notifyScript);
     connect(m_notifier, &ScriptNotifier::errorChanged, this, &MainWindow::showCondition);
     connect(m_syslog, &SyslogSender::errorChanged, this, &MainWindow::showCondition);
-    m_syslog->setServer(AppSettings::syslogServer());
+    applySyslog(AppSettings::syslogSend(), AppSettings::syslogServer());
     connect(m_screenAwake.get(), &ScreenAwake::errorChanged, this, &MainWindow::showCondition);
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
@@ -362,7 +362,8 @@ void MainWindow::editSettings()
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
                           language, AppSettings::confirmQuit(), m_pingPaused,
                           AppSettings::thinLinks(),
-                          AppSettings::oneCopy(), AppSettings::syslogServer(), this);
+                          AppSettings::oneCopy(), AppSettings::syslogSend(),
+                          AppSettings::syslogServer(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) != QDialog::Accepted)
         return;
@@ -373,7 +374,8 @@ void MainWindow::editSettings()
     keepScreenOn();
     m_notifier->setScript(dialog.schedule().notifyScript);
     AppSettings::setSyslogServer(dialog.syslogServer());
-    m_syslog->setServer(dialog.syslogServer());
+    AppSettings::setSyslogSend(dialog.syslogSend());
+    applySyslog(dialog.syslogSend(), dialog.syslogServer());
     m_pingPaused = dialog.pingPaused();
     AppSettings::setPingPaused(m_pingPaused);
     m_monitor->setConfig(dialog.config(), watchedMap());
@@ -888,6 +890,11 @@ QHash<int, HistoryPlace> MainWindow::historyPlaces() const
         }
     }
     return places;
+}
+
+void MainWindow::applySyslog(bool send, const QString &server)
+{
+    m_syslog->setServer(send ? server : QString());
 }
 
 void MainWindow::recordHistory(const QHash<int, NodeState> &states)
