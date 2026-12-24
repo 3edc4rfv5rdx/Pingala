@@ -89,6 +89,8 @@ rm -rf "$ARM_OUT"
     '
 
 [ -x "$ARM_OUT/bin/$PROJECT" ] || die "No $ARM_OUT/bin/$PROJECT"
+# What 17-ArmUpload.sh checks against the tag.
+echo "$version" > "$ARM_OUT/version.txt"
 echo
 echo ">>> OK: $ARM_OUT/bin/$PROJECT, version $version"
 pause

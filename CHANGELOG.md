@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: 17-ArmUpload.sh packs the ARM build and uploads it to the release
 - I: 16-MakeArm.sh installs the compiler and Qt once, into an image it keeps
 - I: 16-MakeArm.sh starts docker for the build and stops it after
 - F: The name on a map is in square brackets
