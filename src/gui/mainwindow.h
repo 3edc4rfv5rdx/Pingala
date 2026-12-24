@@ -12,6 +12,7 @@
 #include <QString>
 
 #include <memory>
+#include <optional>
 
 class QAction;
 class QFrame;
@@ -162,7 +163,8 @@ private:
     // Of the one part selected; false when the user has cancelled.
     bool editProperties();
     void editSettings();
-    void showHistory();
+    // Of all nodes, or opened with one of them.
+    void showHistory(const std::optional<HistoryPlace> &node = std::nullopt);
     static QString aboutTitle();
     void showAbout();
     // Opens the help in the browser.
@@ -197,6 +199,9 @@ private:
     QAction *addDoor(QMenu &menu, const QSet<int> &nodes);
     // The item that pings the one node by itself; null when it has no address.
     QAction *addPing(QMenu &menu, const QSet<int> &nodes);
+    // The item of the history of the one node; null when there is none.
+    QAction *addNodeHistory(QMenu &menu, const QSet<int> &nodes);
+    void showNodeHistory(int id);
     // Opens the window that pings the node of the map shown, or brings up the
     // one open already.
     void showPing(int id);

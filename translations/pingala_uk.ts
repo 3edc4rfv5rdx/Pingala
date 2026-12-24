@@ -246,6 +246,10 @@
         <translation>Заставка</translation>
     </message>
     <message>
+        <source>History</source>
+        <translation>Історія</translation>
+    </message>
+    <message>
         <source>No alarm</source>
         <translation>Без тривоги</translation>
     </message>

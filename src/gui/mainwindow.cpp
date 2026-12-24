@@ -471,9 +471,9 @@ void MainWindow::restartWith(const QString &program)
     execDialog(box);
 }
 
-void MainWindow::showHistory()
+void MainWindow::showHistory(const std::optional<HistoryPlace> &node)
 {
-    HistoryDialog dialog(AppSettings::historyFolder(), this);
+    HistoryDialog dialog(AppSettings::historyFolder(), this, node);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     const QSize kept = AppSettings::historySize();
     dialog.resize(kept.isValid() ? kept : size() * HISTORY_SHARE);
@@ -579,11 +579,13 @@ void MainWindow::showLockedMenu(const QPointF &position)
     NodeMarks marks;
     QAction *door = nullptr;
     QAction *ping = nullptr;
+    QAction *history = nullptr;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
         door = addDoor(menu, nodes);
         ping = addPing(menu, nodes);
+        history = addNodeHistory(menu, nodes);
         marks = addMarks(menu, nodes);
         menu.addSeparator();
     }
@@ -594,6 +596,8 @@ void MainWindow::showLockedMenu(const QPointF &position)
         goToMap(doorTarget(*nodes.constBegin()), false);
     else if (chosen && chosen == ping)
         showPing(*nodes.constBegin());
+    else if (chosen && chosen == history)
+        showNodeHistory(*nodes.constBegin());
     applyMark(marks, chosen);
 }
 
@@ -616,6 +620,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *makeBranch = nullptr;
     QAction *straighten = nullptr;
     QAction *ping = nullptr;
+    QAction *history = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
     QAction *remove = nullptr;
@@ -636,8 +641,10 @@ void MainWindow::showMenu(const QPointF &position)
     if (bentLink >= 0 && !m_editor->map().links.at(bentLink).bends.isEmpty())
         straighten = menu.addAction(tr("Straighten"));
     if (!selection.nodes.isEmpty()) {
-        if (single)
+        if (single) {
             ping = addPing(menu, selection.nodes);
+            history = addNodeHistory(menu, selection.nodes);
+        }
         marks = addMarks(menu, selection.nodes);
     }
     QHash<const QAction *, QString> moves;
@@ -686,6 +693,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == ping) {
         showPing(*nodes.constBegin());
+    } else if (chosen && chosen == history) {
+        showNodeHistory(*nodes.constBegin());
     } else if (moves.contains(chosen)) {
         moveToMap(moves.value(chosen));
     } else if (chosen && chosen == duplicate) {
@@ -734,7 +743,7 @@ void MainWindow::createMenus()
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
     m_acknowledgeAction->setEnabled(false);
     m_mainMenu->addSeparator();
-    m_historyAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHistory);
+    m_historyAction = m_mainMenu->addAction(QString(), this, [this] { showHistory(); });
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
     m_helpAction = m_mainMenu->addAction(QString(), this, &MainWindow::showHelp);
@@ -1433,6 +1442,19 @@ QAction *MainWindow::addPing(QMenu &menu, const QSet<int> &nodes)
     if (map.nodes.at(nodeIndex(map, *nodes.constBegin())).host.isEmpty())
         return nullptr;
     return menu.addAction(tr("Ping"));
+}
+
+QAction *MainWindow::addNodeHistory(QMenu &menu, const QSet<int> &nodes)
+{
+    if (nodes.size() != 1
+        || !historyPlaces().contains(m_set.joinedId(m_shown, *nodes.constBegin())))
+        return nullptr;
+    return menu.addAction(tr("History"));
+}
+
+void MainWindow::showNodeHistory(int id)
+{
+    showHistory(historyPlaces().value(m_set.joinedId(m_shown, id)));
 }
 
 void MainWindow::showPing(int id)

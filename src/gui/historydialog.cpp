@@ -51,9 +51,11 @@ QVariant keyData(const HistoryPlace &place)
 
 } // namespace
 
-HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
+HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent,
+                             const std::optional<HistoryPlace> &node)
     : QDialog(parent)
     , m_folder(folder)
+    , m_wanted(node)
     , m_from(new QDateEdit)
     , m_to(new QDateEdit)
     , m_node(new QComboBox)
@@ -112,6 +114,8 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
             m_node->setCurrentIndex(qMax(0, m_node->findData(item->data(Qt::UserRole))));
     });
     load();
+    if (m_wanted)
+        m_node->setCurrentIndex(m_node->findData(keyData(*m_wanted)));
 }
 
 void HistoryDialog::showEvent(QShowEvent *event)
@@ -176,6 +180,8 @@ void HistoryDialog::load()
     const QList<NodeSummary> summed = summaries();
     for (const NodeSummary &summary : summed)
         addPlace(summary.place);
+    if (m_wanted)
+        addPlace(*m_wanted);
     std::sort(nodes.begin(), nodes.end());
     {
         const QSignalBlocker blocker(m_node);

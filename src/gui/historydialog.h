@@ -20,7 +20,9 @@ class HistoryDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit HistoryDialog(const QString &folder, QWidget *parent = nullptr);
+    // With 'node' it opens with the events of that one.
+    explicit HistoryDialog(const QString &folder, QWidget *parent = nullptr,
+                           const std::optional<HistoryPlace> &node = std::nullopt);
 
 protected:
     // The columns are fitted to the font the window is shown in, which is set
@@ -38,6 +40,8 @@ private:
     std::optional<HistoryPlace> chosenNode() const;
 
     QString m_folder;
+    // The node the window was opened for: listed even with nothing of it kept.
+    std::optional<HistoryPlace> m_wanted;
     // All that are kept, and those of the period.
     QList<HistoryEvent> m_allEvents;
     QList<HistoryEvent> m_events;

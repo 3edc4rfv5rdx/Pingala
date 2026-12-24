@@ -415,6 +415,14 @@ private slots:
         QCOMPARE(eventsAgain->rowCount(), 3); // its two and the start
     }
 
+    void historyOpensForNodeWithNothingKept()
+    {
+        QTemporaryDir folder;
+        const HistoryPlace place{QStringLiteral("Main"), QStringLiteral("SW"), QString()};
+        HistoryDialog dialog(folder.path(), nullptr, place);
+        QCOMPARE(dialog.findChild<QComboBox *>()->currentText(), QStringLiteral("Main: SW"));
+    }
+
     void historyListsNodeDownAllPeriod()
     {
         QTemporaryDir folder;
