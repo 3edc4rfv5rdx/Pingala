@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: 16-MakeArm.sh starts docker for the build and stops it after
 - F: The name on a map is in square brackets
 - F: Each sound has its own Test button instead of the common one
 - N: Each sound has a switch in the settings, and the warning one can be a WAV file of your own

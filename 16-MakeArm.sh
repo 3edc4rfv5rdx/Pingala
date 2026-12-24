@@ -5,6 +5,8 @@
 # emulation, so it is slow. Run it on Debian 12, Ubuntu 24.04 or newer.
 #
 # Docker and the arm64 emulation are installed by apt when they are missing.
+# Docker is started for the build and stopped after it, unless other containers
+# are running.
 #
 # Copy OUT/arm64 to the ARM computer as a whole (the help is in share/) and
 # once there:
@@ -23,7 +25,7 @@ BUILD_DIR=build-arm64
 ARM_OUT="$OUT_DIR/arm64"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
-    sed -n '2,14p' "$0"
+    sed -n '2,16p' "$0"
     exit 0
 fi
 
@@ -41,16 +43,31 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 [ -e "$EMULATION" ] || die "No arm64 emulation: $EMULATION is not there"
 
+CONTAINER="$PROJECT-arm64-$$"
 DOCKER=(docker)
-# A docker just installed may not be running yet.
-sudo -n true 2>/dev/null && sudo systemctl start docker 2>/dev/null || true
+
+stop_docker() {
+    # An interrupted build leaves its container running.
+    "${DOCKER[@]}" rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    if [ -n "$("${DOCKER[@]}" ps -q)" ]; then
+        echo ">>> Other containers are running, docker is left on"
+        return
+    fi
+    echo ">>> Stopping docker"
+    # The socket too, or the next request starts the service again.
+    sudo systemctl stop docker.socket docker.service || true
+}
+
+echo ">>> Starting docker"
+sudo systemctl start docker.service || die "Docker does not start"
 # Outside the docker group its socket is closed to the user.
 docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
+trap stop_docker EXIT
 
 rm -rf "$ARM_OUT"
 # What the container writes belongs to root; it is given back to the user even
 # after a failure.
-"${DOCKER[@]}" run --rm --platform "$PLATFORM" -v "$PWD":/src -w /src \
+"${DOCKER[@]}" run --rm --name "$CONTAINER" --platform "$PLATFORM" -v "$PWD":/src -w /src \
     -e OWNER="$(id -u):$(id -g)" -e BUILD_DIR="$BUILD_DIR" -e ARM_OUT="$ARM_OUT" \
     -e OUT_DIR="$OUT_DIR" "$IMAGE" bash -c '
         set -e
