@@ -6,6 +6,7 @@
 #include "mapset.h"
 #include "networkmap.h"
 #include "nodestate.h"
+#include "syslog.h"
 
 #include <QHash>
 #include <QMainWindow>
@@ -270,6 +271,7 @@ private:
     // Why the map is not saved; empty when it is.
     QString m_saveError;
     HistoryRecorder m_history;
+    SyslogFilter m_syslogFilter;
     // Why the last event could not be written; empty when it was.
     QString m_historyError;
     MapEditor *m_editor;

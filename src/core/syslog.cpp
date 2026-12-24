@@ -62,6 +62,23 @@ QByteArray framed(int severity, const QDateTime &time, const QString &hostName,
 
 } // namespace
 
+bool SyslogFilter::passes(const HistoryEvent &event)
+{
+    if (event.kind != HistoryEvent::Kind::State)
+        return true;
+    const auto unknown = [](NodeState state) {
+        return state == NodeState::Unknown || state == NodeState::NotChecked;
+    };
+    if (event.to == NodeState::Down || event.to == NodeState::LikelyDown) {
+        m_down.insert(event.place());
+        return true;
+    }
+    if (unknown(event.to))
+        return !unknown(event.from) && event.from != NodeState::Up;
+    const bool wasDown = m_down.remove(event.place());
+    return wasDown || !(unknown(event.from) && event.to == NodeState::Up);
+}
+
 std::optional<SyslogServer> parseSyslogServer(const QString &text)
 {
     SyslogServer server;

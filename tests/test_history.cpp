@@ -71,6 +71,22 @@ private slots:
                             "after 60 s"));
     }
 
+    void syslogSkipsWhatIsOnlyWellOrNotKnown()
+    {
+        const QDateTime time(QDate(2026, 12, 24), QTime(9, 0));
+        const auto line = [&time](NodeState from, NodeState to) {
+            return change(time, QStringLiteral("SW"), from, to, 0);
+        };
+        SyslogFilter filter;
+        QVERIFY(!filter.passes(line(NodeState::Unknown, NodeState::Up)));
+        QVERIFY(!filter.passes(line(NodeState::Up, NodeState::Unknown)));
+        QVERIFY(filter.passes(line(NodeState::Unknown, NodeState::Down)));
+        // What was told to be down is told to work again.
+        QVERIFY(filter.passes(line(NodeState::Down, NodeState::Unknown)));
+        QVERIFY(filter.passes(line(NodeState::Unknown, NodeState::Up)));
+        QVERIFY(filter.passes(line(NodeState::Up, NodeState::Degraded)));
+    }
+
     void quotesCsv()
     {
         const QStringList fields{QStringLiteral("plain"), QStringLiteral("a, b"),

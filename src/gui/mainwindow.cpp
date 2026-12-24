@@ -903,7 +903,8 @@ void MainWindow::writeHistory(const HistoryEvent &event)
     // What another copy writes must not be broken by one that watches nothing.
     if (m_drawOnly)
         return;
-    m_syslog->send(syslogMessage(event, QSysInfo::machineHostName()));
+    if (m_syslogFilter.passes(event))
+        m_syslog->send(syslogMessage(event, QSysInfo::machineHostName()));
     QString error;
     if (HistoryFiles::append(AppSettings::historyFolder(), event, error))
         error.clear();
