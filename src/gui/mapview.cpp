@@ -416,8 +416,9 @@ void MapView::mouseMoveEvent(QMouseEvent *event)
 
 void MapView::keyPressEvent(QKeyEvent *event)
 {
+    // QGraphicsView would scroll the map by the arrow and page keys.
     if (event->key() != Qt::Key_Escape)
-        QGraphicsView::keyPressEvent(event);
+        event->ignore();
     else if (m_info->isVisible())
         hideInfo();
     else if (!m_editor || !m_editor->cancel())
