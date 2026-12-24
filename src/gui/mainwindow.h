@@ -41,7 +41,9 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    // With 'noPing' this run asks no node and writes no history, whatever the
+    // settings, and leaves them as they are.
+    explicit MainWindow(bool noPing = false, QWidget *parent = nullptr);
     ~MainWindow() override;
 
     // Shows the map of this file, or in its place what is wrong with it, and
@@ -253,6 +255,8 @@ private:
     bool m_autoShown = false;
     // The setting, kept here since watchedMap() is asked for often.
     bool m_pingPaused = false;
+    // Started not to ping: apart from the setting.
+    const bool m_noPing;
     // The window closes to be opened by a new build: that was agreed to.
     bool m_restarting = false;
     // The files of the set that have their backups since it was opened.

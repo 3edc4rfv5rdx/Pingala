@@ -132,7 +132,7 @@ AppImage) есть <code>settings.ini</code> или папка <code>maps</code>
 нет:</p>
 <pre>echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-pingala-ping.conf &amp;&amp; sudo sysctl --system</pre>
 <p><code>pingala --fullscreen</code> запускается в полном экране; <code>pingala file.json</code>
-показывает другую карту.</p>
+показывает другую карту. <code>pingala --noping</code> ничего не пингует и не пишет историю, только в этот раз; настройки не меняются.</p>
 
 <h2 id="updates">Обновления</h2>
 <p>Раз в сутки программа ищет новый выпуск и сообщает о нём в углу карты. Проверить обновления в окне

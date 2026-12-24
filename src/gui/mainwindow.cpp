@@ -124,7 +124,7 @@ QLabel *messageLabel(int margin)
 
 } // namespace
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(bool noPing, QWidget *parent)
     : QMainWindow(parent)
     , m_screens(new QStackedWidget(this))
     , m_screensaver(new Screensaver)
@@ -141,6 +141,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_pictureShift(new PictureShift(this))
     , m_updater(new Updater(this))
     , m_updateLabel(new QLabel)
+    , m_noPing(noPing)
     , m_editor(new MapEditor(this))
     , m_status(new StatusLine)
     , m_soundButton(new SoundButton)
@@ -465,8 +466,11 @@ void MainWindow::restartWith(const QString &program)
         QGuiApplication::setQuitOnLastWindowClosed(quitOnLast);
         return;
     }
-    const QStringList arguments =
-        fullScreen ? QStringList{QStringLiteral("--fullscreen")} : QStringList();
+    QStringList arguments;
+    if (fullScreen)
+        arguments.append(QStringLiteral("--fullscreen"));
+    if (m_noPing)
+        arguments.append(QStringLiteral("--noping"));
     if (QProcess::startDetached(program, arguments)) {
         QCoreApplication::quit();
         return;
@@ -526,7 +530,7 @@ void MainWindow::showSound()
 
 NetworkMap MainWindow::watchedMap() const
 {
-    if (m_pingPaused) {
+    if (m_pingPaused || m_noPing) {
         NetworkMap silent = m_set.joined();
         for (MapNode &node : silent.nodes)
             node.host.clear();
@@ -896,6 +900,9 @@ void MainWindow::recordHistory(const QHash<int, NodeState> &states)
 
 void MainWindow::writeHistory(const HistoryEvent &event)
 {
+    // What another copy writes must not be broken by one that watches nothing.
+    if (m_noPing)
+        return;
     m_syslog->send(syslogMessage(event, QSysInfo::machineHostName()));
     QString error;
     if (HistoryFiles::append(AppSettings::historyFolder(), event, error))
@@ -1613,7 +1620,7 @@ void MainWindow::showCondition()
     if (!m_outsideChange.isEmpty())
         lines.append(m_outsideChange);
     // Said all the time, not to be forgotten.
-    if (m_pingPaused)
+    if (m_pingPaused || m_noPing)
         lines.append(tr("Not pinging"));
     else if (!m_monitor->error().isEmpty())
         lines.append(m_monitor->error());

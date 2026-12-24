@@ -825,6 +825,10 @@
 <context>
     <name>main</name>
     <message>
+        <source>Ping nothing, this time only</source>
+        <translation>Нічого не пінгувати, лише цього разу</translation>
+    </message>
+    <message>
         <source>Start in full screen</source>
         <translation>Запустити в повному екрані</translation>
     </message>

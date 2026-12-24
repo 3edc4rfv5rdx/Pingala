@@ -135,7 +135,7 @@ instead.</p>
 <p>Ping needs a permission, once on every Linux computer; the program tells when it is missing:</p>
 <pre>echo 'net.ipv4.ping_group_range = 0 2147483647' | sudo tee /etc/sysctl.d/60-pingala-ping.conf &amp;&amp; sudo sysctl --system</pre>
 <p><code>pingala --fullscreen</code> starts in full screen; <code>pingala file.json</code> shows another
-map.</p>
+map. <code>pingala --noping</code> pings nothing and writes no history, this time only; the settings stay as they are.</p>
 
 <h2 id="updates">Updates</h2>
 <p>Once a day the program looks for a newer release, and tells of one in the corner of the map. Check for

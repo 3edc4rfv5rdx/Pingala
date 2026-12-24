@@ -34,6 +34,10 @@ int main(int argc, char *argv[])
     const QCommandLineOption fullScreen(QStringLiteral("fullscreen"),
                                         QCoreApplication::translate("main", "Start in full screen"));
     parser.addOption(fullScreen);
+    const QCommandLineOption noPing(
+        QStringLiteral("noping"),
+        QCoreApplication::translate("main", "Ping nothing, this time only"));
+    parser.addOption(noPing);
     parser.addPositionalArgument(QStringLiteral("map"),
                                  QCoreApplication::translate("main", "A map to show this time only"));
     parser.process(app);
@@ -49,7 +53,7 @@ int main(int argc, char *argv[])
     if (!instanceLock.tryLock() && pingala::AppSettings::oneCopy())
         return 0;
 
-    pingala::MainWindow window;
+    pingala::MainWindow window(parser.isSet(noPing));
     if (!maps.isEmpty())
         window.openMap(maps.first());
     else
