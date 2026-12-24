@@ -6,7 +6,7 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 
 ## What it does
 
-- **Alarms.** When a node goes down, the screen flashes and a sound is heard until it is acknowledged with the space key. A node under maintenance, or with No alarm, gives no alarm.
+- **Alarms.** When a node goes down, the screen flashes and a sound is heard until it is acknowledged with the space key. A node turning orange or yellow flashes the screen yellow. A node under maintenance, or with No alarm, gives no alarm.
 - **Maps** are made in the program: New in the main menu, then Unlock in the menu of the right button. Every change is saved at once; the map as it was opened stays in the `bak` folder beside it. Nodes and areas can be moved from one map of the set to another. They are plain JSON, see `examples/map.json`; Reload maps reads files changed outside.
 - **Syslog.** The history can be sent to a syslog server, set in the settings.
 - **Branches.** A main map can have a map of its own for each office or floor, in a file named `<number>.<name>.json` (`07.Office.json`, shown as Office). There a branch is a pill in the colour of the worst node in it; a click opens it. All of them are pinged at once, and the map where something has just gone down is shown.

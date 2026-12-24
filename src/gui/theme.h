@@ -29,6 +29,7 @@ extern const QColor NO_NETWORK_FRAME;
 extern const QColor FALL_FLASH;
 extern const QColor RISE_FLASH;
 extern const QColor NO_NETWORK_FLASH;
+extern const QColor WARNING_FLASH;
 // Around the map while a node that is down is not acknowledged.
 extern const QColor FALL_FRAME;
 // Behind the text of a field that is wrong; dark, so that it stays readable.

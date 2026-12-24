@@ -50,7 +50,7 @@ signals:
 private:
     // Flashes and sounds.
     void give(AlarmEvent event);
-    void flash(AlarmEvent event);
+    void flash(const QColor &color, int count);
     void stopFlash();
     // Starts or stops what goes on while an alarm is pending.
     void followPending();

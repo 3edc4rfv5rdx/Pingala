@@ -26,6 +26,19 @@ bool worksBehind(const QHash<int, int> &parents, const QHash<int, NodeState> &st
     return false;
 }
 
+// Whether the node is drawn orange or yellow. 'before': whether it was, which
+// holds while nothing is known of it.
+bool warns(const MapNode &node, NodeState state, bool before)
+{
+    if (node.maintenance)
+        return false;
+    if (state == NodeState::Unknown || state == NodeState::NotChecked)
+        return before;
+    if (node.noAlarm)
+        return state == NodeState::Down || state == NodeState::LikelyDown;
+    return state == NodeState::Degraded;
+}
+
 } // namespace
 
 AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeState> &states,
@@ -39,11 +52,19 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
     const QHash<int, bool> fallenBefore = m_fallen;
     m_down.clear();
     m_fallen.clear();
+    const QSet<int> warnedBefore = m_warned;
+    m_warned.clear();
+    m_newWarning = false;
     const QHash<int, int> parents = nodeParents(map);
     for (const MapNode &node : map.nodes) {
+        const NodeState state = states.value(node.id);
+        const bool warnedAlready = warnedBefore.contains(node.id);
+        if (warns(node, state, warnedAlready)) {
+            m_warned.insert(node.id);
+            m_newWarning = m_newWarning || !warnedAlready;
+        }
         if (node.isSilent())
             continue;
-        const NodeState state = states.value(node.id);
         const bool hadFallen = fallenBefore.contains(node.id);
         const bool acknowledged = fallenBefore.value(node.id);
         switch (state) {

@@ -56,6 +56,10 @@ public:
     const QSet<int> &newlyFallen() const { return m_newlyFallen; }
     const QSet<int> &newlyRisen() const { return m_newlyRisen; }
 
+    // Whether the last update() saw a node turn orange, a poor one, or yellow,
+    // one with no alarm that is down. That is shown, but is no alarm.
+    bool hasNewWarning() const { return m_newWarning; }
+
     // The user knows of all that is wrong now.
     void acknowledge();
     // All that is wrong now is to be acknowledged anew.
@@ -84,6 +88,9 @@ private:
     QSet<int> m_newlyFallen;
     QSet<int> m_newlyRisen;
     QSet<int> m_recordedFalls;
+    // The orange and yellow ones.
+    QSet<int> m_warned;
+    bool m_newWarning = false;
     bool m_networkLossRecorded = false;
 };
 

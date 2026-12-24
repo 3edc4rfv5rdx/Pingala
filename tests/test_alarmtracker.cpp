@@ -124,6 +124,25 @@ private slots:
         COMPARE_EVENT(alarms.update(map, ALL_WELL, true), None);
     }
 
+    void orangeAndYellowWarnOnce()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[3].noAlarm = true;
+        AlarmTracker alarms;
+        alarms.update(map, ALL_WELL, true);
+        QVERIFY(!alarms.hasNewWarning());
+        COMPARE_EVENT(alarms.update(map, with(3, NodeState::Degraded), true), None);
+        QVERIFY(alarms.hasNewWarning());
+        alarms.update(map, with(3, NodeState::Degraded), true);
+        QVERIFY(!alarms.hasNewWarning());
+        // Nothing known for a while is no news afterwards.
+        alarms.update(map, NOTHING_KNOWN, true);
+        alarms.update(map, with(3, NodeState::Degraded), true);
+        QVERIFY(!alarms.hasNewWarning());
+        alarms.update(map, with(4, NodeState::Down), true);
+        QVERIFY(alarms.hasNewWarning());
+    }
+
     void noNetworkIsOneAlarm()
     {
         const NetworkMap map = sampleMap();

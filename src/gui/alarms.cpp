@@ -67,6 +67,12 @@ void Alarms::update(const NetworkMap &map, const QHash<int, NodeState> &states, 
         stopFlash();
         m_sound.stop();
     }
+    // The flash of an alarm is not cut short for it.
+    const bool alarmFlashing = m_flash.state() == QAbstractAnimation::Running
+                               && (m_flashColor == color::FALL_FLASH
+                                   || m_flashColor == color::NO_NETWORK_FLASH);
+    if (m_tracker.hasNewWarning() && !alarmFlashing)
+        flash(color::WARNING_FLASH, ALARM_FLASHES);
 }
 
 void Alarms::acknowledge()
@@ -103,19 +109,21 @@ QColor Alarms::frameColor() const
 
 void Alarms::give(AlarmEvent event)
 {
-    flash(event);
+    if (event == AlarmEvent::Fall)
+        flash(color::FALL_FLASH, ALARM_FLASHES);
+    else if (event == AlarmEvent::NoNetwork)
+        flash(color::NO_NETWORK_FLASH, ALARM_FLASHES);
+    else if (event == AlarmEvent::Rise)
+        flash(color::RISE_FLASH, RISE_FLASHES);
     m_sound.play(event);
 }
 
-void Alarms::flash(AlarmEvent event)
+void Alarms::flash(const QColor &color, int count)
 {
-    if (!m_config.flash || event == AlarmEvent::None)
+    if (!m_config.flash)
         return;
     m_flash.stop();
-    m_flashColor = event == AlarmEvent::Fall        ? color::FALL_FLASH
-                   : event == AlarmEvent::NoNetwork ? color::NO_NETWORK_FLASH
-                                                    : color::RISE_FLASH;
-    const int count = event == AlarmEvent::Rise ? RISE_FLASHES : ALARM_FLASHES;
+    m_flashColor = color;
     m_flash.setEndValue(double(count));
     m_flash.setDuration(count * FLASH_MS);
     m_flash.start();
