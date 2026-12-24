@@ -28,6 +28,8 @@ public:
 
 signals:
     void errorChanged();
+    // A message has left, or cannot; error() tells which.
+    void finished();
 
 private:
     void lookUp();

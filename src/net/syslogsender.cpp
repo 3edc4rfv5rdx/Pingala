@@ -65,6 +65,7 @@ void SyslogSender::lookUp()
         m_lookingUp = false;
         if (info.addresses().isEmpty()) {
             setError(info.errorString());
+            emit finished();
             return;
         }
         m_address = info.addresses().constFirst();
@@ -80,6 +81,7 @@ void SyslogSender::write(const QByteArray &message)
     const bool sent =
         m_socket.writeDatagram(message, m_address, quint16(m_server->port)) == message.size();
     setError(sent ? QString() : m_socket.errorString());
+    emit finished();
 }
 
 void SyslogSender::setError(const QString &reason)

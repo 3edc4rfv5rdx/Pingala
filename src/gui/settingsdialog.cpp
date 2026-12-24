@@ -5,16 +5,18 @@
 #include "jsonio.h"
 #include "language.h"
 #include "scriptnotifier.h"
-#include "syslog.h"
+#include "syslogsender.h"
 #include "toggleswitch.h"
 
 #include <QCheckBox>
+#include <QDateTime>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QLabel>
 #include <QPushButton>
 #include <QSlider>
+#include <QSysInfo>
 #include <QUrl>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -65,10 +67,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = addSwitch(tr("Flash background"), alarms.flash);
     addSound();
     addSchedule();
-    m_syslogServer = addField(tr("Syslog server"), syslogServer);
-    connect(m_syslogServer, &QLineEdit::textChanged, this,
-            [this] { checkField(m_syslogServer); });
-    checkField(m_syslogServer);
+    addSyslog(syslogServer);
     addFiles();
     m_language->setFocus();
 }
@@ -180,33 +179,57 @@ QString SettingsDialog::syslogServer() const
 
 QString SettingsDialog::problemOf(const QWidget *field) const
 {
-    if (field != m_syslogServer || syslogServer().isEmpty() || parseSyslogServer(syslogServer()))
+    if (field != m_syslogServer->parentWidget() || syslogServer().isEmpty()
+        || parseSyslogServer(syslogServer()))
         return QString();
     return wrongAddress();
 }
 
-void SettingsDialog::addScript()
+QPushButton *SettingsDialog::addTested(const QString &label, QLineEdit *field,
+                                       const std::function<void()> &forget)
 {
     QWidget *row = new QWidget;
     QHBoxLayout *rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
+    rowLayout->addWidget(field, 1);
+    QPushButton *button = new QPushButton(tr("Test"));
+    button->setAutoDefault(false); // Enter stays with OK
+    rowLayout->addWidget(button);
+    row->setFocusProxy(field);
+    // Another text has not been tried; nor is there one to try in an empty field.
+    const auto untried = [field, button, forget] {
+        forget();
+        button->setText(tr("Test"));
+        button->setEnabled(!field->text().trimmed().isEmpty());
+    };
+    connect(field, &QLineEdit::textChanged, this, untried);
+    untried();
+    addRow(label, row);
+    return button;
+}
+
+void SettingsDialog::showSending(QPushButton *button)
+{
+    button->setText(tr("Sending"));
+    button->setEnabled(false);
+}
+
+void SettingsDialog::showSent(QPushButton *button, QWidget *row, const QString &error)
+{
+    button->setText(error.isEmpty() ? tr("Sent") : tr("Test"));
+    button->setEnabled(true);
+    if (!error.isEmpty())
+        refuse(row, error);
+}
+
+void SettingsDialog::addScript()
+{
     m_notifyScript = new QLineEdit(m_schedule.notifyScript);
-    rowLayout->addWidget(m_notifyScript, 1);
-    m_testScript = new QPushButton(tr("Test"));
-    m_testScript->setAutoDefault(false); // Enter stays with OK
-    connect(m_testScript, &QPushButton::clicked, this, &SettingsDialog::testScript);
-    rowLayout->addWidget(m_testScript);
-    row->setFocusProxy(m_notifyScript);
-    // Another path has not been tried; nor is there one to try in an empty field.
-    const auto untried = [this] {
+    m_testScript = addTested(tr("Notification script"), m_notifyScript, [this] {
         delete m_notifier;
         m_notifier = nullptr;
-        m_testScript->setText(tr("Test"));
-        m_testScript->setEnabled(!m_notifyScript->text().trimmed().isEmpty());
-    };
-    connect(m_notifyScript, &QLineEdit::textChanged, this, untried);
-    untried();
-    addRow(tr("Notification script"), row);
+    });
+    connect(m_testScript, &QPushButton::clicked, this, &SettingsDialog::testScript);
 }
 
 void SettingsDialog::testScript()
@@ -216,17 +239,41 @@ void SettingsDialog::testScript()
     delete m_notifier;
     m_notifier = new ScriptNotifier(ScriptNotifier::GATHER_MS, this);
     m_notifier->setScript(m_notifyScript->text().trimmed());
-    connect(m_notifier, &ScriptNotifier::finished, this, [this, row] {
-        const bool sent = m_notifier->error().isEmpty();
-        m_testScript->setText(sent ? tr("Sent") : tr("Test"));
-        m_testScript->setEnabled(true);
-        if (!sent)
-            refuse(row, m_notifier->error());
-    });
+    connect(m_notifier, &ScriptNotifier::finished, this,
+            [this, row] { showSent(m_testScript, row, m_notifier->error()); });
     // Before the start: one that cannot be run says so at once.
-    m_testScript->setText(tr("Sending"));
-    m_testScript->setEnabled(false);
+    showSending(m_testScript);
     m_notifier->sendTest();
+}
+
+void SettingsDialog::addSyslog(const QString &server)
+{
+    m_syslogServer = new QLineEdit(server);
+    m_testSyslog = addTested(tr("Syslog server"), m_syslogServer, [this] {
+        delete m_syslogTry;
+        m_syslogTry = nullptr;
+    });
+    connect(m_testSyslog, &QPushButton::clicked, this, &SettingsDialog::testSyslog);
+    checkField(m_syslogServer->parentWidget());
+}
+
+void SettingsDialog::testSyslog()
+{
+    QWidget *row = m_syslogServer->parentWidget();
+    clearRefusal(row);
+    const QString problem = problemOf(row);
+    if (!problem.isEmpty()) {
+        refuse(row, problem);
+        return;
+    }
+    delete m_syslogTry;
+    m_syslogTry = new SyslogSender(this);
+    connect(m_syslogTry, &SyslogSender::finished, this,
+            [this, row] { showSent(m_testSyslog, row, m_syslogTry->error()); });
+    // Before the sending: to an address the message leaves at once.
+    showSending(m_testSyslog);
+    m_syslogTry->setServer(syslogServer());
+    m_syslogTry->send(syslogTestMessage(QDateTime::currentDateTime(), QSysInfo::machineHostName()));
 }
 
 void SettingsDialog::addFiles()
@@ -295,9 +342,9 @@ void SettingsDialog::accept()
                        alarms.repeatSeconds)
         || !readNumber(m_idle, IDLE_MINUTES_RANGE, schedule.idleMinutes, schedule.idleMinutes))
         return;
-    const QString problem = problemOf(m_syslogServer);
+    const QString problem = problemOf(m_syslogServer->parentWidget());
     if (!problem.isEmpty()) {
-        refuse(m_syslogServer, problem);
+        refuse(m_syslogServer->parentWidget(), problem);
         return;
     }
     schedule.from = m_from->time();

@@ -47,6 +47,19 @@ QString textOf(const HistoryEvent &event)
     return text;
 }
 
+QByteArray framed(int severity, const QDateTime &time, const QString &hostName,
+                  const QString &text)
+{
+    // The day of the month takes two places, the first one blank before 10.
+    const QString stamp = QLocale::c().toString(time.date(), QStringLiteral("MMM"))
+                          + QStringLiteral(" %1 ").arg(time.date().day(), 2)
+                          + time.time().toString(QStringLiteral("HH:mm:ss"));
+    const int priority = FACILITY_LOCAL0 * 8 + severity;
+    return QStringLiteral("<%1>%2 %3 pingala: %4")
+        .arg(QString::number(priority), stamp, hostName, text)
+        .toUtf8();
+}
+
 } // namespace
 
 std::optional<SyslogServer> parseSyslogServer(const QString &text)
@@ -68,15 +81,12 @@ std::optional<SyslogServer> parseSyslogServer(const QString &text)
 
 QByteArray syslogMessage(const HistoryEvent &event, const QString &hostName)
 {
-    // The day of the month takes two places, the first one blank before 10.
-    const QString stamp =
-        QLocale::c().toString(event.time.date(), QStringLiteral("MMM"))
-        + QStringLiteral(" %1 ").arg(event.time.date().day(), 2)
-        + event.time.time().toString(QStringLiteral("HH:mm:ss"));
-    const int priority = FACILITY_LOCAL0 * 8 + severityOf(event);
-    return QStringLiteral("<%1>%2 %3 pingala: %4")
-        .arg(QString::number(priority), stamp, hostName, textOf(event))
-        .toUtf8();
+    return framed(severityOf(event), event.time, hostName, textOf(event));
+}
+
+QByteArray syslogTestMessage(const QDateTime &time, const QString &hostName)
+{
+    return framed(INFO_SEVERITY, time, hostName, QStringLiteral("test"));
 }
 
 } // namespace pingala

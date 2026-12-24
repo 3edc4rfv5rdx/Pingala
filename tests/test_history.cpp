@@ -49,6 +49,13 @@ private slots:
         QVERIFY(!parseSyslogServer(QStringLiteral("10.0.0")));
     }
 
+    void syslogTestMessageIsOfTheDay()
+    {
+        QCOMPARE(syslogTestMessage(QDateTime(QDate(2026, 12, 24), QTime(1, 2, 3)),
+                                   QStringLiteral("pc")),
+                 QByteArray("<134>Dec 24 01:02:03 pc pingala: test"));
+    }
+
     void syslogMessageOfAFall()
     {
         HistoryEvent event;

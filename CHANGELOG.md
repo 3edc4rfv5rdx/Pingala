@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Test beside the syslog server sends a test message to it
 - E: The test of the settings window knows of the syslog server
 - N: Syslog server in the settings takes every line of the history over UDP
 - N: Reload maps in the main menu reads the maps changed or added outside the program

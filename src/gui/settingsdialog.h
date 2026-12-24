@@ -5,6 +5,8 @@
 #include "screenschedule.h"
 #include "statetracker.h"
 
+#include <functional>
+
 class QCheckBox;
 class QComboBox;
 class QPushButton;
@@ -15,6 +17,7 @@ namespace pingala {
 
 class AlarmSound;
 class ScriptNotifier;
+class SyslogSender;
 
 // The settings of the program. It only lets them be typed in: whoever opens
 // it takes them from here once it is accepted.
@@ -49,8 +52,17 @@ private:
     // Plays the sound of a fall as chosen now.
     void testSound(QWidget *button);
     void addSchedule();
-    // The path of the script, and the button that tries it.
+    // A field with a button that tries what is typed; 'forget' drops the
+    // last try when that changes.
+    QPushButton *addTested(const QString &label, QLineEdit *field,
+                           const std::function<void()> &forget);
+    void showSending(QPushButton *button);
+    // 'error' is empty when it was sent; otherwise it is said of 'row'.
+    void showSent(QPushButton *button, QWidget *row, const QString &error);
     void addScript();
+    void addSyslog(const QString &server);
+    // Sends a test message to the server typed now.
+    void testSyslog();
     // Sends a test message by the script typed now.
     void testScript();
     // Where the files are; nothing to change there.
@@ -97,6 +109,9 @@ private:
     ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
     QLineEdit *m_syslogServer;
+    QPushButton *m_testSyslog;
+    // Null until the server is tried.
+    SyslogSender *m_syslogTry = nullptr;
 };
 
 } // namespace pingala
