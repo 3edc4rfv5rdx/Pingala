@@ -50,6 +50,7 @@ qt_add_resources(pingala_gui sounds
     PREFIX "/sounds"
     BASE ${PROJECT_SOURCE_DIR}/res/sounds
     FILES ${PROJECT_SOURCE_DIR}/res/sounds/fall.wav ${PROJECT_SOURCE_DIR}/res/sounds/rise.wav
+          ${PROJECT_SOURCE_DIR}/res/sounds/warning.wav
 )
 
 # Translations: every translations/pingala_<code>.ts is compiled to .qm and

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes the built-in alarm sounds beside this script: fall.wav, a falling
-two-tone call, and rise.wav, a short rising chime. Run it again only to change
+two-tone call, rise.wav, a short rising chime, and warning.wav, three short
+beeps. Run it again only to change
 them; the WAV files are kept in git."""
 
 import math
@@ -52,6 +53,11 @@ def main():
         rise += tone(freq, 0.18, decay=4.0)
     rise += tone(1047, 0.5, decay=5.0)
     write("rise.wav", rise)
+
+    warning = []
+    for _ in range(3):
+        warning += tone(988, 0.1) + silence(0.08)
+    write("warning.wav", warning)
 
 
 if __name__ == "__main__":

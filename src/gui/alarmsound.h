@@ -36,6 +36,8 @@ public:
     // Nothing is heard while it is; what plays stops.
     void setSilent(bool silent);
     void play(AlarmEvent event);
+    // Three short beeps; the sound of a fall is not cut short for them.
+    void playWarning();
     void stop();
 
     // Why the alarms may not be heard as chosen; empty when nothing is wrong.
@@ -47,7 +49,7 @@ signals:
 private:
     // The output chosen, or the system's one.
     QAudioDevice chooseDevice();
-    // Makes both sounds ready for that output, as the settings say.
+    // Makes the sounds ready for that output, as the settings say.
     void prepare();
     void prepare(std::unique_ptr<QSoundEffect> &effect, const QAudioDevice &device,
                  const QString &path, const QString &builtIn);
@@ -61,6 +63,7 @@ private:
     // Never null.
     std::unique_ptr<QSoundEffect> m_fall;
     std::unique_ptr<QSoundEffect> m_rise;
+    std::unique_ptr<QSoundEffect> m_warning;
 };
 
 } // namespace pingala

@@ -16,8 +16,8 @@ struct AlarmConfig
     bool flash = true;
     // An alarm is given again this often until then.
     int repeatSeconds = 60;
-    // Alarms are heard: a node down or the network lost, and one that works
-    // again.
+    // Alarms are heard: a node down or the network lost, one that works again,
+    // and a warning.
     bool sound = true;
     // How loud, as it is heard: 100 is that of the output itself.
     int volumePercent = 100;
@@ -57,7 +57,7 @@ public:
     const QSet<int> &newlyRisen() const { return m_newlyRisen; }
 
     // Whether the last update() saw a node turn orange, a poor one, or yellow,
-    // one with no alarm that is down. That is shown, but is no alarm.
+    // one with no alarm that is down. That is shown and heard, but is no alarm.
     bool hasNewWarning() const { return m_newWarning; }
 
     // The user knows of all that is wrong now.

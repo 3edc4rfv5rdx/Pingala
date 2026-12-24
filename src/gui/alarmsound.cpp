@@ -16,6 +16,7 @@ namespace {
 
 const char FALL_SOUND[] = "qrc:/sounds/fall.wav";
 const char RISE_SOUND[] = "qrc:/sounds/rise.wav";
+const char WARNING_SOUND[] = "qrc:/sounds/warning.wav";
 
 } // namespace
 
@@ -23,6 +24,7 @@ AlarmSound::AlarmSound(QObject *parent)
     : QObject(parent)
     , m_fall(std::make_unique<QSoundEffect>())
     , m_rise(std::make_unique<QSoundEffect>())
+    , m_warning(std::make_unique<QSoundEffect>())
 {
     // An output that comes or goes, a USB card plugged in, is taken at once.
     connect(&m_devices, &QMediaDevices::audioOutputsChanged, this, [this] {
@@ -71,10 +73,19 @@ void AlarmSound::play(AlarmEvent event)
     (event == AlarmEvent::Rise ? m_rise : m_fall)->play();
 }
 
+void AlarmSound::playWarning()
+{
+    if (!m_config.sound || m_silent || m_fall->isPlaying())
+        return;
+    stop();
+    m_warning->play();
+}
+
 void AlarmSound::stop()
 {
     m_fall->stop();
     m_rise->stop();
+    m_warning->stop();
 }
 
 QAudioDevice AlarmSound::chooseDevice()
@@ -97,6 +108,7 @@ void AlarmSound::prepare()
     const QAudioDevice device = chooseDevice();
     prepare(m_fall, device, m_config.fallSound, QLatin1String(FALL_SOUND));
     prepare(m_rise, device, m_config.riseSound, QLatin1String(RISE_SOUND));
+    prepare(m_warning, device, QString(), QLatin1String(WARNING_SOUND));
 }
 
 void AlarmSound::prepare(std::unique_ptr<QSoundEffect> &effect, const QAudioDevice &device,
@@ -126,7 +138,7 @@ void AlarmSound::showError()
     if (m_config.sound) {
         if (m_deviceMissing)
             lines.append(withPlace(m_config.soundDevice, tr("no such sound output")));
-        for (const QSoundEffect *effect : {m_fall.get(), m_rise.get()}) {
+        for (const QSoundEffect *effect : {m_fall.get(), m_rise.get(), m_warning.get()}) {
             if (effect->status() == QSoundEffect::Error)
                 lines.append(withPlace(effect->source().toDisplayString(QUrl::PreferLocalFile),
                                        tr("cannot be played")));

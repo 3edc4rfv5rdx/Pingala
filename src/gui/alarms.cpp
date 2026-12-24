@@ -71,8 +71,11 @@ void Alarms::update(const NetworkMap &map, const QHash<int, NodeState> &states, 
     const bool alarmFlashing = m_flash.state() == QAbstractAnimation::Running
                                && (m_flashColor == color::FALL_FLASH
                                    || m_flashColor == color::NO_NETWORK_FLASH);
-    if (m_tracker.hasNewWarning() && !alarmFlashing)
-        flash(color::WARNING_FLASH, ALARM_FLASHES);
+    if (m_tracker.hasNewWarning()) {
+        if (!alarmFlashing)
+            flash(color::WARNING_FLASH, ALARM_FLASHES);
+        m_sound.playWarning();
+    }
 }
 
 void Alarms::acknowledge()
