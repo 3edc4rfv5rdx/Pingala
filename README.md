@@ -6,16 +6,14 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 
 ## What it does
 
-- **Alarms.** When a node goes down, the screen flashes and a sound is heard until it is acknowledged with the space key. A node turning orange or yellow flashes the screen yellow. A node under maintenance, or with No alarm, gives no alarm.
-- **Maps** are made in the program: New in the main menu, then Unlock in the menu of the right button. Every change is saved at once; the map as it was opened stays in the `bak` folder beside it. Nodes and areas can be moved from one map of the set to another. They are plain JSON, see `examples/map.json`; Reload maps reads files changed outside.
-- **Syslog.** The history can be sent to a syslog server, set in the settings.
-- **Branches.** A main map can have a map of its own for each office or floor, in a file named `<number>.<name>.json` (`07.Office.json`, shown as Office). There a branch is a pill in the colour of the worst node in it; a click opens it. All of them are pinged at once, and the map where something has just gone down is shown.
-- **Work hours.** Out of them a screensaver takes the place of the map, and only the nodes marked Always and those on the way to them are pinged; when work begins, a summary tells what went down. Work round the clock in the settings turns this off.
-- **Messages.** Out of work hours, or at any time if the settings say so, a script of yours is run when a node goes down or works again, with the message as its only argument (`/etc/SendTelega.sh` unless the settings name another).
-- **Ping** in the menu of a node opens a window that pings it and the routers on the way to it every second, like mtr.
-- **History** shows what went down and for how long, over the last 30 days; the files are CSV, one for each day.
-- **Full screen** with F11; there, in work hours, the screen does not blank.
-- **Updates.** A newer release is told in the corner of the map; Check for updates in About installs it.
+- **Alarms.** A node going down is told by a flashing background, a sound and, if set, a script of yours; it is repeated until acknowledged with the space key.
+- **Maps** are drawn in the program and kept as plain JSON (`examples/map.json`); a big network has a branch map for each office or floor.
+- **Work hours.** Out of them a screensaver takes the place of the map, and a summary waits for the morning.
+- **History** of the last 30 days, also sent to a syslog server if set.
+- **Ping** window of a node shows the whole way to it, like mtr.
+- **Full screen**, portable mode, updates from the releases.
+
+The full list is in [FEATURES.md](FEATURES.md).
 
 ## Build
 

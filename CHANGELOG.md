@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: FEATURES.md lists all the features, and the README is shortened
 - F: The syslog switch and the server are in one row
 - N: A switch before the syslog server turns the sending off, keeping the address
 - F: The start of the program no longer sends the syslog a line for every node
