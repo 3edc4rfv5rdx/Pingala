@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: A feature is committed with its help text in three languages and its line in the feature list
 - I: 17-ArmUpload.sh packs the ARM build and uploads it to the release
 - I: 16-MakeArm.sh installs the compiler and Qt once, into an image it keeps
 - I: 16-MakeArm.sh starts docker for the build and stops it after

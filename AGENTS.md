@@ -21,6 +21,7 @@ Everything written into the project is English: code, identifiers, comments, `CH
 - The author gave a standing permission here: each finished feature or fix is committed at once, on its own, with a one-line message.
 - The message is the subject line only: no body, no trailers.
 - `README.md` says in a few lines what the program does: a commit that adds something significant edits it too.
+- A feature is committed together with its description in `help/` in all three languages and its line in `FEATURES.md`.
 - Exactly the intended changes: no chmod, no side tweaks.
 - Every commit carries its `CHANGELOG.md` entry, newest on top of `## Unreleased`: `- <letter>: One short sentence`.
 - `build_number.txt` is the author's: never edit it by hand, but stage it when a build has left it dirty.
