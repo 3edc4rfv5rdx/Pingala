@@ -4,8 +4,7 @@
 # computer, into OUT/arm64. It is compiled in an arm64 Debian container under
 # emulation, so it is slow. Run it on Debian 12, Ubuntu 24.04 or newer.
 #
-# Once on this computer:
-#   sudo apt install docker.io qemu-user-static binfmt-support
+# Docker and the arm64 emulation are installed by apt when they are missing.
 #
 # Copy OUT/arm64 to the ARM computer as a whole (the help is in share/) and
 # once there:
@@ -24,16 +23,27 @@ BUILD_DIR=build-arm64
 ARM_OUT="$OUT_DIR/arm64"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
-    sed -n '2,15p' "$0"
+    sed -n '2,14p' "$0"
     exit 0
 fi
 
 version_load
 
-command -v docker >/dev/null || die "No docker: sudo apt install docker.io"
-[ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ] ||
-    die "No arm64 emulation: sudo apt install qemu-user-static binfmt-support"
+# ---------- tools ----------
+EMULATION=/proc/sys/fs/binfmt_misc/qemu-aarch64
+missing=()
+command -v docker >/dev/null || missing+=(docker.io)
+[ -e "$EMULATION" ] || missing+=(qemu-user-static binfmt-support)
+if [ ${#missing[@]} -gt 0 ]; then
+    echo ">>> Installing ${missing[*]}"
+    sudo apt-get update
+    sudo apt-get install -y "${missing[@]}"
+fi
+[ -e "$EMULATION" ] || die "No arm64 emulation: $EMULATION is not there"
+
 DOCKER=(docker)
+# A docker just installed may not be running yet.
+sudo -n true 2>/dev/null && sudo systemctl start docker 2>/dev/null || true
 # Outside the docker group its socket is closed to the user.
 docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
 

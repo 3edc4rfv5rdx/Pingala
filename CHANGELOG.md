@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: 16-MakeArm.sh installs Docker and the arm64 emulation when they are missing
 - I: 16-MakeArm.sh builds the program for 64-bit ARM in a container
 - N: History in the menu of a node shows the events of that node
 - E: The columns of the history are wide enough for their texts
