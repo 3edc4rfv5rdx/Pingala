@@ -46,6 +46,11 @@ QString StateText::maintenance()
     return tr("maintenance");
 }
 
+QString StateText::noAlarm()
+{
+    return tr("no alarm");
+}
+
 QString StateText::roundTheClock()
 {
     return tr("always pinged");

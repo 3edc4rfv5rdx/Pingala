@@ -245,6 +245,18 @@ private slots:
         QVERIFY(pixelsOf(calm, color::TEXT) > 100);
     }
 
+    void noAlarmIsBlueAndYellowWhenDown()
+    {
+        const QColor blue = stateStyle(NodeState::Unreachable).color;
+        for (NodeState state : {NodeState::Up, NodeState::Degraded})
+            QCOMPARE(stateStyle(state, false, true).color, blue);
+        for (NodeState state : {NodeState::Down, NodeState::LikelyDown}) {
+            const StateStyle style = stateStyle(state, false, true);
+            QCOMPARE(style.color, color::QUESTION);
+            QVERIFY(!style.filled);
+        }
+    }
+
     void roundTheClockNameHasItsColour()
     {
         NetworkMap map = sampleMap();

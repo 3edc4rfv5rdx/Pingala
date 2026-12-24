@@ -41,7 +41,7 @@ enum class AlarmEvent {
 
 // Tells from the states of the nodes what deserves an alarm, and remembers
 // what the user has acknowledged. Nodes behind one that is down, and nodes
-// under maintenance, give none.
+// silent nodes, give none.
 class AlarmTracker
 {
 public:

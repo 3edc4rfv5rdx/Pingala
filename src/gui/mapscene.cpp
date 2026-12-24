@@ -162,6 +162,7 @@ void MapScene::drawLink(const MapLink &link)
                             isOfUplink(link) ? LinkItem::Look::Thin : LinkItem::Look::Line);
     }
     item->setState(state);
+    item->setNoAlarm(m_map.nodes.at(nodeIndex(m_map, end)).noAlarm);
     item->setThinWhenUp(m_thinLinks);
     item->setZValue(LINK_LAYER);
     addItem(item);

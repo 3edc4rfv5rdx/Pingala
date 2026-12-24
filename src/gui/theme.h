@@ -62,7 +62,8 @@ struct StateStyle
     bool questionMark = false;
 };
 // Under maintenance a node that is down gets no square: it is no alarm.
-StateStyle stateStyle(NodeState state, bool maintenance = false);
+// One with No alarm is blue while it answers and yellow when it is down.
+StateStyle stateStyle(NodeState state, bool maintenance = false, bool noAlarm = false);
 
 // The dark palette of the windows.
 QPalette darkPalette();

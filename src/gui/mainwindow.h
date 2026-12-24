@@ -186,6 +186,7 @@ private:
     struct NodeMarks
     {
         const QAction *maintenance = nullptr;
+        QAction *noAlarm = nullptr;
         QAction *roundTheClock = nullptr;
         // Those of the nodes that can be marked; with none there are no items.
         QSet<int> nodes;

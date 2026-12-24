@@ -121,7 +121,7 @@ public:
     // The map the node of the map 'index' leads to; -1 when none.
     int branchAt(int index, int node) const;
     // Of the branches behind that node, and theirs in turn: the joined numbers
-    // of the nodes not under maintenance, uplinks left out.
+    // of the nodes that are not silent, uplinks left out.
     QList<int> behind(int index, int node) const;
 
 private:

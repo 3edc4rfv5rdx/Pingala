@@ -246,6 +246,10 @@
         <translation>Заставка</translation>
     </message>
     <message>
+        <source>No alarm</source>
+        <translation>Без тривоги</translation>
+    </message>
+    <message>
         <source>Always</source>
         <translation>Постійно</translation>
     </message>
@@ -425,6 +429,10 @@
     <message>
         <source>maintenance</source>
         <translation>на обслуговуванні</translation>
+    </message>
+    <message>
+        <source>no alarm</source>
+        <translation>без тривоги</translation>
     </message>
     <message>
         <source>always pinged</source>

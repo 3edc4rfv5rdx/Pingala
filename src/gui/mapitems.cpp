@@ -473,6 +473,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     , m_state(initialState(node))
     , m_shown(m_state)
     , m_maintenance(node.maintenance)
+    , m_noAlarm(node.noAlarm)
     , m_roundTheClock(node.roundTheClock)
 {
     setPos(node.position);
@@ -613,6 +614,8 @@ void NodeItem::setStats(const NodeStats &stats)
                  + StateText::duration(stats.stateAgeMs));
     if (m_maintenance)
         lines.append(StateText::maintenance());
+    if (m_noAlarm)
+        lines.append(StateText::noAlarm());
     if (m_roundTheClock)
         lines.append(StateText::roundTheClock());
     if (stats.averageRtt >= 0)
@@ -626,7 +629,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 {
     Q_UNUSED(option);
     Q_UNUSED(widget);
-    const StateStyle style = stateStyle(m_shown, m_maintenance);
+    const StateStyle style = stateStyle(m_shown, m_maintenance, m_noAlarm);
     const QColor drawing = style.filled ? QColor(Qt::black) : style.color;
     const QColor fill = m_dim ? style.color.darker(DIM_PERCENT) : style.color;
     const QColor nameInk = m_roundTheClock ? color::ROUND_THE_CLOCK : color::TEXT;
@@ -737,7 +740,7 @@ void LinkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     Q_UNUSED(widget);
     if (m_path.isEmpty())
         return;
-    const StateStyle style = stateStyle(m_state);
+    const StateStyle style = stateStyle(m_state, false, m_noAlarm);
     const bool thin = m_look == Look::Thin || (m_thinWhenUp && m_state == NodeState::Up);
     QPen pen = linePen(style.color, thin ? THIN_LINE_PIXELS : style.linePixels);
     if (m_passed.isEmpty()) {

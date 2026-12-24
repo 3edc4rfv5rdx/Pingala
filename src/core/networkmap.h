@@ -74,6 +74,9 @@ struct MapNode
     NodeLimits limits;
     // It is being worked on: asked as always, but its failure is no alarm.
     bool maintenance = false;
+    // In work, but it may go away: asked as always, and its failure is no
+    // alarm.
+    bool noAlarm = false;
     // Asked out of work hours too, when the others rest.
     bool roundTheClock = false;
     // The number of the branch map this node leads to; such a node is drawn
@@ -89,9 +92,12 @@ struct MapNode
     // no texts under them; NO_NODE for a node of its own. A part has no
     // parts.
     int partOf = NO_NODE;
+
+    // Its failure is no alarm and is not counted.
+    bool isSilent() const { return maintenance || noAlarm; }
 };
 
-// Maintenance and Always act on the node watched. A way back is only a second
+// Maintenance, No alarm and Always act on the node watched. A way back is only a second
 // drawing of its pill on the map above: it has no marks of its own.
 inline bool canBeMarked(const MapNode &node)
 {
@@ -155,6 +161,7 @@ inline bool operator==(const MapNode &a, const MapNode &b)
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
            && a.limits == b.limits && a.maintenance == b.maintenance
+           && a.noAlarm == b.noAlarm
            && a.roundTheClock == b.roundTheClock && a.branch == b.branch
            && a.pillPercent == b.pillPercent && a.partOf == b.partOf;
 }

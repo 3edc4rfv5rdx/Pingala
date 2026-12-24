@@ -41,7 +41,7 @@ AlarmEvent AlarmTracker::update(const NetworkMap &map, const QHash<int, NodeStat
     m_fallen.clear();
     const QHash<int, int> parents = nodeParents(map);
     for (const MapNode &node : map.nodes) {
-        if (node.maintenance)
+        if (node.isSilent())
             continue;
         const NodeState state = states.value(node.id);
         const bool hadFallen = fallenBefore.contains(node.id);

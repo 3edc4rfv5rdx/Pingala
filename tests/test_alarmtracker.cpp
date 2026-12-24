@@ -114,6 +114,16 @@ private slots:
         COMPARE_EVENT(alarms.pending(), None);
     }
 
+    void noAlarmIsSilent()
+    {
+        NetworkMap map = sampleMap();
+        map.nodes[2].noAlarm = true;
+        AlarmTracker alarms;
+        COMPARE_EVENT(alarms.update(map, with(3, NodeState::Down), true), None);
+        COMPARE_EVENT(alarms.pending(), None);
+        COMPARE_EVENT(alarms.update(map, ALL_WELL, true), None);
+    }
+
     void noNetworkIsOneAlarm()
     {
         const NetworkMap map = sampleMap();

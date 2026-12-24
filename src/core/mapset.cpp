@@ -237,7 +237,7 @@ QList<int> MapSet::behind(int index, int node) const
         }
         const int uplink = uplinkNode(branch.map);
         for (const MapNode &each : branch.map.nodes) {
-            if (each.id != uplink && !each.maintenance)
+            if (each.id != uplink && !each.isSilent())
                 ids.append(branch.ids.value(each.id));
         }
     }

@@ -27,7 +27,7 @@ struct StateCounts
     int down = 0;
 };
 // Counts what is an alarm as down: not the nodes behind one that is down, and
-// nothing of those under maintenance.
+// nothing of the silent ones.
 StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &states);
 
 // What a node leading to branches shows: its own state, unless it answers,

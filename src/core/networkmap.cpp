@@ -36,6 +36,7 @@ const char KEY_DOWN_AFTER[] = "downAfter";
 const char KEY_LOSS[] = "lossPercent";
 const char KEY_SLOW[] = "slowMs";
 const char KEY_MAINTENANCE[] = "maintenance";
+const char KEY_NO_ALARM[] = "noAlarm";
 const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
 const char KEY_BRANCH[] = "branch";
 const char KEY_PILL_PERCENT[] = "pillPercent";
@@ -359,6 +360,7 @@ void dropUselessMarks(MapNode &node)
     if (canBeMarked(node))
         return;
     node.maintenance = false;
+    node.noAlarm = false;
     node.roundTheClock = false;
 }
 
@@ -419,6 +421,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putLimit(object, KEY_SLOW, node.limits.slowMs);
         if (node.maintenance)
             object.insert(QLatin1String(KEY_MAINTENANCE), true);
+        if (node.noAlarm)
+            object.insert(QLatin1String(KEY_NO_ALARM), true);
         if (node.roundTheClock)
             object.insert(QLatin1String(KEY_ROUND_THE_CLOCK), true);
         putUnusual(object, KEY_BRANCH, node.branch, NO_BRANCH);
@@ -507,6 +511,7 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.lossPercent = readLimit(object, KEY_LOSS, where, LOSS_PERCENT_RANGE);
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
+        node.noAlarm = reader.optionalFlag(object, KEY_NO_ALARM, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);
         dropUselessMarks(node);
         node.branch = reader.optionalInteger(object, KEY_BRANCH, where, 1, INT_MAX, NO_BRANCH);

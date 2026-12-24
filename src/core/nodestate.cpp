@@ -11,7 +11,7 @@ StateCounts countStates(const NetworkMap &map, const QHash<int, NodeState> &stat
 {
     StateCounts counts;
     for (const MapNode &node : map.nodes) {
-        if (node.maintenance)
+        if (node.isSilent())
             continue;
         switch (states.value(node.id)) {
         case NodeState::Up:

@@ -71,7 +71,7 @@ QPen linePen(const QColor &color, double pixels)
     return pen;
 }
 
-StateStyle stateStyle(NodeState state, bool maintenance)
+StateStyle stateStyle(NodeState state, bool maintenance, bool noAlarm)
 {
     StateStyle style;
     switch (state) {
@@ -104,6 +104,14 @@ StateStyle stateStyle(NodeState state, bool maintenance)
     }
     if (maintenance)
         style.filled = false;
+    if (noAlarm) {
+        if (state == NodeState::Down || state == NodeState::LikelyDown) {
+            style.color = color::QUESTION;
+            style.filled = false;
+        } else if (state == NodeState::Up || state == NodeState::Degraded) {
+            style.color = UNREACHABLE_COLOR;
+        }
+    }
     return style;
 }
 

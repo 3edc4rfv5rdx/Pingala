@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: A node with No alarm in its menu is light blue while it answers and yellow when down, and gives no alarm
 - F: The wrench of maintenance is a little higher and to the left
 - F: The wrench of maintenance stands at the lower right of a node
 - F: Links that pass behind a node are not seen through its body

@@ -287,6 +287,7 @@ private slots:
             node.name = QStringLiteral("N");
             node.kind = kind;
             node.maintenance = true;
+            node.noAlarm = true;
             node.roundTheClock = true;
             map.nodes.append(node);
         }
@@ -295,7 +296,8 @@ private slots:
         QVERIFY2(MapFile::write(path, map, error), qPrintable(error));
         NetworkMap again;
         QVERIFY2(MapFile::read(path, again, error), qPrintable(error));
-        QVERIFY(!again.nodes.at(0).maintenance && !again.nodes.at(0).roundTheClock);
+        QVERIFY(!again.nodes.at(0).maintenance && !again.nodes.at(0).noAlarm && !again.nodes.at(0).roundTheClock);
+        QVERIFY(again.nodes.at(1).noAlarm);
         QVERIFY(again.nodes.at(1).maintenance && again.nodes.at(1).roundTheClock);
     }
 

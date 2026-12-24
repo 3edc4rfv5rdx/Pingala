@@ -15,6 +15,7 @@ class StateText
 public:
     static QString name(NodeState state);
     static QString maintenance();
+    static QString noAlarm();
     static QString roundTheClock();
     // "0.4 ms", "25 ms"
     static QString milliseconds(double ms);

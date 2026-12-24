@@ -548,6 +548,9 @@ MainWindow::NodeMarks MainWindow::addMarks(QMenu &menu, const QSet<int> &nodes)
     marks.maintenance = menu.addAction(haveFlag(marks.nodes, &MapNode::maintenance)
                                            ? tr("End maintenance")
                                            : tr("Start maintenance"));
+    marks.noAlarm = menu.addAction(tr("No alarm"));
+    marks.noAlarm->setCheckable(true);
+    marks.noAlarm->setChecked(haveFlag(marks.nodes, &MapNode::noAlarm));
     marks.roundTheClock = menu.addAction(tr("Always"));
     marks.roundTheClock->setCheckable(true);
     marks.roundTheClock->setChecked(haveFlag(marks.nodes, &MapNode::roundTheClock));
@@ -561,6 +564,8 @@ void MainWindow::applyMark(const NodeMarks &marks, const QAction *chosen)
     if (chosen == marks.maintenance)
         m_editor->setFlag(marks.nodes, &MapNode::maintenance,
                           !haveFlag(marks.nodes, &MapNode::maintenance));
+    else if (chosen == marks.noAlarm)
+        m_editor->setFlag(marks.nodes, &MapNode::noAlarm, chosen->isChecked());
     else if (chosen == marks.roundTheClock)
         m_editor->setFlag(marks.nodes, &MapNode::roundTheClock, chosen->isChecked());
 }
@@ -1355,7 +1360,7 @@ void MainWindow::takeEditedMap()
     m_set.load(m_path, m_editor->map());
     m_shown = m_set.indexOf(m_path);
     m_monitor->updateMap(watchedMap());
-    reviewAlarms(); // maintenance changes no state
+    reviewAlarms(); // a mark changes no state
     drawEditedMap();
     saveMap();
     enableEditActions();
