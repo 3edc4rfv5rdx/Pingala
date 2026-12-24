@@ -28,6 +28,15 @@ const char TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
 // So many lines of what cannot be read are shown; the rest are counted.
 const int SHOWN_ERRORS = 5;
 
+// Each column as wide as its texts, and some room beside them.
+void fitColumns(QTableWidget *table)
+{
+    table->resizeColumnsToContents();
+    const int room = 2 * table->fontMetrics().height();
+    for (int column = 0; column < table->columnCount(); ++column)
+        table->setColumnWidth(column, table->columnWidth(column) + room);
+}
+
 QTableWidgetItem *stateItem(NodeState state)
 {
     QTableWidgetItem *item = new QTableWidgetItem(StateText::name(state));
@@ -103,6 +112,13 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent)
             m_node->setCurrentIndex(qMax(0, m_node->findData(item->data(Qt::UserRole))));
     });
     load();
+}
+
+void HistoryDialog::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    fitColumns(m_summaries);
+    fitColumns(m_table);
 }
 
 std::optional<HistoryPlace> HistoryDialog::chosenNode() const
@@ -201,7 +217,7 @@ void HistoryDialog::showSummaries(const QList<NodeSummary> &summaries)
         m_summaries->setItem(row, 4, new QTableWidgetItem(StateText::duration(
                                          summary.downSeconds * MS_PER_SECOND)));
     }
-    m_summaries->resizeColumnsToContents();
+    fitColumns(m_summaries);
 }
 
 void HistoryDialog::showEvents()
@@ -234,7 +250,7 @@ void HistoryDialog::showEvents()
             m_table->setItem(row, 6, new QTableWidgetItem(StateText::duration(
                                          event.lastedSeconds * MS_PER_SECOND)));
     }
-    m_table->resizeColumnsToContents();
+    fitColumns(m_table);
 }
 
 } // namespace pingala

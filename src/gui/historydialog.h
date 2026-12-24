@@ -22,6 +22,11 @@ class HistoryDialog : public QDialog
 public:
     explicit HistoryDialog(const QString &folder, QWidget *parent = nullptr);
 
+protected:
+    // The columns are fitted to the font the window is shown in, which is set
+    // after it is made.
+    void showEvent(QShowEvent *event) override;
+
 private:
     // Reads the files of the period anew.
     void load();
