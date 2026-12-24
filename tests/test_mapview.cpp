@@ -741,7 +741,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true, false, true)
+                               true, false, true, QString())
                     .language()
                     .isEmpty());
     }
