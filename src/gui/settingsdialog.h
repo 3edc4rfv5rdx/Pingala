@@ -108,7 +108,8 @@ private:
     // Null until the script is tried.
     ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
-    QLineEdit *m_syslogServer;
+    // Null until made: problemOf() is asked of other fields before.
+    QLineEdit *m_syslogServer = nullptr;
     QPushButton *m_testSyslog;
     // Null until the server is tried.
     SyslogSender *m_syslogTry = nullptr;

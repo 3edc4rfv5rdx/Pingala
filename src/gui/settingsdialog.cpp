@@ -179,7 +179,7 @@ QString SettingsDialog::syslogServer() const
 
 QString SettingsDialog::problemOf(const QWidget *field) const
 {
-    if (field != m_syslogServer->parentWidget() || syslogServer().isEmpty()
+    if (!m_syslogServer || field != m_syslogServer->parentWidget() || syslogServer().isEmpty()
         || parseSyslogServer(syslogServer()))
         return QString();
     return wrongAddress();
