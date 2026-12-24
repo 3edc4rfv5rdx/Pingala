@@ -46,11 +46,12 @@ int main(int argc, char *argv[])
     // One copy per user, unless the settings allow more: a second start leaves
     // at once. The lock is taken in either case, for the setting to work when
     // turned on again. That of a copy that crashed is taken over, its age alone
-    // never makes it stale.
+    // never makes it stale. A copy that pings nothing runs beside another one
+    // and takes no lock, not to keep a watching one from starting.
     QLockFile instanceLock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
                            + QStringLiteral("/pingala.lock"));
     instanceLock.setStaleLockTime(0);
-    if (!instanceLock.tryLock() && pingala::AppSettings::oneCopy())
+    if (!parser.isSet(noPing) && !instanceLock.tryLock() && pingala::AppSettings::oneCopy())
         return 0;
 
     pingala::MainWindow window(parser.isSet(noPing));
