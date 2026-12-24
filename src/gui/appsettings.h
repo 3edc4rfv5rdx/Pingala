@@ -38,6 +38,9 @@ public:
     static void setLanguage(const QString &code);
 
     // The user is asked before the program quits; written down as those below.
+    // Whether a second start of the program leaves at once.
+    static bool oneCopy();
+    static void setOneCopy(bool one);
     static bool confirmQuit();
     static void setConfirmQuit(bool confirm);
     // Whether links with nothing wrong are thinner than the others.

@@ -576,6 +576,10 @@
 <context>
     <name>pingala::SettingsDialog</name>
     <message>
+        <source>One copy only</source>
+        <translation>Лише одна копія</translation>
+    </message>
+    <message>
         <source>Syslog server</source>
         <translation>Сервер syslog</translation>
     </message>

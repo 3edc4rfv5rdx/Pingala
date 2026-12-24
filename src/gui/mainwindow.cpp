@@ -361,7 +361,7 @@ void MainWindow::editSettings()
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
                           language, AppSettings::confirmQuit(), m_pingPaused,
                           AppSettings::thinLinks(),
-                          AppSettings::syslogServer(), this);
+                          AppSettings::oneCopy(), AppSettings::syslogServer(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) != QDialog::Accepted)
         return;
@@ -378,6 +378,7 @@ void MainWindow::editSettings()
     m_monitor->setConfig(dialog.config(), watchedMap());
     showCondition();
     AppSettings::setConfirmQuit(dialog.confirmQuit());
+    AppSettings::setOneCopy(dialog.oneCopy());
     AppSettings::setThinLinks(dialog.thinLinks());
     m_view->mapScene()->setThinLinks(dialog.thinLinks());
     if (dialog.language() != language) {

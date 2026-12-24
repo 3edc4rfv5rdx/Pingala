@@ -39,12 +39,14 @@ int main(int argc, char *argv[])
     parser.process(app);
     const QStringList maps = parser.positionalArguments();
 
-    // One copy per user: a second start leaves at once. The lock of a copy that
-    // crashed is taken over, its age alone never makes it stale.
+    // One copy per user, unless the settings allow more: a second start leaves
+    // at once. The lock is taken in either case, for the setting to work when
+    // turned on again. That of a copy that crashed is taken over, its age alone
+    // never makes it stale.
     QLockFile instanceLock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
                            + QStringLiteral("/pingala.lock"));
     instanceLock.setStaleLockTime(0);
-    if (!instanceLock.tryLock())
+    if (!instanceLock.tryLock() && pingala::AppSettings::oneCopy())
         return 0;
 
     pingala::MainWindow window;

@@ -21,6 +21,7 @@ const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
 const char KEY_THIN_LINKS[] = "interface/thinLinks";
+const char KEY_ONE_COPY[] = "interface/oneCopy";
 const char KEY_SYSLOG_SERVER[] = "syslog/server";
 const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
@@ -260,6 +261,16 @@ QString AppSettings::syslogServer()
 void AppSettings::setSyslogServer(const QString &server)
 {
     writeValue(KEY_SYSLOG_SERVER, server);
+}
+
+bool AppSettings::oneCopy()
+{
+    return readFlag(KEY_ONE_COPY, true);
+}
+
+void AppSettings::setOneCopy(bool one)
+{
+    writeValue(KEY_ONE_COPY, one);
 }
 
 bool AppSettings::thinLinks()

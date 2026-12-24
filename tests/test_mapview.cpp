@@ -646,9 +646,10 @@ private slots:
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false, true, false, QString());
+                              false, true, false, false, QString());
         QVERIFY(!dialog.confirmQuit());
         QVERIFY(!dialog.thinLinks());
+        QVERIFY(!dialog.oneCopy());
         QVERIFY(dialog.pingPaused());
         QCOMPARE(dialog.language(), QStringLiteral("uk"));
         // In the order of the dialog: interval, timeout, misses and so on. A
@@ -741,7 +742,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true, false, true, QString())
+                               true, false, true, true, QString())
                     .language()
                     .isEmpty());
     }

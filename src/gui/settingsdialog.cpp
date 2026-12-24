@@ -28,7 +28,7 @@ namespace pingala {
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
                                bool confirmQuit, bool pingPaused, bool thinLinks,
-                               const QString &syslogServer, QWidget *parent)
+                               bool oneCopy,                               const QString &syslogServer, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
@@ -45,6 +45,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_language->setCurrentIndex(qMax(0, m_language->findData(language)));
     addRow(tr("Language"), m_language);
     m_confirmQuit = addSwitch(tr("Confirm quitting"), confirmQuit);
+    m_oneCopy = addSwitch(tr("One copy only"), oneCopy);
     m_pingPaused = addSwitch(tr("Do not ping"), pingPaused);
     m_thinLinks = addSwitch(tr("Thin links when up"), thinLinks);
     addPage(tr("Ping"));
@@ -300,6 +301,11 @@ void SettingsDialog::addFiles()
 QString SettingsDialog::language() const
 {
     return m_language->currentData().toString();
+}
+
+bool SettingsDialog::oneCopy() const
+{
+    return m_oneCopy->isChecked();
 }
 
 bool SettingsDialog::confirmQuit() const

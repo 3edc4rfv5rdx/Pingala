@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: One copy only in the General settings can let a second copy run
 ## v0.5.124 (2026-12-24)
 - F: The misses and the loss limits of a node are named as the common ones
 - F: The RTT limit of a node is named as the common one, Poor: RTT, ms
