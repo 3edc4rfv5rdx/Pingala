@@ -22,7 +22,9 @@ class FormDialog : public QDialog
 protected:
     // Said of an address that is none.
     static QString wrongAddress();
-    // The name of the RTT limit, the common one and that of a node.
+    // The names of the limits, the common ones and those of a node.
+    static QString downAfterLabel();
+    static QString lossLabel();
     static QString slowLabel();
 
     explicit FormDialog(QWidget *parent = nullptr);

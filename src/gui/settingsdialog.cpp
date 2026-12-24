@@ -53,9 +53,9 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_interval =
         addNumber(tr("Interval, s"), config.intervalMs, usual.intervalMs, MS_PER_SECOND);
     m_timeout = addNumber(tr("Timeout, s"), config.timeoutMs, usual.timeoutMs, MS_PER_SECOND);
-    m_downAfter = addNumber(tr("Down after misses"), config.downAfter, usual.downAfter);
+    m_downAfter = addNumber(downAfterLabel(), config.downAfter, usual.downAfter);
     m_upAfter = addNumber(tr("Up after answers"), config.upAfter, usual.upAfter);
-    m_loss = addNumber(tr("Poor: loss, %"), config.lossPercent, usual.lossPercent);
+    m_loss = addNumber(lossLabel(), config.lossPercent, usual.lossPercent);
     m_slow = addNumber(slowLabel(), config.slowMs, usual.slowMs);
     m_recover = addNumber(tr("Good again after, s"), config.recoverMs / MS_PER_SECOND,
                           usual.recoverMs / MS_PER_SECOND);

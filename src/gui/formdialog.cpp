@@ -150,6 +150,16 @@ QString FormDialog::wrongAddress()
     return tr("wrong address");
 }
 
+QString FormDialog::downAfterLabel()
+{
+    return tr("Down after misses");
+}
+
+QString FormDialog::lossLabel()
+{
+    return tr("Poor: loss, %");
+}
+
 QString FormDialog::slowLabel()
 {
     return tr("Poor: RTT, ms");

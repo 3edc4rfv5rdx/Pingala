@@ -100,8 +100,8 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
 
     m_interval = addNumber(tr("Interval, s"), node.limits.intervalMs, common.intervalMs,
                            MS_PER_SECOND);
-    m_downAfter = addNumber(tr("Misses"), node.limits.downAfter, common.downAfter);
-    m_loss = addNumber(tr("Loss, %"), node.limits.lossPercent, common.lossPercent);
+    m_downAfter = addNumber(downAfterLabel(), node.limits.downAfter, common.downAfter);
+    m_loss = addNumber(lossLabel(), node.limits.lossPercent, common.lossPercent);
     m_slow = addNumber(slowLabel(), node.limits.slowMs, common.slowMs);
 }
 

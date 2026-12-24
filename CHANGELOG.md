@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The misses and the loss limits of a node are named as the common ones
 - F: The RTT limit of a node is named as the common one, Poor: RTT, ms
 - N: The lines of the Ping window have the number of the request
 - F: The notification script and the syslog server are on the Files page of the settings

@@ -545,14 +545,6 @@
         <translation>Інтервал, с</translation>
     </message>
     <message>
-        <source>Misses</source>
-        <translation>Пропуски</translation>
-    </message>
-    <message>
-        <source>Loss, %</source>
-        <translation>Втрати, %</translation>
-    </message>
-    <message>
         <source>Node</source>
         <translation>Вузол</translation>
     </message>
@@ -624,16 +616,8 @@
         <translation>Тайм-аут, с</translation>
     </message>
     <message>
-        <source>Down after misses</source>
-        <translation>Впав: пропусків</translation>
-    </message>
-    <message>
         <source>Up after answers</source>
         <translation>Піднявся: відповідей</translation>
-    </message>
-    <message>
-        <source>Poor: loss, %</source>
-        <translation>Погано: втрати, %</translation>
     </message>
     <message>
         <source>Good again after, s</source>
@@ -1042,6 +1026,14 @@
 </context>
 <context>
     <name>pingala::FormDialog</name>
+    <message>
+        <source>Down after misses</source>
+        <translation>Впав: пропусків</translation>
+    </message>
+    <message>
+        <source>Poor: loss, %</source>
+        <translation>Погано: втрати, %</translation>
+    </message>
     <message>
         <source>Poor: RTT, ms</source>
         <translation>Погано: RTT, мс</translation>
