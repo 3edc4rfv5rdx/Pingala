@@ -39,6 +39,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -79,10 +80,12 @@ const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
-const char HISTORY_SIGN[] = "H";
+const char HISTORY_SIGN[] = "[ H ]";
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
-// Between the buttons, and between them and the name of the map.
+// Between the buttons and the name of the map, and under the button of the menu.
 const int MENU_BUTTON_GAP = 20;
+// Around the sign of the button of the history, in all.
+const int HISTORY_BUTTON_PADDING = 8;
 const int STATS_INTERVAL_MS = 1000;
 
 // The maps in the maps folder, by name.
@@ -1086,16 +1089,22 @@ void MainWindow::createMenuButton()
         // A page comes out on top of all when it is shown.
         connect(m_pages, &QStackedWidget::currentChanged, button, &QWidget::raise);
     }
+    QFont bold = m_historyButton->font();
+    bold.setBold(true);
+    m_historyButton->setFont(bold);
+    const int width =
+        QFontMetrics(bold).horizontalAdvance(m_historyButton->text()) + HISTORY_BUTTON_PADDING;
+    m_historyButton->setFixedWidth(width);
     m_menuButton->move(MENU_BUTTON_PLACE);
     m_historyButton->move(historyButtonPlace());
     connect(m_historyButton, &QPushButton::clicked, this, [this] { showHistory(); });
-    m_view->setTitlePlace(historyButtonPlace() + QPoint(side + MENU_BUTTON_GAP, side / 2));
+    m_view->setTitlePlace(historyButtonPlace() + QPoint(width + MENU_BUTTON_GAP, side / 2));
     m_view->setUplinkPlace(MENU_BUTTON_PLACE + QPoint(0, side + MENU_BUTTON_GAP));
 }
 
 QPoint MainWindow::historyButtonPlace() const
 {
-    return MENU_BUTTON_PLACE + QPoint(m_menuButton->width() + MENU_BUTTON_GAP, 0);
+    return MENU_BUTTON_PLACE + QPoint(m_menuButton->width(), 0);
 }
 
 void MainWindow::retranslate()
