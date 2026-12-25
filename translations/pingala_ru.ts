@@ -110,10 +110,6 @@
         <translation>Вы&amp;брать</translation>
     </message>
     <message>
-        <source>&amp;Open</source>
-        <translation>&amp;Открыть</translation>
-    </message>
-    <message>
         <source>Not pinging</source>
         <translation>Пинг выключен</translation>
     </message>

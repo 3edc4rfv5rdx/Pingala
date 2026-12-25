@@ -741,15 +741,19 @@ void MainWindow::createMenus()
     m_mainMenu = new QMenu(this);
     m_mapListMenu = m_mainMenu->addMenu(QString());
     connect(m_mainMenu, &QMenu::aboutToShow, this, &MainWindow::listMaps);
-    m_openAction = m_mainMenu->addAction(QString(), this, &MainWindow::browseForMap);
-    m_openAction->setShortcut(QKeySequence(QKeySequence::Open));
+    // By its keys only: the maps of the maps folder are chosen from the list.
+    QAction *open = new QAction(this);
+    open->setShortcut(QKeySequence(QKeySequence::Open));
+    connect(open, &QAction::triggered, this, &MainWindow::browseForMap);
     m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
     m_renameAction = m_mainMenu->addAction(QString(), this, &MainWindow::renameMap);
     m_reloadAction = m_mainMenu->addAction(QString(), this, &MainWindow::reloadMaps);
     m_reloadAction->setShortcut(QKeySequence(Qt::Key_F5));
     m_mainMenu->addSeparator();
-    m_fitAction = m_mainMenu->addAction(QString(), m_view, &MapView::fitMap);
+    // Not in the main menu: it has its keys, the name of the map and the menu of the map.
+    m_fitAction = new QAction(this);
+    connect(m_fitAction, &QAction::triggered, m_view, &MapView::fitMap);
     m_fitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F));
     // On the monitor the window is on; the geometry of the window keeps both
     // for the next start.
@@ -759,10 +763,12 @@ void MainWindow::createMenus()
     m_fullScreenAction->setCheckable(true);
     m_fullScreenAction->setShortcut(QKeySequence(Qt::Key_F11));
     m_mainMenu->addSeparator();
-    m_acknowledgeAction = m_mainMenu->addAction(QString(), m_alarms, &Alarms::acknowledge);
+    // Its key; the button over the map is named after it.
+    m_acknowledgeAction = new QAction(this);
+    connect(m_acknowledgeAction, &QAction::triggered, m_alarms, &Alarms::acknowledge);
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
     m_acknowledgeAction->setEnabled(false);
-    m_mainMenu->addSeparator();
+    addActions({open, m_fitAction, m_acknowledgeAction});
     m_historyAction = m_mainMenu->addAction(QString(), this, [this] { showHistory(); });
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
@@ -773,8 +779,8 @@ void MainWindow::createMenus()
     m_quitAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
 
     createEditMenu();
-    m_mainMenu->insertMenu(m_fitAction, m_editMenu);
-    m_mainMenu->insertSeparator(m_fitAction);
+    m_mainMenu->insertMenu(m_fullScreenAction, m_editMenu);
+    m_mainMenu->insertSeparator(m_fullScreenAction);
 
     for (QMenu *menu : {m_mainMenu, m_mapListMenu, m_editMenu})
         setTextPixels(menu, EDIT_TEXT_PIXELS);
@@ -1095,7 +1101,6 @@ QPoint MainWindow::historyButtonPlace() const
 void MainWindow::retranslate()
 {
     m_mapListMenu->setTitle(tr("&Choose"));
-    m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));
     m_renameAction->setText(tr("&Rename"));
     m_reloadAction->setText(tr("Re&load maps"));

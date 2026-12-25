@@ -110,10 +110,6 @@
         <translation>Ви&amp;брати</translation>
     </message>
     <message>
-        <source>&amp;Open</source>
-        <translation>Ві&amp;дкрити</translation>
-    </message>
-    <message>
         <source>Not pinging</source>
         <translation>Пінг вимкнено</translation>
     </message>

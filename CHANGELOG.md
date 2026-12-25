@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: Open, Fit and Acknowledge are gone from the main menu, their keys stay
 - N: The button H between the menu button and the map name opens the history
 ## v0.6.133 (2026-12-24)
 - F: The help tells of the warning beeps and of the switch, file and Test of each sound
