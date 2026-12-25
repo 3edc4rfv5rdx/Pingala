@@ -79,8 +79,9 @@ const char SCREENSAVER_SIGN[] = "\u263E"; // a moon
 const char MESSAGE_TIME_FORMAT[] = "HH:mm:ss";
 const int SUMMARY_WIDTH = 500;
 const char MENU_SIGN[] = "\u2630"; // three lines
+const char HISTORY_SIGN[] = "H";
 const QPoint MENU_BUTTON_PLACE(PictureShift::MAX_SHIFT, PictureShift::MAX_SHIFT);
-// Between the button and the name of the map.
+// Between the buttons, and between them and the name of the map.
 const int MENU_BUTTON_GAP = 20;
 const int STATS_INTERVAL_MS = 1000;
 
@@ -152,6 +153,7 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     , m_summaryText(new QLabel)
     , m_summaryButton(new QPushButton)
     , m_menuButton(new QPushButton(m_pages))
+    , m_historyButton(new QPushButton(m_pages))
 {
     m_pages->addWidget(m_view);
     m_pages->addWidget(m_message);
@@ -191,6 +193,7 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     connect(m_pictureShift, &PictureShift::shifted, this, [this](const QPoint &shift) {
         m_view->setShift(shift);
         m_menuButton->move(MENU_BUTTON_PLACE + shift);
+        m_historyButton->move(historyButtonPlace() + shift);
     });
     QTimer *statsTimer = new QTimer(this);
     connect(statsTimer, &QTimer::timeout, this, &MainWindow::showStats);
@@ -1060,22 +1063,33 @@ void MainWindow::sumUpNight()
 void MainWindow::createMenuButton()
 {
     m_menuButton->setText(QString::fromUtf8(MENU_SIGN));
-    setTextPixels(m_menuButton, EDIT_TEXT_PIXELS);
-    m_menuButton->setFlat(true);
-    // The keys stay with the map.
-    m_menuButton->setFocusPolicy(Qt::NoFocus);
+    m_historyButton->setText(QLatin1String(HISTORY_SIGN));
     // The sign says enough with no arrow beside it.
     m_menuButton->setStyleSheet(
         QStringLiteral("QPushButton::menu-indicator { image: none; width: 0px; }"));
     m_menuButton->setMenu(m_mainMenu);
+    setTextPixels(m_menuButton, EDIT_TEXT_PIXELS);
     const int side = m_menuButton->sizeHint().height();
-    m_menuButton->setFixedSize(side, side);
+    for (QPushButton *button : {m_menuButton, m_historyButton}) {
+        setTextPixels(button, EDIT_TEXT_PIXELS);
+        button->setFlat(true);
+        // The keys stay with the map.
+        button->setFocusPolicy(Qt::NoFocus);
+        button->setFixedSize(side, side);
+        button->raise();
+        // A page comes out on top of all when it is shown.
+        connect(m_pages, &QStackedWidget::currentChanged, button, &QWidget::raise);
+    }
     m_menuButton->move(MENU_BUTTON_PLACE);
-    m_menuButton->raise();
-    // A page comes out on top of all when it is shown.
-    connect(m_pages, &QStackedWidget::currentChanged, m_menuButton, &QWidget::raise);
-    m_view->setTitlePlace(MENU_BUTTON_PLACE + QPoint(side + MENU_BUTTON_GAP, side / 2));
+    m_historyButton->move(historyButtonPlace());
+    connect(m_historyButton, &QPushButton::clicked, this, [this] { showHistory(); });
+    m_view->setTitlePlace(historyButtonPlace() + QPoint(side + MENU_BUTTON_GAP, side / 2));
     m_view->setUplinkPlace(MENU_BUTTON_PLACE + QPoint(0, side + MENU_BUTTON_GAP));
+}
+
+QPoint MainWindow::historyButtonPlace() const
+{
+    return MENU_BUTTON_PLACE + QPoint(m_menuButton->width() + MENU_BUTTON_GAP, 0);
 }
 
 void MainWindow::retranslate()
@@ -1091,6 +1105,7 @@ void MainWindow::retranslate()
     m_acknowledgeAction->setText(tr("Acknowledge"));
     m_summaryButton->setText(tr("Close"));
     m_screensaverButton->setToolTip(tr("Screensaver"));
+    m_historyButton->setToolTip(tr("History"));
     m_soundButton->setToolTip(tr("Sound"));
     // Spaces make the button wider than its text.
     m_acknowledgeButton->setText(QStringLiteral("  %1  ").arg(m_acknowledgeAction->text()));

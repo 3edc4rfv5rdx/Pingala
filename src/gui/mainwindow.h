@@ -61,6 +61,8 @@ protected:
 private:
     void createMenus();
     void createMenuButton();
+    // Beside the button of the menu.
+    QPoint historyButtonPlace() const;
     void createEditMenu();
     // Sets every text of the window in the current language.
     void retranslate();
@@ -304,6 +306,7 @@ private:
     QPushButton *m_summaryButton;
     // Opens the main menu; left of the name of the map, over all pages.
     QPushButton *m_menuButton;
+    QPushButton *m_historyButton;
     QMenu *m_mainMenu = nullptr;
     QMenu *m_mapListMenu = nullptr;
     QAction *m_newAction = nullptr;
