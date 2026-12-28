@@ -230,6 +230,11 @@ private:
     QAction *addPing(QMenu &menu, const QSet<int> &nodes);
     // The item of the history of the one node; null when there is none.
     QAction *addNodeHistory(QMenu &menu, const QSet<int> &nodes);
+    // The item that goes from the one shortcut to its node; null when it is
+    // no shortcut or the node is not found.
+    QAction *addOriginal(QMenu &menu, const QSet<int> &nodes);
+    // Shows the map of the node of the shortcut, with the node in the middle.
+    void goToOriginal(int shortcut);
     void showNodeHistory(int id);
     // Opens the window that pings the node of the map shown, or brings up the
     // one open already.

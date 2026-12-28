@@ -9,6 +9,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <utility>
 
 namespace pingala {
 
@@ -127,6 +128,9 @@ public:
     NetworkMap withShortcuts(const NetworkMap &map) const;
     // The node of the set with that key; null when none has it.
     const MapNode *shortcutTarget(const QString &key) const;
+    // Where that node is: the index of its map and its number there; {-1,
+    // NO_NODE} when none has the key.
+    std::pair<int, int> placeOfKey(const QString &key) const;
     // The marks of the node 'node' of the map 'index': its own first, then
     // those of the nodes of the set linked to it.
     QList<NodeMark> marks(int index, int node) const;

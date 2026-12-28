@@ -9,6 +9,7 @@ class QFrame;
 class QLabel;
 class QGridLayout;
 class QPushButton;
+class QTimer;
 
 namespace pingala {
 
@@ -43,6 +44,8 @@ public:
     void setMap(const NetworkMap &map);
     // The same map after a change: the view stays where it is.
     void redrawMap(const NetworkMap &map);
+    // Puts the node in the middle at the same zoom, framed for a moment.
+    void showNode(int id);
     // Written over the map, in the left top corner.
     void setTitle(const QString &title);
     // The middle of the left edge of the title.
@@ -112,6 +115,7 @@ private:
     void clickAt(const QPointF &position);
     // Puts the window beside its node, inside the view.
     void placeInfo();
+    void hideSpot();
     void scrollContentsBy(int dx, int dy) override;
 
     MapScene *m_scene;
@@ -122,6 +126,9 @@ private:
     QFrame *m_info;
     QLabel *m_infoText;
     int m_infoNode = NO_NODE;
+    // The node framed by showNode(); NO_NODE when none is.
+    int m_spotNode = NO_NODE;
+    QTimer *m_spotTimer;
     QColor m_flash = Qt::transparent;
     QColor m_frameColor;
     MapEditor *m_editor = nullptr;

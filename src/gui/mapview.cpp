@@ -18,6 +18,7 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
+#include <QTimer>
 #include <QToolTip>
 #include <QWheelEvent>
 
@@ -41,6 +42,10 @@ const int INFO_TEXT_PIXELS = 22;
 const int INFO_GAP = 12;
 const char CLOSE_SIGN[] = "\u00D7"; // a cross
 const double FRAME_PIXELS = 10.0;
+// The frame of a node gone to, and how long it stays.
+const double SPOT_PIXELS = 5.0;
+const double SPOT_GAP = 8.0;
+const int SPOT_MS = 3000;
 
 } // namespace
 
@@ -51,7 +56,12 @@ MapView::MapView(QWidget *parent)
     , m_overlays(new QGridLayout(viewport()))
     , m_info(new QFrame(viewport()))
     , m_infoText(new QLabel)
+    , m_spotTimer(new QTimer(this))
 {
+    m_spotTimer->setSingleShot(true);
+    m_spotTimer->setInterval(SPOT_MS);
+    connect(m_spotTimer, &QTimer::timeout, this, &MapView::hideSpot);
+
     // A plain frame the colour of the texts, seen on the dark map.
     m_info->setObjectName(QStringLiteral("nodeInfo"));
     m_info->setStyleSheet(QStringLiteral("#nodeInfo { background-color: palette(window);"
@@ -106,8 +116,31 @@ MapView::MapView(QWidget *parent)
 void MapView::setMap(const NetworkMap &map)
 {
     hideInfo();
+    hideSpot();
     m_scene->setMap(map);
     fitMap();
+}
+
+void MapView::showNode(int id)
+{
+    const QRectF body = m_scene->nodeBody(id);
+    if (body.isEmpty())
+        return;
+    hideInfo();
+    m_fitted = false;
+    centerOn(body.center());
+    scrollBy(-m_shift);
+    placeUplink();
+    m_spotNode = id;
+    m_spotTimer->start();
+    viewport()->update();
+}
+
+void MapView::hideSpot()
+{
+    m_spotTimer->stop();
+    m_spotNode = NO_NODE;
+    viewport()->update();
 }
 
 void MapView::redrawMap(const NetworkMap &map)
@@ -449,6 +482,16 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
     QGraphicsView::drawForeground(painter, rect);
     if (m_editor)
         m_editor->paintMarks(painter, 1 / currentScale());
+    const QRectF spot = m_scene->nodeBody(m_spotNode);
+    if (!spot.isEmpty()) {
+        const double pixel = 1 / currentScale();
+        const double gap = SPOT_GAP * pixel;
+        painter->save();
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(color::SELECTION, SPOT_PIXELS * pixel));
+        painter->drawRoundedRect(spot.adjusted(-gap, -gap, gap, gap), gap, gap);
+        painter->restore();
+    }
     if (m_frameColor.isValid()) {
         painter->save();
         painter->resetTransform();

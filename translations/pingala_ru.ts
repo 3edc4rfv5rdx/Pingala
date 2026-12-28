@@ -362,6 +362,10 @@
         <translation>Сделать картой</translation>
     </message>
     <message>
+        <source>Go to original</source>
+        <translation>Перейти к оригиналу</translation>
+    </message>
+    <message>
         <source>Make shortcut</source>
         <translation>Сделать ярлык</translation>
     </message>

@@ -218,13 +218,22 @@ NetworkMap MapSet::withShortcuts(const NetworkMap &map) const
 
 const MapNode *MapSet::shortcutTarget(const QString &key) const
 {
-    for (const SetMap &set : m_maps) {
-        for (const MapNode &node : set.map.nodes) {
+    const auto place = placeOfKey(key);
+    if (place.first < 0)
+        return nullptr;
+    const NetworkMap &map = m_maps.at(place.first).map;
+    return &map.nodes.at(nodeIndex(map, place.second));
+}
+
+std::pair<int, int> MapSet::placeOfKey(const QString &key) const
+{
+    for (int index = 0; index < int(m_maps.size()); ++index) {
+        for (const MapNode &node : m_maps.at(index).map.nodes) {
             if (node.key == key)
-                return &node;
+                return {index, node.id};
         }
     }
-    return nullptr;
+    return {-1, NO_NODE};
 }
 
 QList<NodeMark> MapSet::marks(int index, int node) const

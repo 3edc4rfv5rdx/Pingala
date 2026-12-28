@@ -616,10 +616,12 @@ void MainWindow::showLockedMenu(const QPointF &position)
     QAction *door = nullptr;
     QAction *ping = nullptr;
     QAction *history = nullptr;
+    QAction *original = nullptr;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
         door = addDoor(menu, nodes);
+        original = addOriginal(menu, nodes);
         ping = addPing(menu, nodes);
         history = addNodeHistory(menu, nodes);
         marks = addMarks(menu, nodes);
@@ -630,6 +632,8 @@ void MainWindow::showLockedMenu(const QPointF &position)
     m_editor->endMenu(false); // nothing stays selected
     if (chosen && chosen == door)
         goToMap(doorTarget(*nodes.constBegin()), false);
+    else if (chosen && chosen == original)
+        goToOriginal(*nodes.constBegin());
     else if (chosen && chosen == ping)
         showPing(*nodes.constBegin());
     else if (chosen && chosen == history)
@@ -676,6 +680,7 @@ void MainWindow::showMenu(const QPointF &position)
         && m_editor->map()
                .nodes.at(nodeIndex(m_editor->map(), *selection.nodes.constBegin()))
                .isShortcut();
+    QAction *original = addOriginal(menu, selection.nodes);
     if (single && !shortcut)
         edit = menu.addAction(tr("Edit"));
     if (single && !shortcut && !selection.nodes.isEmpty()) {
@@ -740,6 +745,11 @@ void MainWindow::showMenu(const QPointF &position)
     if (chosen && chosen == door) {
         m_editor->endMenu(false);
         goToMap(doorTarget(*nodes.constBegin()), false);
+        return;
+    }
+    if (chosen && chosen == original) {
+        m_editor->endMenu(false);
+        goToOriginal(*nodes.constBegin());
         return;
     }
     if (chosen && chosen == edit) {
@@ -1776,6 +1786,28 @@ QAction *MainWindow::addNodeHistory(QMenu &menu, const QSet<int> &nodes)
         || !historyPlaces().contains(m_set.joinedId(m_shown, *nodes.constBegin())))
         return nullptr;
     return menu.addAction(tr("History"));
+}
+
+QAction *MainWindow::addOriginal(QMenu &menu, const QSet<int> &nodes)
+{
+    if (nodes.size() != 1)
+        return nullptr;
+    const NetworkMap &map = m_editor->map();
+    const MapNode &node = map.nodes.at(nodeIndex(map, *nodes.constBegin()));
+    if (!node.isShortcut() || !m_set.shortcutTarget(node.shortcutOf))
+        return nullptr;
+    return menu.addAction(tr("Go to original"));
+}
+
+void MainWindow::goToOriginal(int shortcut)
+{
+    const NetworkMap &map = m_editor->map();
+    const QString key = map.nodes.at(nodeIndex(map, shortcut)).shortcutOf;
+    goToMap(m_set.placeOfKey(key).first, false);
+    // Looked up again: the map may have stayed, or lost changes discarded.
+    const auto place = m_set.placeOfKey(key);
+    if (place.first >= 0 && place.first == m_shown)
+        m_view->showNode(place.second);
 }
 
 void MainWindow::showNodeHistory(int id)
