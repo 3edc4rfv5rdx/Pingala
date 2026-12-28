@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.8.148 (2026-12-28)
 - E: The picture of the web page fits the window of the browser
 - N: A web page shows the map to another computer and acknowledges alarms
 - N: A click on the counts lists the nodes that are down or poor
