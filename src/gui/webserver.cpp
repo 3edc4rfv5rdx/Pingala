@@ -133,8 +133,11 @@ QByteArray WebServer::page() const
         QStringLiteral("<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
                        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                        "<meta http-equiv=\"refresh\" content=\"%1\"><title>%2</title><style>"
-                       "body{margin:0;padding:12px;background:%3;color:%4;"
-                       "font:22px sans-serif}img{max-width:100%;display:block;margin-top:12px}"
+                       // The picture takes what the texts leave of the window.
+                       "body{margin:0;padding:12px;box-sizing:border-box;height:100vh;"
+                       "display:flex;flex-direction:column;background:%3;color:%4;"
+                       "font:22px sans-serif}img{flex:1;min-height:50vh;width:100%;"
+                       "object-fit:contain;margin-top:12px}"
                        "button{font:bold 28px sans-serif;padding:12px 32px;border:0;"
                        "border-radius:8px;background:%4;color:%3}</style></head><body>")
             .arg(QString::number(REFRESH_SECONDS), status.title.toHtmlEscaped(),
