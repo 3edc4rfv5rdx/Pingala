@@ -12,6 +12,7 @@ namespace {
 const int FLASH_MS = 1000;
 const int ALARM_FLASHES = 5;
 const int RISE_FLASHES = 2;
+const int WARNING_FLASHES = 3;
 const int BLINK_MS = 500;
 const double PI = 3.14159265358979;
 
@@ -73,7 +74,7 @@ void Alarms::update(const NetworkMap &map, const QHash<int, NodeState> &states, 
                                    || m_flashColor == color::NO_NETWORK_FLASH);
     if (m_tracker.hasNewWarning()) {
         if (!alarmFlashing)
-            flash(color::WARNING_FLASH, ALARM_FLASHES);
+            flash(color::WARNING_FLASH, WARNING_FLASHES);
         m_sound.playWarning();
     }
 }
