@@ -52,6 +52,11 @@ public:
 
     // Adds a shortcut of the node beside it and selects it.
     void makeShortcut(int node);
+    // Links the node to the one with the key by a pair of marks, or, for an
+    // empty key, takes its mark away.
+    void setMark(int node, const QString &key);
+    // The same to a node of this map, which is given a key when it has none.
+    void addMark(int node, int target);
     // Selects what a menu opened at the position is about; it has no handles
     // until the menu is done with.
     void selectForMenu(const QPointF &position, double unitsPerPixel);

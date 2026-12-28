@@ -77,6 +77,20 @@ using BackUpFile = std::function<bool(const QString &path, QString &error)>;
 // in 'error', the files being as they were.
 bool renameMapFile(const QString &from, const QString &to, const MapRename &rename,
                    const QList<SetMap> &set, const BackUpFile &backUp, QString &error);
+// One mark drawn at a node: the other end of a link that is no line.
+struct NodeMark
+{
+    // Where that end is: its map in the set and its node there, -1 and
+    // NO_NODE when it is not found.
+    int map = -1;
+    int node = NO_NODE;
+    QString name;
+    QString label;
+    // The node the mark is at is the one linked to the other: it holds the
+    // link, which can be removed there.
+    bool isOwn = false;
+};
+
 // The maps watched together: one at the top, the branches its nodes lead to,
 // and their branches in turn. They are joined into one map, the one that is
 // pinged, in which a branch hangs on the node leading to it: the uplink of the
@@ -113,6 +127,9 @@ public:
     NetworkMap withShortcuts(const NetworkMap &map) const;
     // The node of the set with that key; null when none has it.
     const MapNode *shortcutTarget(const QString &key) const;
+    // The marks of the node 'node' of the map 'index': its own first, then
+    // those of the nodes of the set linked to it.
+    QList<NodeMark> marks(int index, int node) const;
     // What is wrong with the branches, for the user: those that are missing
     // or cannot be read.
     const QStringList &problems() const { return m_problems; }

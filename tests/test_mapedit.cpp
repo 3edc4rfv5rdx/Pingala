@@ -84,7 +84,12 @@ private slots:
         QCOMPARE(map.nodes.at(nodeIndex(map, split.pill)).branch, 1);
         QCOMPARE(split.cutLinks, 0);
         QCOMPARE(nodeParents(map).value(split.pill), 1);
-        QCOMPARE(nodeParents(map).value(3), split.pill);
+        // What hung below the area is linked by a mark.
+        const MapNode &below = map.nodes.at(nodeIndex(map, 3));
+        QCOMPARE(nodeParents(map).value(3), NO_NODE);
+        QVERIFY(!below.markTo.isEmpty());
+        QVERIFY(std::any_of(branch.nodes.cbegin(), branch.nodes.cend(),
+                            [&below](const MapNode &node) { return node.key == below.markTo; }));
         QCOMPARE(branch.links.size(), 1);
         QCOMPARE(branch.links.first().from, uplinkNode(branch));
     }
@@ -159,16 +164,15 @@ private slots:
 
         const MapSelection parts = movableParts(from, MapSelection{{2, 3}, {0}, {}});
         QCOMPARE(parts.nodes, QSet<int>({2, 3}));
-        QCOMPARE(cutLinks(from, parts), 1);
-        transferParts(from, to, parts, 20);
+        QCOMPARE(transferParts(from, to, parts, 20).cutLinks, 0);
 
+        // The link across becomes a mark, in the place of one to the way back.
+        QCOMPARE(to.nodes.at(1).markTo, from.nodes.at(0).key);
         QCOMPARE(int(from.nodes.size()), 1);
         QVERIFY(from.links.isEmpty());
         QCOMPARE(int(to.nodes.size()), 3);
-        // The link between them, and that of the top one to the way back.
-        QCOMPARE(int(to.links.size()), 2);
-        QCOMPARE(to.links.at(1).from, 1);
-        QCOMPARE(to.links.at(1).to, 2);
+        // The link between them.
+        QCOMPARE(int(to.links.size()), 1);
     }
 
     void removesParts()

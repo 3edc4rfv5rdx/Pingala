@@ -47,6 +47,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 ## Branches
 
 - A main map with a map of its own for each office or floor.
+- Marks: a link between two maps, or a long one, shown as a tag with the other node's name at each end; Make a map and Move to map leave them in place of the links they break.
 - Make a map turns an area into a branch: its contents move to the new map, a pill stays in its place.
 - A branch is a pill in the colour of the worst node in it; a click opens it.
 - New branch, or Make a branch from a node.

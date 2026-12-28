@@ -866,6 +866,29 @@ void MapEditor::makeShortcut(int node)
     commit(after, selection);
 }
 
+void MapEditor::setMark(int node, const QString &key)
+{
+    const int index = nodeIndex(m_map, node);
+    if (index < 0 || m_map.nodes.at(index).markTo == key)
+        return;
+    NetworkMap after = m_map;
+    after.nodes[index].markTo = key;
+    after.nodes[index].markLabel.clear();
+    commit(after, m_selection);
+}
+
+void MapEditor::addMark(int node, int target)
+{
+    const int index = nodeIndex(m_map, node);
+    const int other = nodeIndex(m_map, target);
+    if (index < 0 || other < 0 || index == other)
+        return;
+    NetworkMap after = m_map;
+    after.nodes[index].markTo = ensureKey(after.nodes[other]);
+    after.nodes[index].markLabel.clear();
+    commit(after, m_selection);
+}
+
 void MapEditor::addAreaAtMenu()
 {
     NetworkMap after = m_map;

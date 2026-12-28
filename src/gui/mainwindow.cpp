@@ -174,6 +174,7 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
 
     connect(m_view, &MapView::doorClicked, this,
             [this](int id) { goToMap(doorTarget(id), false); });
+    connect(m_view, &MapView::markClicked, this, &MainWindow::goToMark);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
     connect(m_monitor, &Monitor::reported, this, &MainWindow::reviewAlarms);
     connect(m_alarms, &Alarms::pendingChanged, this, &MainWindow::showAlarms);
@@ -638,6 +639,11 @@ void MainWindow::showLockedMenu(const QPointF &position)
 
 void MainWindow::showMenu(const QPointF &position)
 {
+    const int mark = m_view->mapScene()->markAt(position);
+    if (mark >= 0) {
+        showMarkMenu(mark);
+        return;
+    }
     if (m_editor->isLocked()) {
         showLockedMenu(position);
         return;
@@ -694,6 +700,9 @@ void MainWindow::showMenu(const QPointF &position)
         }
         marks = addMarks(menu, selection.nodes);
     }
+    QHash<const QAction *, std::pair<int, int>> markTargets;
+    if (single && !selection.nodes.isEmpty())
+        addMarkTargets(menu, *selection.nodes.constBegin(), markTargets);
     QHash<const QAction *, QString> moves;
     const MapSelection movable = movableParts(m_editor->map(), selection);
     if (!movable.isEmpty()) {
@@ -747,6 +756,9 @@ void MainWindow::showMenu(const QPointF &position)
         showPing(*nodes.constBegin());
     } else if (chosen && chosen == history) {
         showNodeHistory(*nodes.constBegin());
+    } else if (markTargets.contains(chosen)) {
+        const auto target = markTargets.value(chosen);
+        linkByMark(*nodes.constBegin(), target.first, target.second);
     } else if (moves.contains(chosen)) {
         moveToMap(moves.value(chosen));
     } else if (chosen && chosen == duplicate) {
@@ -1356,9 +1368,6 @@ void MainWindow::moveToMap(const QString &path)
     if (parts.isEmpty())
         return; // it went with the changes discarded
     const QString title = tr("Move to map");
-    if (!confirmCut(title, tr("Move %1?").arg(selectionText()),
-                    cutLinks(m_editor->map(), parts)))
-        return;
     // Read anew: what was written there meanwhile is kept.
     NetworkMap target;
     QString error;
@@ -1368,7 +1377,12 @@ void MainWindow::moveToMap(const QString &path)
     }
     const NetworkMap before = target;
     NetworkMap left = m_editor->map();
-    transferParts(left, target, parts, MapEditor::GRID_STEP);
+    const int toBranch = parseMapFileName(path).branch;
+    const int cut = transferParts(left, target, parts, MapEditor::GRID_STEP,
+                                  parseMapFileName(m_path).branch, toBranch)
+                        .cutLinks;
+    if (!confirmCut(title, tr("Move %1?").arg(selectionText()), cut))
+        return;
     // The other map first: a node may be in both for a moment, never in none.
     bool written = keepOutsideChange(error) && backUp(m_path, error) && backUp(path, error)
                    && MapFile::write(path, target, error);
@@ -1543,8 +1557,126 @@ void MainWindow::takeEditedMap()
     enableEditActions();
 }
 
+void MainWindow::giveMarks()
+{
+    m_marks.clear();
+    QList<SceneMark> drawn;
+    for (const MapNode &node : m_editor->shownMap().nodes) {
+        const QList<NodeMark> marks = m_set.marks(m_shown, node.id);
+        for (const NodeMark &mark : marks) {
+            QString text = mark.name;
+            if (mark.map >= 0 && mark.map != m_shown)
+                text += QStringLiteral(" \u00b7 ") + m_set.maps().at(mark.map).fileName.name;
+            drawn.append({node.id, text, mark.label.isEmpty() ? text : mark.label});
+            m_marks.append(mark);
+        }
+    }
+    m_view->mapScene()->setMarks(drawn);
+}
+
+void MainWindow::goToMark(int mark)
+{
+    const int map = m_marks.value(mark).map;
+    if (map >= 0)
+        goToMap(map, false);
+}
+
+void MainWindow::showMarkMenu(int mark)
+{
+    const NodeMark chosenMark = m_marks.value(mark);
+    const int owner = m_view->mapScene()->markNode(mark);
+    QMenu menu(this);
+    setTextPixels(&menu, EDIT_TEXT_PIXELS);
+    QAction *go = nullptr;
+    QAction *remove = nullptr;
+    if (chosenMark.map >= 0 && chosenMark.map != m_shown)
+        go = menu.addAction(tr("Go to"));
+    if (chosenMark.isOwn && !m_editor->isLocked())
+        remove = menu.addAction(tr("Delete mark"));
+    if (menu.isEmpty())
+        return;
+    const QAction *chosen = menu.exec(QCursor::pos());
+    if (chosen && chosen == go)
+        goToMark(mark);
+    else if (chosen && chosen == remove)
+        m_editor->setMark(owner, QString());
+}
+
+void MainWindow::addMarkTargets(QMenu &menu, int node,
+                                QHash<const QAction *, std::pair<int, int>> &targets)
+{
+    const int index = nodeIndex(m_editor->map(), node);
+    const int id = m_set.joinedId(m_shown, node);
+    const NetworkMap &joined = m_set.joined();
+    const QHash<int, int> parents = nodeParents(joined);
+    // A node has one way to the root.
+    if (index < 0 || !canBeMarkEnd(m_editor->map().nodes.at(index))
+        || !m_editor->map().nodes.at(index).markTo.isEmpty() || id == joined.root
+        || parents.value(id) != NO_NODE)
+        return;
+    QMenu *maps = nullptr;
+    for (int i = 0; i < int(m_set.maps().size()); ++i) {
+        const SetMap &set = m_set.maps().at(i);
+        QMenu *nodes = nullptr;
+        for (const MapNode &other : set.map.nodes) {
+            if (!canBeMarkEnd(other))
+                continue;
+            // Not one that hangs on this node: that would be a ring.
+            int above = set.ids.value(other.id);
+            while (above != NO_NODE && above != id)
+                above = parents.value(above);
+            if (above == id)
+                continue;
+            if (!maps) {
+                maps = menu.addMenu(tr("Link by mark"));
+                setTextPixels(maps, EDIT_TEXT_PIXELS);
+            }
+            if (!nodes) {
+                nodes = maps->addMenu(QString(set.fileName.name)
+                                          .replace(QLatin1Char('&'), QLatin1String("&&")));
+                setTextPixels(nodes, EDIT_TEXT_PIXELS);
+            }
+            targets.insert(nodes->addAction(QString(other.name).replace(
+                               QLatin1Char('&'), QLatin1String("&&"))),
+                           {i, other.id});
+        }
+    }
+}
+
+void MainWindow::linkByMark(int node, int map, int target)
+{
+    if (map == m_shown) {
+        m_editor->addMark(node, target);
+        return;
+    }
+    if (map < 0 || map >= int(m_set.maps().size()) || !leaveMap())
+        return;
+    const QString title = tr("Link by mark");
+    const QString path = m_set.maps().at(map).path;
+    // Read anew: what was written there meanwhile is kept.
+    NetworkMap other;
+    QString error;
+    bool done = MapFile::read(path, other, error);
+    const int index = done ? nodeIndex(other, target) : -1;
+    if (done && index < 0)
+        return; // gone from its file meanwhile
+    QString key;
+    if (done && other.nodes.at(index).key.isEmpty()) {
+        key = ensureKey(other.nodes[index]);
+        done = backUp(path, error) && MapFile::write(path, other, error);
+    } else if (done) {
+        key = other.nodes.at(index).key;
+    }
+    if (!done) {
+        warn(this, title, error);
+        return;
+    }
+    m_editor->setMark(node, key);
+}
+
 void MainWindow::drawEditedMap()
 {
+    giveMarks();
     m_view->redrawMap(m_set.withShortcuts(m_editor->shownMap()));
     showDoors();
     showOrigins();
@@ -1584,6 +1716,10 @@ void MainWindow::showStates()
         for (int each : behind)
             states.append(m_monitor->state(each));
         scene->setNodeState(id, own, gatheredState(own, states), linkState(own, states));
+    }
+    for (int i = 0; i < int(m_marks.size()); ++i) {
+        const NodeMark &mark = m_marks.at(i);
+        scene->setMarkState(i, m_monitor->state(m_set.joinedId(mark.map, mark.node)));
     }
 }
 
@@ -1701,6 +1837,7 @@ void MainWindow::showSetMap()
                                               : QStringLiteral("Pingala"));
     m_savedMap = map;
     m_editor->open(map);
+    giveMarks();
     m_view->setMap(m_set.withShortcuts(map));
     showDoors();
     showOrigins();

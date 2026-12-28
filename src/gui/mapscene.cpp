@@ -41,6 +41,7 @@ void MapScene::setMap(const NetworkMap &map)
     clear();
     m_nodes.clear();
     m_links.clear();
+    m_markItems.clear();
     m_doors.clear();
     m_frames.clear();
     m_map = map;
@@ -67,8 +68,49 @@ void MapScene::setMap(const NetworkMap &map)
     }
     for (const MapLink &link : map.links)
         drawLink(link);
+    drawMarks();
     measure();
     showBlinking();
+}
+
+void MapScene::drawMarks()
+{
+    const double scale = m_map.itemScale();
+    QHash<int, int> counts; // of the marks of each node
+    for (const SceneMark &mark : std::as_const(m_marks))
+        ++counts[mark.node];
+    QHash<int, int> drawn;
+    for (const SceneMark &mark : std::as_const(m_marks)) {
+        const int index = nodeIndex(m_map, mark.node);
+        if (index < 0) {
+            m_markItems.append(nullptr);
+            continue;
+        }
+        const MapNode &node = m_map.nodes.at(index);
+        // One under another, their middle at that of the node.
+        const double offset =
+            (drawn[mark.node]++ - (counts.value(mark.node) - 1) / 2.0) * MarkItem::STEP * scale;
+        MarkItem *item = new MarkItem(mark.text, offset, scale);
+        item->setPos(node.position + QPointF(nodeDrawingRect(node).right() * scale, 0));
+        item->setZValue(NODE_LAYER);
+        addItem(item);
+        m_markItems.append(item);
+    }
+}
+
+void MapScene::setMarkState(int mark, NodeState state)
+{
+    if (MarkItem *item = m_markItems.value(mark))
+        item->setState(state);
+}
+
+int MapScene::markAt(const QPointF &position) const
+{
+    for (int i = 0; i < int(m_markItems.size()); ++i) {
+        if (m_markItems.at(i) && m_markItems.at(i)->isAt(position))
+            return i;
+    }
+    return -1;
 }
 
 void MapScene::measure()

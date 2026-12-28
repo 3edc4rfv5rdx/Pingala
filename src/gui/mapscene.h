@@ -13,7 +13,16 @@ namespace pingala {
 
 class AreaItem;
 class LinkItem;
+class MarkItem;
 class NodeItem;
+
+// A mark as it is drawn: at which node, what it says, and its tool tip.
+struct SceneMark
+{
+    int node = NO_NODE;
+    QString text;
+    QString tip;
+};
 
 // The drawing of a map.
 class MapScene : public QGraphicsScene
@@ -22,6 +31,16 @@ class MapScene : public QGraphicsScene
 
 public:
     explicit MapScene(QObject *parent = nullptr);
+
+    // The marks at the nodes, from the next setMap() on.
+    void setMarks(const QList<SceneMark> &marks) { m_marks = marks; }
+    // The state of the node at the other end of the mark, by its place in
+    // the list.
+    void setMarkState(int mark, pingala::NodeState state);
+    // The place in the list of the mark drawn at 'position'; -1 when none is.
+    int markAt(const QPointF &position) const;
+    QString markTip(int mark) const { return m_marks.value(mark).tip; }
+    int markNode(int mark) const { return m_marks.value(mark).node; }
 
     // Replaces what is shown; every node starts in its initial state.
     void setMap(const NetworkMap &map);
@@ -91,6 +110,7 @@ private:
     // Draws the link, in the place and the state of the one drawn before.
     void drawLink(const MapLink &link);
     void drawUplinkLinks();
+    void drawMarks();
     bool isOfUplink(const MapLink &link) const;
     // The number of its end farther from the root.
     int farEnd(const MapLink &link) const;
@@ -103,6 +123,9 @@ private:
     QHash<int, NodeItem *> m_nodes;
     // By the number of the link's end that is farther from the root.
     QHash<int, LinkItem *> m_links;
+    QList<SceneMark> m_marks;
+    // By the places in m_marks; null for a mark of no node here.
+    QList<MarkItem *> m_markItems;
     bool m_allAddressesShown = false;
     bool m_uplinkLinesShown = false;
     bool m_thinLinks = true;

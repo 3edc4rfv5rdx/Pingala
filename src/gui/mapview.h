@@ -79,6 +79,8 @@ signals:
     void menuWanted(const QPointF &position);
     // A click on a locked map, on a node that leads to another map.
     void doorClicked(int id);
+    // A click on a locked map, on a mark of the scene, by its place there.
+    void markClicked(int mark);
 
 protected:
     // The title fits the map when it is clicked.

@@ -107,6 +107,18 @@ private:
     // when none.
     int doorTarget(int id) const;
     void showDoors();
+    // Gives the scene the marks of the map shown, before it is drawn.
+    void giveMarks();
+    // The menu of a mark: to its other end, and, at the node that holds the
+    // link and on a map not locked, to remove it.
+    void showMarkMenu(int mark);
+    void goToMark(int mark);
+    // The submenu that links the node by a mark, when it hangs on nothing;
+    // what each of its items stands for goes into 'targets'.
+    void addMarkTargets(QMenu &menu, int node,
+                        QHash<const QAction *, std::pair<int, int>> &targets);
+    // Links the node of the map shown to the node 'target' of the map 'map'.
+    void linkByMark(int node, int map, int target);
     // The nodes of the map shown that are among these nodes of the joined
     // map, or have one of them behind them.
     QSet<int> shownOf(const QSet<int> &joinedIds) const;
@@ -262,6 +274,8 @@ private:
     // The maps watched, and which of them is shown; -1 for none.
     MapSet m_set;
     int m_shown = -1;
+    // The marks of the map shown, in the order the scene has them.
+    QList<NodeMark> m_marks;
     // It was shown by followFalls().
     bool m_autoShown = false;
     // The setting, kept here since watchedMap() is asked for often.

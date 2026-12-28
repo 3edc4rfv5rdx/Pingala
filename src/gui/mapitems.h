@@ -123,6 +123,37 @@ private:
     bool m_isPart = false;
 };
 
+// The other end of a link that is no line: a tag beside its node, on a short
+// stub from it, with the name of the node there.
+class MarkItem : public QGraphicsItem
+{
+public:
+    // Its position is where the stub leaves the node; the tag stands
+    // 'offset' lower than that, 'scale' being that of the map's items.
+    MarkItem(const QString &text, double offset, double scale);
+
+    // The room between the middles of two tags of one node, at the usual size.
+    static constexpr double STEP = 30.0;
+
+    // Of the node at the other end.
+    void setState(NodeState state);
+    bool isAt(const QPointF &position) const
+    {
+        return mapRectToScene(m_tag).contains(position);
+    }
+
+    QRectF boundingRect() const override { return m_bounds; }
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+               QWidget *widget) override;
+
+private:
+    QString m_text;
+    QFont m_font;
+    QRectF m_tag;
+    QRectF m_bounds;
+    NodeState m_state = NodeState::Unknown;
+};
+
 // A link between two nodes; it stops short of their drawings.
 class LinkItem : public QGraphicsItem
 {

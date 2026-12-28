@@ -40,6 +40,9 @@ bool hasOnlyWayBack(const NetworkMap &map);
 // no shortcut itself.
 bool canHaveShortcut(const NetworkMap &map, int id);
 
+// The key of the node, given to it when it has none.
+QString ensureKey(MapNode &node);
+
 // Adds a shortcut of the node at 'position', giving the node a key when it has
 // none; returns the number of the shortcut.
 int addShortcut(NetworkMap &map, int id, const QPointF &position);
@@ -63,7 +66,7 @@ bool hasCopyable(const NetworkMap &map, const MapSelection &parts);
 int addNode(NetworkMap &map, MapNode node);
 
 // Whether a link between the two would join two parts of the map: links never
-// close a ring.
+// close a ring. Nor may it give a part a second way to the root, by a mark.
 bool canLink(const NetworkMap &map, int from, int to);
 
 // Removes the selected parts, the links of the removed nodes and the shortcuts
@@ -100,16 +103,22 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
 // every map has its own.
 MapSelection movableParts(const NetworkMap &map, const MapSelection &selection);
 
-// The links that transferParts() cannot keep: those with one end among the parts.
-int cutLinks(const NetworkMap &map, const MapSelection &parts);
+struct Transfer
+{
+    // The new numbers of the nodes by their former ones.
+    QHash<int, int> numbers;
+    // The links that could not be kept.
+    int cutLinks = 0;
+};
 
 // Takes movableParts() from one map to another, with the links between them.
-// The nodes get new numbers. Where they would cover what is there, they go below
+// A link with one end among the parts becomes a pair of marks; one that
+// comes to lie within the branch 'toBranch' or its pill, out of 'fromBranch',
+// stays a link. The nodes get new numbers. Where they would cover what is there, they go below
 // it, by whole steps of 'grid'. In a branch that had only its way back, the top
 // one of them is linked to it, as the first node added there would be.
-// Returns the new numbers of the nodes by their former ones.
-QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
-                              double grid);
+Transfer transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
+                       double grid, int fromBranch = NO_BRANCH, int toBranch = NO_BRANCH);
 
 // Whether what stands in the area can be made a map of its own: there is a
 // node there, and the root is not.
@@ -119,14 +128,15 @@ struct AreaSplit
 {
     // The number of the pill left in the place of the area.
     int pill = NO_NODE;
-    // The links that could not be kept: a pill hangs on one node only.
+    // The links that could not be kept.
     int cutLinks = 0;
 };
 
 // Takes what stands in the area to 'to', the new map of the branch 'branch',
 // which has its way back and nothing else. A pill named 'name' stays in the
-// place of the area, with the links that led there; in 'to' the nodes that
-// hung on a node outside hang on the way back.
+// place of the area, linked to the first node outside that a node of the area
+// hung on; in 'to' the nodes that hung on that one hang on the way back. The
+// other links across the frame become pairs of marks.
 AreaSplit splitArea(NetworkMap &from, NetworkMap &to, int area, int branch, const QString &name,
                     double grid);
 

@@ -29,6 +29,14 @@ int topOf(const QHash<int, int> &parents, int id)
     return id;
 }
 
+// Whether one of the part of the map under 'top' is linked by a mark.
+bool hasMark(const NetworkMap &map, const QHash<int, int> &parents, int top)
+{
+    return std::any_of(map.nodes.cbegin(), map.nodes.cend(), [&](const MapNode &node) {
+        return !node.markTo.isEmpty() && topOf(parents, node.id) == top;
+    });
+}
+
 // A map has one way back.
 bool isCopied(const MapNode &node, const MapSelection &parts)
 {
@@ -107,6 +115,13 @@ bool hasOnlyWayBack(const NetworkMap &map)
               });
 }
 
+QString ensureKey(MapNode &node)
+{
+    if (node.key.isEmpty())
+        node.key = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    return node.key;
+}
+
 bool canHaveShortcut(const NetworkMap &map, int id)
 {
     const int index = nodeIndex(map, id);
@@ -121,8 +136,7 @@ int addShortcut(NetworkMap &map, int id, const QPointF &position)
     if (!canHaveShortcut(map, id))
         return NO_NODE;
     MapNode &original = map.nodes[nodeIndex(map, id)];
-    if (original.key.isEmpty())
-        original.key = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    ensureKey(original);
     MapNode shortcut;
     shortcut.name = original.name;
     shortcut.kind = original.kind;
@@ -161,7 +175,8 @@ bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind)
         return false;
     // A node with shortcuts is no way back: that one is not the node watched.
     return kind != NodeKind::Uplink
-           || (uplinkNode(map) == NO_NODE && !hasParts(map, id) && node.key.isEmpty());
+           || (uplinkNode(map) == NO_NODE && !hasParts(map, id) && node.key.isEmpty()
+               && node.markTo.isEmpty());
 }
 
 bool hasCopyable(const NetworkMap &map, const MapSelection &parts)
@@ -197,7 +212,15 @@ bool canLink(const NetworkMap &map, int from, int to)
         || map.nodes.at(second).isShortcut())
         return false;
     const QHash<int, int> parents = nodeParents(map);
-    return topOf(parents, from) != topOf(parents, to);
+    const int fromTop = topOf(parents, from);
+    const int toTop = topOf(parents, to);
+    if (fromTop == toTop)
+        return false;
+    const bool fromMarked = hasMark(map, parents, fromTop);
+    const bool toMarked = hasMark(map, parents, toTop);
+    const int rootTop = topOf(parents, map.root);
+    return !(fromMarked && (toMarked || toTop == rootTop))
+           && !(toMarked && fromTop == rootTop);
 }
 
 void removeParts(NetworkMap &map, const MapSelection &parts)
@@ -224,10 +247,15 @@ void removeParts(NetworkMap &map, const MapSelection &parts)
         if (!parts.areas.contains(i))
             areas.append(map.areas.at(i));
     }
-    // A part whose whole is gone stays as a node of its own.
+    // A part whose whole is gone stays as a node of its own, and a mark that
+    // led to a gone node goes with it.
     for (MapNode &node : nodes) {
         if (parts.nodes.contains(node.partOf))
             node.partOf = NO_NODE;
+        if (goneKeys.contains(node.markTo)) {
+            node.markTo.clear();
+            node.markLabel.clear();
+        }
     }
     map.nodes = nodes;
     map.links = links;
@@ -386,15 +414,8 @@ MapSelection movableParts(const NetworkMap &map, const MapSelection &selection)
     return parts;
 }
 
-int cutLinks(const NetworkMap &map, const MapSelection &parts)
-{
-    return int(std::count_if(map.links.cbegin(), map.links.cend(), [&parts](const MapLink &link) {
-        return parts.nodes.contains(link.from) != parts.nodes.contains(link.to);
-    }));
-}
-
-QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
-                              double grid)
+Transfer transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
+                       double grid, int fromBranch, int toBranch)
 {
     // What is there, but for the way back: that stands where the view keeps it.
     MapSelection there;
@@ -445,7 +466,47 @@ QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelecti
         const double down = std::ceil((taken.bottom() - frame.top()) / grid + 1) * grid;
         moveParts(to, moved, QPointF(0, down));
     }
-    if (onlyWayBack && top != NO_NODE)
+    // The links across what is moved.
+    int cut = 0;
+    for (const MapLink &link : std::as_const(from.links)) {
+        const bool fromMoved = numbers.contains(link.from);
+        if (fromMoved == numbers.contains(link.to))
+            continue;
+        const int child = parents.value(link.from) == link.to ? link.from : link.to;
+        const int parent = child == link.from ? link.to : link.from;
+        const auto nodeOf = [&](int id) -> MapNode & {
+            return numbers.contains(id) ? to.nodes[nodeIndex(to, numbers.value(id))]
+                                        : from.nodes[nodeIndex(from, id)];
+        };
+        MapNode &below = nodeOf(child);
+        MapNode &above = nodeOf(parent);
+        // Hung on the pill of the branch it goes to: on its way back there.
+        if (numbers.contains(child) && toBranch != NO_BRANCH && above.branch == toBranch
+            && uplink != NO_NODE && canLink(to, uplink, below.id)) {
+            to.links.append(MapLink{uplink, below.id, link.label});
+            continue;
+        }
+        // Hung on the way back, gone to the map of the pill: on the pill.
+        if (numbers.contains(child) && above.kind == NodeKind::Uplink
+            && fromBranch != NO_BRANCH) {
+            const auto door = std::find_if(to.nodes.cbegin(), to.nodes.cend(),
+                                           [fromBranch](const MapNode &node) {
+                                               return node.branch == fromBranch;
+                                           });
+            if (door != to.nodes.cend() && canLink(to, door->id, below.id)) {
+                to.links.append(MapLink{door->id, below.id, link.label});
+                continue;
+            }
+        }
+        if (canBeMarkEnd(below) && canBeMarkEnd(above) && below.markTo.isEmpty()) {
+            below.markTo = ensureKey(above);
+            below.markLabel = link.label;
+        } else {
+            ++cut;
+        }
+    }
+    if (onlyWayBack && top != NO_NODE && to.nodes.at(nodeIndex(to, top)).markTo.isEmpty()
+        && canLink(to, uplink, top))
         to.links.append(MapLink{uplink, top, QString()});
     // Moved, not deleted: the shortcuts left behind still find their nodes.
     for (MapNode &node : from.nodes) {
@@ -453,7 +514,7 @@ QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelecti
             node.key.clear();
     }
     removeParts(from, parts);
-    return numbers;
+    return {numbers, cut};
 }
 
 namespace {
@@ -486,21 +547,19 @@ AreaSplit splitArea(NetworkMap &from, NetworkMap &to, int area, int branch, cons
 {
     const MapArea taken = from.areas.at(area);
     const MapSelection parts = splitParts(from, area);
-    // Those of the links across the frame that lead to the area from the
-    // side of the root, and the others.
+    // The links by which nodes of the area hang on nodes outside.
     const QHash<int, int> parents = nodeParents(from);
     QList<MapLink> entries;
-    QList<MapLink> exits;
     for (const MapLink &link : std::as_const(from.links)) {
         const bool fromInside = parts.nodes.contains(link.from);
         if (fromInside == parts.nodes.contains(link.to))
             continue;
         const int inner = fromInside ? link.from : link.to;
-        const int outer = fromInside ? link.to : link.from;
-        (parents.value(inner) == outer ? entries : exits).append(link);
+        if (parents.value(inner) == (fromInside ? link.to : link.from))
+            entries.append(link);
     }
 
-    const QHash<int, int> numbers = transferParts(from, to, parts, grid);
+    const Transfer moved = transferParts(from, to, parts, grid);
     from.areas.removeOne(taken);
 
     MapNode pill;
@@ -511,35 +570,35 @@ AreaSplit splitArea(NetworkMap &from, NetworkMap &to, int area, int branch, cons
     pill.position = QPointF(std::round(centre.x() / grid), std::round(centre.y() / grid)) * grid;
     AreaSplit split;
     split.pill = addNode(from, pill);
-    // The entries first: the pill hangs on a node nearer to the root.
-    for (MapLink link : entries + exits) {
-        const bool fromInside = parts.nodes.contains(link.from);
-        const int outer = fromInside ? link.to : link.from;
-        (fromInside ? link.from : link.to) = split.pill;
-        link.bends.clear();
-        if (canLink(from, outer, split.pill)) {
-            from.links.append(link);
-        } else if (std::none_of(from.links.cbegin(), from.links.cend(),
-                                [outer, &split](const MapLink &other) {
-                                    return (other.from == outer && other.to == split.pill)
-                                           || (other.to == outer && other.from == split.pill);
-                                })) {
-            ++split.cutLinks;
-        }
-    }
+    split.cutLinks = moved.cutLinks;
+    if (entries.isEmpty())
+        return split;
 
-    if (!entries.isEmpty()) {
-        // In the place of the link transferParts() has made to the way back.
-        const int uplink = uplinkNode(to);
-        to.links.removeIf([uplink](const MapLink &link) {
-            return link.from == uplink || link.to == uplink;
-        });
-        for (const MapLink &link : std::as_const(entries)) {
-            const int inner =
-                numbers.value(parts.nodes.contains(link.from) ? link.from : link.to);
-            if (canLink(to, uplink, inner))
-                to.links.append(MapLink{uplink, inner, link.label});
-        }
+    // The pill hangs where the first of them did.
+    MapLink first = entries.first();
+    const bool fromInside = parts.nodes.contains(first.from);
+    const int outer = fromInside ? first.to : first.from;
+    (fromInside ? first.from : first.to) = split.pill;
+    first.bends.clear();
+    if (!canLink(from, outer, split.pill))
+        return split;
+    from.links.append(first);
+    // In the place of the link transferParts() has made to the way back, and
+    // of the marks of those that hung on the same node.
+    const int uplink = uplinkNode(to);
+    to.links.removeIf([uplink](const MapLink &link) {
+        return link.from == uplink || link.to == uplink;
+    });
+    for (const MapLink &link : std::as_const(entries)) {
+        const bool inside = parts.nodes.contains(link.from);
+        if ((inside ? link.to : link.from) != outer)
+            continue;
+        MapNode &inner =
+            to.nodes[nodeIndex(to, moved.numbers.value(inside ? link.from : link.to))];
+        inner.markTo.clear();
+        inner.markLabel.clear();
+        if (canLink(to, uplink, inner.id))
+            to.links.append(MapLink{uplink, inner.id, link.label});
     }
     return split;
 }

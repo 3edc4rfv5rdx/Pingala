@@ -227,6 +227,37 @@ const MapNode *MapSet::shortcutTarget(const QString &key) const
     return nullptr;
 }
 
+QList<NodeMark> MapSet::marks(int index, int node) const
+{
+    QList<NodeMark> marks;
+    if (index < 0 || index >= int(m_maps.size()))
+        return marks;
+    const QList<MapNode> &nodes = m_maps.at(index).map.nodes;
+    const auto own = std::find_if(nodes.cbegin(), nodes.cend(),
+                                  [node](const MapNode &each) { return each.id == node; });
+    if (own == nodes.cend())
+        return marks;
+    NodeMark above;
+    above.name = QStringLiteral("?");
+    above.label = own->markLabel;
+    above.isOwn = true;
+    QList<NodeMark> below;
+    for (int i = 0; i < int(m_maps.size()); ++i) {
+        for (const MapNode &other : m_maps.at(i).map.nodes) {
+            if (!own->markTo.isEmpty() && above.map < 0 && other.key == own->markTo) {
+                above.map = i;
+                above.node = other.id;
+                above.name = other.name;
+            }
+            if (!own->key.isEmpty() && other.markTo == own->key)
+                below.append({i, other.id, other.name, other.markLabel, false});
+        }
+    }
+    if (!own->markTo.isEmpty())
+        marks.append(above);
+    return marks + below;
+}
+
 int MapSet::indexOf(const QString &path) const
 {
     const QString wanted = absolute(path);
@@ -448,7 +479,11 @@ void MapSet::join()
             joined.to = set.ids.value(link.to);
             m_joined.links.append(joined);
         }
-        if (i > 0 && uplink == NO_NODE && set.ids.contains(map.root)) {
+        const bool rootMarked =
+            std::any_of(map.nodes.cbegin(), map.nodes.cend(), [&map](const MapNode &node) {
+                return node.id == map.root && !node.markTo.isEmpty();
+            });
+        if (i > 0 && uplink == NO_NODE && set.ids.contains(map.root) && !rootMarked) {
             MapLink hanging;
             hanging.from = door;
             hanging.to = set.ids.value(map.root);
@@ -463,6 +498,15 @@ void MapSet::join()
         for (const MapNode &node : set.map.nodes) {
             if (!node.key.isEmpty() && !keys.contains(node.key))
                 keys.insert(node.key, set.ids.value(node.id));
+        }
+    }
+    // A link by marks is a link like the others.
+    for (const SetMap &set : std::as_const(m_maps)) {
+        for (const MapNode &node : set.map.nodes) {
+            const int above = keys.value(node.markTo, NO_NODE);
+            const int id = set.ids.value(node.id, NO_NODE);
+            if (!node.markTo.isEmpty() && above != NO_NODE && id != NO_NODE && above != id)
+                m_joined.links.append(MapLink{above, id, node.markLabel});
         }
     }
     for (SetMap &set : m_maps) {

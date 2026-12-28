@@ -45,6 +45,9 @@ const double LINK_GAP = 3.0;
 const double ARROW_LENGTH = 20.0;
 const double ARROW_HEAD = 8.0;
 const double AREA_CORNER = 10.0;
+// The stub of a mark, and the room round the name in its tag.
+const double MARK_STUB = 18.0;
+const double MARK_PADDING = 8.0;
 // The radius of the opening in the frame of an area where a link crosses it.
 const double FRAME_GAP = 8.0;
 // The pill of a node leading to a branch: lower than the drawings, and at
@@ -719,6 +722,41 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     QRectF rttRect = textSize(m_rtt, rttFont);
     rttRect.moveCenter(m_rttRect.center());
     drawText(painter, rttRect, m_rtt, rttFont);
+}
+
+MarkItem::MarkItem(const QString &text, double offset, double scale)
+    : m_text(text)
+    , m_font(mapFont(qRound(HOST_SIZE * scale), true))
+{
+    const QRectF room = textSize(text, m_font);
+    const double height = room.height() + TEXT_GAP * scale;
+    m_tag = QRectF(MARK_STUB * scale, offset - height / 2,
+                   room.width() + 2 * MARK_PADDING * scale, height);
+    m_bounds = m_tag.united(QRectF(0, 0, 1, 1))
+                   .adjusted(-LINE_MARGIN, -LINE_MARGIN, LINE_MARGIN, LINE_MARGIN);
+}
+
+void MarkItem::setState(NodeState state)
+{
+    if (state == m_state)
+        return;
+    m_state = state;
+    update();
+}
+
+void MarkItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+{
+    Q_UNUSED(option);
+    Q_UNUSED(widget);
+    const StateStyle style = stateStyle(m_state);
+    painter->setPen(linePen(style.color, THIN_LINE_PIXELS));
+    painter->drawLine(QPointF(0, 0), QPointF(m_tag.left(), m_tag.center().y()));
+    painter->setPen(linePen(style.color, LINE_PIXELS));
+    painter->setBrush(style.filled ? style.color : color::BACKGROUND);
+    painter->drawRoundedRect(m_tag, m_tag.height() / 2, m_tag.height() / 2);
+    painter->setFont(m_font);
+    painter->setPen(style.filled ? QColor(Qt::black) : color::TEXT);
+    painter->drawText(m_tag, Qt::AlignCenter | Qt::TextSingleLine, m_text);
 }
 
 LinkItem::LinkItem(const QList<QPointF> &visible, const MapLink &link, double scale,

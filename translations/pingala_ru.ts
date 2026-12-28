@@ -78,6 +78,18 @@
 <context>
     <name>pingala::MainWindow</name>
     <message>
+        <source>Go to</source>
+        <translation>Перейти</translation>
+    </message>
+    <message>
+        <source>Delete mark</source>
+        <translation>Удалить метку</translation>
+    </message>
+    <message>
+        <source>Link by mark</source>
+        <translation>Связать меткой</translation>
+    </message>
+    <message>
         <source>Ping</source>
         <translation>Пинг</translation>
     </message>

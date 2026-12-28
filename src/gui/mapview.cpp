@@ -133,6 +133,11 @@ bool MapView::viewportEvent(QEvent *event)
     if (event->type() != QEvent::ToolTip)
         return QGraphicsView::viewportEvent(event);
     const QHelpEvent *help = static_cast<QHelpEvent *>(event);
+    const int mark = m_scene->markAt(mapToScene(help->pos()));
+    if (mark >= 0 && !viewport()->childAt(help->pos())) {
+        QToolTip::showText(help->globalPos(), m_scene->markTip(mark), viewport());
+        return true;
+    }
     // Nothing of the nodes under a window or a button.
     const int node = viewport()->childAt(help->pos())
                          ? NO_NODE
@@ -378,6 +383,11 @@ void MapView::mouseReleaseEvent(QMouseEvent *event)
 
 void MapView::clickAt(const QPointF &position)
 {
+    const int mark = m_scene->markAt(position);
+    if (mark >= 0) {
+        emit markClicked(mark);
+        return;
+    }
     const int door = m_scene->doorAt(position);
     if (door != NO_NODE) {
         emit doorClicked(door);

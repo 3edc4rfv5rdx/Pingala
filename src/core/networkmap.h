@@ -100,6 +100,11 @@ struct MapNode
     // parts of its own and is not watched; its name and kind are those the
     // node had, for when it is not found. Empty for a node of its own.
     QString shortcutOf;
+    // The key of the node, on any map of the set, that this one is linked to
+    // on the way to the root, when that link is no line but a pair of marks,
+    // and the label of that link; empty for none.
+    QString markTo;
+    QString markLabel;
 
     bool isShortcut() const { return !shortcutOf.isEmpty(); }
 
@@ -175,7 +180,8 @@ inline bool operator==(const MapNode &a, const MapNode &b)
            && a.noAlarm == b.noAlarm
            && a.roundTheClock == b.roundTheClock && a.branch == b.branch
            && a.pillPercent == b.pillPercent && a.partOf == b.partOf && a.key == b.key
-           && a.shortcutOf == b.shortcutOf;
+           && a.shortcutOf == b.shortcutOf && a.markTo == b.markTo
+           && a.markLabel == b.markLabel;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)
@@ -190,9 +196,16 @@ inline bool operator==(const MapLink &a, const MapLink &b)
            && a.labelPlace == b.labelPlace && a.bends == b.bends;
 }
 
+// Whether the node can be at an end of a link by marks: it is no way back and
+// no shortcut.
+inline bool canBeMarkEnd(const MapNode &node)
+{
+    return node.kind != NodeKind::Uplink && !node.isShortcut();
+}
+
 // For every node, the next node on the way from it to the root. The root
-// itself has NO_NODE. In a part of the map not linked to the root, the part's
-// first node takes the root's place.
+// itself has NO_NODE. In a part of the map not linked to the root, the node
+// of it linked by a mark takes the root's place, or else its first node.
 QHash<int, int> nodeParents(const NetworkMap &map);
 
 // The IPv4 address the text stands for, read as it is pinged; 0 when it is

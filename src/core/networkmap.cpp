@@ -43,6 +43,8 @@ const char KEY_PILL_PERCENT[] = "pillPercent";
 const char KEY_PART_OF[] = "partOf";
 const char KEY_KEY[] = "key";
 const char KEY_SHORTCUT_OF[] = "shortcutOf";
+const char KEY_MARK_TO[] = "markTo";
+const char KEY_MARK_LABEL[] = "markLabel";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -123,6 +125,10 @@ QHash<int, int> nodeParents(const NetworkMap &map)
     QList<int> starts;
     if (map.root != NO_NODE)
         starts.append(map.root);
+    for (const MapNode &node : map.nodes) {
+        if (!node.markTo.isEmpty())
+            starts.append(node.id);
+    }
     for (const MapNode &node : map.nodes)
         starts.append(node.id);
 
@@ -432,6 +438,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putUnusual(object, KEY_PART_OF, node.partOf, NO_NODE);
         putOptional(object, KEY_KEY, node.key);
         putOptional(object, KEY_SHORTCUT_OF, node.shortcutOf);
+        putOptional(object, KEY_MARK_TO, node.markTo);
+        putOptional(object, KEY_MARK_LABEL, node.markLabel);
         nodes.append(object);
     }
     QJsonArray links;
@@ -529,6 +537,10 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
             node.host.clear();
             node.branch = NO_BRANCH;
             dropUselessMarks(node);
+        }
+        if (canBeMarkEnd(node)) {
+            node.markTo = reader.optionalString(object, KEY_MARK_TO, where);
+            node.markLabel = reader.optionalString(object, KEY_MARK_LABEL, where);
         }
         groups.insert(node.id, node.id);
         result.nodes.append(node);
