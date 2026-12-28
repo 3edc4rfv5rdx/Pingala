@@ -18,7 +18,13 @@ public:
 
     void setCounts(const StateCounts &counts);
 
+signals:
+    // A click while some nodes are down or poor; with all well it goes to
+    // what is under the line.
+    void problemsWanted();
+
 protected:
+    void mousePressEvent(QMouseEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 private:

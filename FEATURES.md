@@ -43,6 +43,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - Larger and smaller drawings and texts for each map.
 - A wrong or already used address is refused.
 - Shortcuts: a node drawn in a second place, marked with an arrow, on the same map or another, with its state.
+- A click on the counts lists the nodes that are down or poor, to go to one.
 - Find (F3) a node by name or address on all maps.
 - Open in browser in the menu of a node opens its web page.
 - To original in the menu of a shortcut shows its node on its map.

@@ -409,6 +409,18 @@
         <source>Map</source>
         <translation>Карта</translation>
     </message>
+    <message>
+        <source>Problems</source>
+        <translation>Проблеми</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Стан</translation>
+    </message>
+    <message>
+        <source>For</source>
+        <translation>Скільки</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

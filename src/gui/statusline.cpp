@@ -4,6 +4,7 @@
 #include "theme.h"
 
 #include <QEvent>
+#include <QMouseEvent>
 #include <QTime>
 
 namespace pingala {
@@ -30,7 +31,19 @@ StatusLine::StatusLine(QWidget *parent)
 void StatusLine::setCounts(const StateCounts &counts)
 {
     m_counts = counts;
+    const bool problems = counts.down > 0 || counts.degraded > 0;
+    setAttribute(Qt::WA_TransparentForMouseEvents, !problems);
+    if (problems)
+        setCursor(Qt::PointingHandCursor);
+    else
+        unsetCursor();
     showText();
+}
+
+void StatusLine::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton)
+        emit problemsWanted();
 }
 
 void StatusLine::changeEvent(QEvent *event)

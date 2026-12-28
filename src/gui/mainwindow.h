@@ -244,6 +244,8 @@ private:
     void goToNode(int joinedId);
     // Asks which of all the nodes to go to, by its name or address.
     void findNode();
+    // Lists the nodes that are down or poor, to go to one.
+    void showProblems();
     void showNodeHistory(int id);
     // Opens the window that pings the node of the map shown, or brings up the
     // one open already.

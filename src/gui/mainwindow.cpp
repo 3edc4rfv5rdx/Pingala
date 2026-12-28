@@ -865,6 +865,9 @@ void MainWindow::createOverlays()
         button->hide();
     }
     setTextPixels(m_status, OVERLAY_TEXT_PIXELS);
+    // Later: the view must be done with the mouse before a dialog opens.
+    connect(m_status, &StatusLine::problemsWanted, this, &MainWindow::showProblems,
+            Qt::QueuedConnection);
     m_screensaverButton->setText(QString::fromUtf8(SCREENSAVER_SIGN));
     setTextPixels(m_screensaverButton, OVERLAY_TEXT_PIXELS);
     m_screensaverButton->setFlat(true);
@@ -1850,6 +1853,41 @@ void MainWindow::goToNode(int joinedId)
     const int index = m_set.mapOf(joinedId);
     if (index >= 0 && index == m_shown)
         m_view->showNode(m_set.maps().at(index).ids.key(joinedId, NO_NODE));
+}
+
+void MainWindow::showProblems()
+{
+    const QHash<int, HistoryPlace> places = historyPlaces();
+    QList<std::pair<qint64, NodeRow>> found;
+    for (const MapNode &node : m_set.joined().nodes) {
+        const NodeState state = m_monitor->state(node.id);
+        // Those the status line counts.
+        if (node.isSilent() || !places.contains(node.id)
+            || (state != NodeState::Degraded && !isDown(state)))
+            continue;
+        const HistoryPlace place = places.value(node.id);
+        const qint64 age = m_monitor->stats(node.id).stateAgeMs;
+        found.append({age,
+                      {node.id,
+                       {place.node, place.host, place.map, StateText::name(state),
+                        StateText::duration(age)},
+                       stateStyle(state).color}});
+    }
+    // The down first, the newest of each above.
+    std::sort(found.begin(), found.end(), [this](const auto &a, const auto &b) {
+        const bool downA = isDown(m_monitor->state(a.second.id));
+        const bool downB = isDown(m_monitor->state(b.second.id));
+        return downA != downB ? downA : a.first < b.first;
+    });
+    QList<NodeRow> rows;
+    for (const auto &each : std::as_const(found))
+        rows.append(each.second);
+    NodeListDialog dialog(tr("Problems"), tr("Go to"),
+                          {tr("Node"), tr("Address"), tr("Map"), tr("State"), tr("For")}, rows,
+                          false, this);
+    setTextPixels(&dialog, EDIT_TEXT_PIXELS);
+    if (execDialog(dialog) == QDialog::Accepted)
+        goToNode(dialog.chosen());
 }
 
 void MainWindow::findNode()

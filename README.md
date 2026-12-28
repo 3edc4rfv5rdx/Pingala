@@ -11,6 +11,7 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 - **Work hours.** Out of them a screensaver takes the place of the map, and a summary waits for the morning.
 - **History** of the last 30 days, also sent to a syslog server if set.
 - **Ping** window of a node shows the whole way to it, like mtr.
+- **Getting around:** find a node on any map (F3), list what is down by a click on the counts, open the web page of a device.
 - **Full screen**, portable mode, updates from the releases.
 
 The full list is in [FEATURES.md](FEATURES.md).
