@@ -12,6 +12,7 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 - **History** of the last 30 days, also sent to a syslog server if set.
 - **Ping** window of a node shows the whole way to it, like mtr.
 - **Getting around:** find a node on any map (F3), list what is down by a click on the counts, open the web page of a device.
+- **Web page** of the map with Acknowledge, for another computer.
 - **Full screen**, portable mode, updates from the releases.
 
 The full list is in [FEATURES.md](FEATURES.md).

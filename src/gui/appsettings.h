@@ -3,6 +3,7 @@
 #include "alarmtracker.h"
 #include "screenschedule.h"
 #include "statetracker.h"
+#include "webserver.h"
 
 #include <QByteArray>
 #include <QSize>
@@ -54,6 +55,9 @@ public:
     static bool syslogSend();
     static void setSyslogSend(bool send);
     static void setThinLinks(bool thin);
+    // The web page of the map.
+    static WebConfig webConfig();
+    static void setWebConfig(const WebConfig &config);
 
     // No node is asked, as while the maps are being drawn.
     static bool pingPaused();

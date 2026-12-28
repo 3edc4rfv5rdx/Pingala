@@ -29,11 +29,12 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
                                const ScreenSchedule &schedule, const QString &language,
                                bool confirmQuit, bool pingPaused, bool thinLinks,
                                bool oneCopy, bool syslogSend, const QString &syslogServer,
-                               QWidget *parent)
+                               const WebConfig &web, QWidget *parent)
     : FormDialog(parent)
     , m_config(config)
     , m_alarms(alarms)
     , m_schedule(schedule)
+    , m_web(web)
     , m_language(new QComboBox)
 {
     setWindowTitle(tr("Settings"));
@@ -69,6 +70,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_flash = addSwitch(tr("Flash background"), alarms.flash);
     addSound();
     addSchedule();
+    addWeb();
     addFiles();
     // Both stand on the page of the files, under them.
     addScript();
@@ -327,6 +329,16 @@ void SettingsDialog::testSyslog()
     m_syslogTry->send(syslogTestMessage(QDateTime::currentDateTime(), QSysInfo::machineHostName()));
 }
 
+void SettingsDialog::addWeb()
+{
+    addPage(tr("Web"));
+    m_webOn = addSwitch(tr("Web page"), m_web.on);
+    m_webPort = addNumber(tr("Port"), m_web.port, WebConfig().port);
+    m_webPassword = new QLineEdit(m_web.password);
+    m_webPassword->setEchoMode(QLineEdit::Password);
+    addRow(tr("Password"), m_webPassword);
+}
+
 void SettingsDialog::addFiles()
 {
     addPage(tr("Files"));
@@ -398,6 +410,11 @@ void SettingsDialog::accept()
                        alarms.repeatSeconds)
         || !readNumber(m_idle, IDLE_MINUTES_RANGE, schedule.idleMinutes, schedule.idleMinutes))
         return;
+    WebConfig web;
+    if (!readNumber(m_webPort, WEB_PORT_RANGE, web.port, web.port))
+        return;
+    web.on = m_webOn->isChecked();
+    web.password = m_webPassword->text();
     const QString problem = problemOf(m_syslogServer->parentWidget());
     if (!problem.isEmpty()) {
         refuse(m_syslogServer->parentWidget(), problem);
@@ -427,6 +444,7 @@ void SettingsDialog::accept()
     alarms.flash = m_flash->isChecked();
     readSound(alarms);
     m_alarms = alarms;
+    m_web = web;
     FormDialog::accept();
 }
 

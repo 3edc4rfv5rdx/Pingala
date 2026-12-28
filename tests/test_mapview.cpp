@@ -646,7 +646,7 @@ private slots:
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false, true, false, false, false, QString());
+                              false, true, false, false, false, QString(), WebConfig());
         QVERIFY(!dialog.confirmQuit());
         QVERIFY(!dialog.thinLinks());
         QVERIFY(!dialog.oneCopy());
@@ -659,7 +659,7 @@ private slots:
         QList<QLineEdit *> fields;
         for (int i = 0; i < pages->count(); ++i)
             fields += pages->widget(i)->findChildren<QLineEdit *>();
-        QCOMPARE(fields.size(), 17); // two of them belong to the hours
+        QCOMPARE(fields.size(), 19); // two of them belong to the hours
         QCOMPARE(fields.at(0)->text(), QStringLiteral("10"));
         QCOMPARE(fields.at(7)->text(), QStringLiteral("45"));
         fields.at(0)->setText(QStringLiteral("0,5"));
@@ -683,12 +683,12 @@ private slots:
         QCOMPARE(volume->value(), 100);
         volume->setValue(40);
         fields.at(14)->setText(QStringLiteral("3"));
-        QCOMPARE(fields.at(15)->text(), QStringLiteral("/etc/SendTelega.sh"));
-        fields.at(15)->clear(); // no messages
-        fields.at(16)->setText(QStringLiteral("10.0.0"));
+        QCOMPARE(fields.at(17)->text(), QStringLiteral("/etc/SendTelega.sh"));
+        fields.at(17)->clear(); // no messages
+        fields.at(18)->setText(QStringLiteral("10.0.0"));
         dialog.accept(); // no address of a syslog server
         QVERIFY(dialog.result() != QDialog::Accepted);
-        fields.at(16)->setText(QStringLiteral(" log.lan:1514 "));
+        fields.at(18)->setText(QStringLiteral(" log.lan:1514 "));
         QCOMPARE(dialog.syslogServer(), QStringLiteral("log.lan:1514"));
         const QList<QTimeEdit *> hours = dialog.findChildren<QTimeEdit *>();
         QCOMPARE(hours.size(), 2);
@@ -742,7 +742,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true, false, true, true, true, QString())
+                               true, false, true, true, true, QString(), WebConfig())
                     .language()
                     .isEmpty());
     }

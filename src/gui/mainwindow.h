@@ -36,6 +36,9 @@ class Screensaver;
 class SoundButton;
 class StatusLine;
 class Updater;
+class WebServer;
+struct NodeRow;
+struct WebStatus;
 
 class MainWindow : public QMainWindow
 {
@@ -246,6 +249,11 @@ private:
     void findNode();
     // Lists the nodes that are down or poor, to go to one.
     void showProblems();
+    // Those nodes, the down first, the newest of each above.
+    QList<NodeRow> problemRows() const;
+    // What the web page says, and its picture of the map shown, as PNG.
+    WebStatus webStatus() const;
+    QByteArray webPicture() const;
     void showNodeHistory(int id);
     // Opens the window that pings the node of the map shown, or brings up the
     // one open already.
@@ -281,6 +289,7 @@ private:
     SyslogSender *m_syslog;
     PictureShift *m_pictureShift;
     Updater *m_updater;
+    WebServer *m_web = nullptr;
     // In the corner of the map while a newer build is there.
     QLabel *m_updateLabel;
     // The file of the map shown, absolute.

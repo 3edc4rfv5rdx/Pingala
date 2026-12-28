@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: A web page shows the map to another computer and acknowledges alarms
 - N: A click on the counts lists the nodes that are down or poor
 - N: Find in the main menu, F3, looks for a node on all maps
 - N: Open in browser in the menu of a node opens its web page

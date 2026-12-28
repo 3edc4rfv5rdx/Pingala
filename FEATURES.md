@@ -79,6 +79,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 
 ## Program
 
+- A web page with the map, what is down and Acknowledge, for another computer; with a password.
 - English, Ukrainian and Russian.
 - Help in the browser.
 - Settings and files in `~/.Pingala`, or beside the program for a portable copy.

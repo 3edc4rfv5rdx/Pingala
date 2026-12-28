@@ -827,6 +827,22 @@
         <source>Sending</source>
         <translation>Отправка</translation>
     </message>
+    <message>
+        <source>Web</source>
+        <translation>Веб</translation>
+    </message>
+    <message>
+        <source>Web page</source>
+        <translation>Веб-страница</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Пароль</translation>
+    </message>
 </context>
 <context>
     <name>pingala::StatusLine</name>
@@ -1136,6 +1152,13 @@
     <message>
         <source>wrong address</source>
         <translation>неверный адрес</translation>
+    </message>
+</context>
+<context>
+    <name>pingala::WebServer</name>
+    <message>
+        <source>The web page is not served</source>
+        <translation>Веб-страница не открыта</translation>
     </message>
 </context>
 </TS>

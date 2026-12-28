@@ -4,6 +4,7 @@
 #include "formdialog.h"
 #include "screenschedule.h"
 #include "statetracker.h"
+#include "webserver.h"
 
 #include <functional>
 
@@ -31,6 +32,7 @@ public:
                    const ScreenSchedule &schedule, const QString &language,
                    bool confirmQuit, bool pingPaused, bool thinLinks,
                    bool oneCopy, bool syslogSend, const QString &syslogServer,
+                   const WebConfig &web,
                    QWidget *parent = nullptr);
 
     const MonitorConfig &config() const { return m_config; }
@@ -43,6 +45,7 @@ public:
     bool oneCopy() const;
     bool syslogSend() const;
     QString syslogServer() const;
+    const WebConfig &web() const { return m_web; }
 
     void accept() override;
 
@@ -72,12 +75,14 @@ private:
     void testSyslog();
     // Sends a test message by the script typed now.
     void testScript();
+    void addWeb();
     // Where the files are; nothing to change there.
     void addFiles();
 
     MonitorConfig m_config;
     AlarmConfig m_alarms;
     ScreenSchedule m_schedule;
+    WebConfig m_web;
     QComboBox *m_language;
     QCheckBox *m_confirmQuit;
     QCheckBox *m_oneCopy;
@@ -120,6 +125,9 @@ private:
     // Null until the script is tried.
     ScriptNotifier *m_notifier = nullptr;
     QCheckBox *m_notifyAtWork;
+    QCheckBox *m_webOn;
+    QLineEdit *m_webPort;
+    QLineEdit *m_webPassword;
     QCheckBox *m_syslogSend;
     // Null until made: problemOf() is asked of other fields before.
     QLineEdit *m_syslogServer = nullptr;

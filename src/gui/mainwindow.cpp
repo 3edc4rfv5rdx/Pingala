@@ -27,6 +27,7 @@
 #include "theme.h"
 #include "updater.h"
 #include "version.h"
+#include "webserver.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -34,6 +35,7 @@
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDialog>
+#include <QBuffer>
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
@@ -48,6 +50,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPalette>
 #include <QProcess>
 #include <QPushButton>
@@ -88,6 +91,10 @@ const int MENU_BUTTON_GAP = 20;
 // Around the sign of the button of the history, in all.
 const int HISTORY_BUTTON_PADDING = 8;
 const int STATS_INTERVAL_MS = 1000;
+// The picture of the web page: no larger, and no more enlarged than this.
+const QSizeF WEB_PICTURE_SIZE(1920, 1200);
+const double WEB_PICTURE_SCALE = 2.0;
+const double WEB_PICTURE_MARGIN = 20.0;
 
 // The maps in the maps folder, by name.
 QStringList mapFiles()
@@ -214,6 +221,13 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     if (!restoreGeometry(AppSettings::windowGeometry()))
         resize(DEFAULT_WINDOW_SIZE);
     writeProgramEvent(HistoryEvent::Kind::Started);
+
+    m_web = new WebServer([this] { return webStatus(); }, [this] { return webPicture(); }, this);
+    connect(m_web, &WebServer::acknowledgeWanted, m_alarms, &Alarms::acknowledge);
+    connect(m_web, &WebServer::errorChanged, this, &MainWindow::showCondition);
+    // A copy that only draws stands beside the one that serves the page.
+    if (!m_drawOnly)
+        m_web->setConfig(AppSettings::webConfig());
 
     QFont dialogFont = font();
     dialogFont.setPixelSize(EDIT_TEXT_PIXELS);
@@ -385,7 +399,7 @@ void MainWindow::editSettings()
                           language, AppSettings::confirmQuit(), m_pingPaused,
                           AppSettings::thinLinks(),
                           AppSettings::oneCopy(), AppSettings::syslogSend(),
-                          AppSettings::syslogServer(), this);
+                          AppSettings::syslogServer(), AppSettings::webConfig(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) != QDialog::Accepted)
         return;
@@ -398,6 +412,9 @@ void MainWindow::editSettings()
     AppSettings::setSyslogServer(dialog.syslogServer());
     AppSettings::setSyslogSend(dialog.syslogSend());
     applySyslog(dialog.syslogSend(), dialog.syslogServer());
+    AppSettings::setWebConfig(dialog.web());
+    if (!m_drawOnly)
+        m_web->setConfig(dialog.web());
     m_pingPaused = dialog.pingPaused();
     AppSettings::setPingPaused(m_pingPaused);
     m_monitor->setConfig(dialog.config(), watchedMap());
@@ -1855,7 +1872,7 @@ void MainWindow::goToNode(int joinedId)
         m_view->showNode(m_set.maps().at(index).ids.key(joinedId, NO_NODE));
 }
 
-void MainWindow::showProblems()
+QList<NodeRow> MainWindow::problemRows() const
 {
     const QHash<int, HistoryPlace> places = historyPlaces();
     QList<std::pair<qint64, NodeRow>> found;
@@ -1882,9 +1899,49 @@ void MainWindow::showProblems()
     QList<NodeRow> rows;
     for (const auto &each : std::as_const(found))
         rows.append(each.second);
+    return rows;
+}
+
+WebStatus MainWindow::webStatus() const
+{
+    WebStatus status;
+    status.title = mapName(m_path);
+    status.counts = m_status->text();
+    if (!m_banner->text().isEmpty())
+        status.warnings = m_banner->text().split(QLatin1Char('\n'));
+    const QList<NodeRow> problems = problemRows();
+    for (const NodeRow &row : problems)
+        status.problems.append(row.cells.join(QStringLiteral("  ")));
+    if (m_alarms->isPending())
+        status.acknowledge = m_acknowledgeAction->text();
+    return status;
+}
+
+QByteArray MainWindow::webPicture() const
+{
+    MapScene *scene = m_view->mapScene();
+    const double margin = WEB_PICTURE_MARGIN;
+    const QRectF area = scene->itemsBoundingRect().adjusted(-margin, -margin, margin, margin);
+    const double scale = std::min({WEB_PICTURE_SCALE, WEB_PICTURE_SIZE.width() / area.width(),
+                                   WEB_PICTURE_SIZE.height() / area.height()});
+    QImage image((area.size() * scale).toSize(), QImage::Format_RGB32);
+    image.fill(color::BACKGROUND);
+    QPainter painter(&image);
+    painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
+    scene->render(&painter, QRectF(), area);
+    painter.end();
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return png;
+}
+
+void MainWindow::showProblems()
+{
     NodeListDialog dialog(tr("Problems"), tr("Go to"),
-                          {tr("Node"), tr("Address"), tr("Map"), tr("State"), tr("For")}, rows,
-                          false, this);
+                          {tr("Node"), tr("Address"), tr("Map"), tr("State"), tr("For")},
+                          problemRows(), false, this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
     if (execDialog(dialog) == QDialog::Accepted)
         goToNode(dialog.chosen());
@@ -2041,6 +2098,9 @@ void MainWindow::showCondition()
         lines.append(m_syslog->error());
     if (!m_alarms->sound().error().isEmpty())
         lines.append(m_alarms->sound().error());
+    // Asked of before the server is made.
+    if (m_web && !m_web->error().isEmpty())
+        lines.append(m_web->error());
     if (!m_screenAwake->error().isEmpty())
         lines.append(m_screenAwake->error());
     if (!m_historyError.isEmpty())

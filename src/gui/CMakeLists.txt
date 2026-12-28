@@ -35,6 +35,7 @@ add_library(pingala_gui STATIC
     theme.h theme.cpp
     toggleswitch.h toggleswitch.cpp
     updater.h updater.cpp
+    webserver.h webserver.cpp
 )
 target_include_directories(pingala_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(pingala_gui PUBLIC pingala_core pingala_net Qt6::Widgets Qt6::Multimedia

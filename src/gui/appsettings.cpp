@@ -24,6 +24,9 @@ const char KEY_THIN_LINKS[] = "interface/thinLinks";
 const char KEY_ONE_COPY[] = "interface/oneCopy";
 const char KEY_SYSLOG_SERVER[] = "syslog/server";
 const char KEY_SYSLOG_SEND[] = "syslog/send";
+const char KEY_WEB_ON[] = "web/on";
+const char KEY_WEB_PORT[] = "web/port";
+const char KEY_WEB_PASSWORD[] = "web/password";
 const char KEY_PING_PAUSED[] = "ping/paused";
 const char KEY_INTERVAL[] = "ping/intervalSeconds";
 const char KEY_TIMEOUT[] = "ping/timeoutSeconds";
@@ -304,6 +307,22 @@ bool AppSettings::thinLinks()
 void AppSettings::setThinLinks(bool thin)
 {
     writeValue(KEY_THIN_LINKS, thin);
+}
+
+WebConfig AppSettings::webConfig()
+{
+    WebConfig config;
+    config.on = readFlag(KEY_WEB_ON, config.on);
+    config.port = readNumber(KEY_WEB_PORT, config.port, WEB_PORT_RANGE);
+    config.password = readText(KEY_WEB_PASSWORD, config.password);
+    return config;
+}
+
+void AppSettings::setWebConfig(const WebConfig &config)
+{
+    writeValue(KEY_WEB_ON, config.on);
+    writeValue(KEY_WEB_PORT, config.port);
+    writeValue(KEY_WEB_PASSWORD, config.password);
 }
 
 bool AppSettings::pingPaused()
