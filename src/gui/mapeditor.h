@@ -41,6 +41,8 @@ public:
     void setLocked(bool locked);
 
     const MapSelection &selection() const { return m_selection; }
+    // The nodes leading to other maps: what is dragged can be dropped on them.
+    void setDoors(const QSet<int> &ids) { m_doors = ids; }
 
     void press(const QPointF &position, double unitsPerPixel, Qt::KeyboardModifiers modifiers);
     void move(const QPointF &position);
@@ -105,6 +107,8 @@ signals:
     void marksChanged();
     // The properties of the one part selected are to be typed in.
     void propertiesWanted();
+    // The selection was dragged and let go on this door: it has not moved.
+    void droppedOnDoor(int id);
 
 private:
     class Step;
@@ -112,6 +116,9 @@ private:
 
     void pressToSelect(const QPointF &position, Qt::KeyboardModifiers modifiers);
     void commit(const NetworkMap &after, const MapSelection &selection);
+    // The door under the pointer that what is dragged may go through; NO_NODE
+    // when there is none.
+    int dropDoor() const;
     void show(const NetworkMap &map, const MapSelection &selection);
     void select(const MapSelection &selection);
     bool cancelDrag();
@@ -154,6 +161,7 @@ private:
     NetworkMap m_map;
     NetworkMap m_shown;
     MapSelection m_selection;
+    QSet<int> m_doors;
     bool m_locked = false;
     QUndoStack m_undoStack;
     // The kind the next new node gets: that of the last one.

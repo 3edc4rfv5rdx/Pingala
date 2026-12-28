@@ -263,6 +263,13 @@ void MainWindow::createEditMenu()
     // Later: the view must be done with the mouse before a dialog or a menu opens.
     connect(m_editor, &MapEditor::propertiesWanted, this, &MainWindow::editProperties,
             Qt::QueuedConnection);
+    connect(m_editor, &MapEditor::droppedOnDoor, this,
+            [this](int id) {
+                const int target = doorTarget(id);
+                if (target >= 0)
+                    moveToMap(m_set.maps().at(target).path);
+            },
+            Qt::QueuedConnection);
     connect(m_view, &MapView::menuWanted, this, &MainWindow::showMenu, Qt::QueuedConnection);
     connect(m_editor, &MapEditor::selectionChanged, this, &MainWindow::enableEditActions);
     const QUndoStack *steps = &m_editor->undoStack();
@@ -1542,6 +1549,7 @@ void MainWindow::showDoors()
             doors.insert(node.id);
     }
     m_view->mapScene()->setDoors(doors);
+    m_editor->setDoors(doors);
 }
 
 QAction *MainWindow::addDoor(QMenu &menu, const QSet<int> &nodes)

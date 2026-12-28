@@ -24,6 +24,9 @@ const double HANDLE_PIXELS = 24.0;
 const double MIN_GRID_PIXELS = 16.0;
 const int GRID_THINNING = 5;
 const double GRID_LINE_PIXELS = 1.0;
+// The frame of a door to drop on stands this far from its drawing.
+const double DROP_MARGIN = 6.0;
+const double DROP_CORNER = 12.0;
 // The text under a node is pressed on like the node itself.
 const double NODE_TEXT_HEIGHT = 60.0;
 // A new area is made this large, to be resized then.
@@ -687,10 +690,36 @@ void MapEditor::move(const QPointF &position)
     emit marksChanged();
 }
 
+int MapEditor::dropDoor() const
+{
+    const MapSelection moved = movableParts(m_map, m_selection);
+    if (moved.isEmpty())
+        return NO_NODE;
+    for (const MapNode &node : m_map.nodes) {
+        // Not the one taken: the pointer is on it from the start.
+        if (m_doors.contains(node.id) && !moved.nodes.contains(node.id)
+            && !m_grabbed.nodes.contains(node.id)
+            && drawingOnMap(m_map, node).contains(m_pointer))
+            return node.id;
+    }
+    return NO_NODE;
+}
+
 void MapEditor::release()
 {
     const Drag drag = m_drag;
     m_drag = Drag::None;
+    if (drag == Drag::Move && m_moved) {
+        const int door = dropDoor();
+        if (door != NO_NODE) {
+            m_propertiesOnRelease = false;
+            m_shown = m_map; // back until the other map has it
+            emit dragged();
+            emit marksChanged();
+            emit droppedOnDoor(door);
+            return;
+        }
+    }
     switch (drag) {
     case Drag::None:
         break;
@@ -894,6 +923,17 @@ void MapEditor::paintMarks(QPainter *painter, double unitsPerPixel) const
     for (const QPointF &point : points) {
         painter->fillRect(QRectF(point.x() - size / 2, point.y() - size / 2, size, size),
                           color::SELECTION);
+    }
+
+    if (m_drag == Drag::Move && m_moved) {
+        const int door = dropDoor();
+        if (door != NO_NODE) {
+            painter->setPen(linePen(stateStyle(NodeState::Up).color, THICK_LINE_PIXELS));
+            const QRectF rect = drawingOnMap(m_map, m_map.nodes.at(nodeIndex(m_map, door)));
+            painter->drawRoundedRect(
+                rect.adjusted(-DROP_MARGIN, -DROP_MARGIN, DROP_MARGIN, DROP_MARGIN), DROP_CORNER,
+                DROP_CORNER);
+        }
     }
 
     if (m_drag == Drag::Band) {

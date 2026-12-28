@@ -39,7 +39,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - New, edit, link, duplicate and delete; undo and redo.
 - Selection of several items by a frame.
 - Every change is saved at once; the map as it was opened is kept in `bak`.
-- Move to map takes a node, a group or an area to another map of the set.
+- Move to map takes a node, a group or an area to another map of the set, as does dragging them onto a pill.
 - Larger and smaller drawings and texts for each map.
 - A wrong or already used address is refused.
 - Shortcuts: a node drawn in a second place, marked with an arrow, on the same map or another, with its state.

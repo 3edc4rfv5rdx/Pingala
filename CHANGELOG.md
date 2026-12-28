@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Dragging onto a pill or the way back moves to its map
 - F: The arrow of a shortcut is black on white
 - F: A shortcut is marked by an arrow in its upper right corner instead of a dotted frame
 - F: The yellow background flashes three times instead of five
