@@ -346,6 +346,10 @@
         <translation>Будет удалено связей: %1</translation>
     </message>
     <message>
+        <source>Make a map</source>
+        <translation>Сделать картой</translation>
+    </message>
+    <message>
         <source>Make shortcut</source>
         <translation>Сделать ярлык</translation>
     </message>

@@ -61,6 +61,34 @@ private slots:
         QVERIFY(nodeIndex(map, id) < 0);
     }
 
+    void splitsAreas()
+    {
+        NetworkMap map = sampleMap();
+        MapArea area;
+        area.title = QStringLiteral("Office");
+        // Around the node 2, which hangs on the root and has nodes behind it.
+        area.rect = QRectF(map.nodes.at(nodeIndex(map, 2)).position - QPointF(10, 10),
+                           QSizeF(20, 20));
+        map.areas = {area};
+        QVERIFY(canSplitArea(map, 0));
+        QVERIFY(!canSplitArea(map, 1));
+
+        NetworkMap branch;
+        MapNode back;
+        back.kind = NodeKind::Uplink;
+        addNode(branch, back);
+        const AreaSplit split = splitArea(map, branch, 0, 1, QStringLiteral("Office"), 20);
+        QVERIFY(map.areas.isEmpty());
+        QVERIFY(branch.areas.isEmpty());
+        QVERIFY(nodeIndex(map, 2) < 0);
+        QCOMPARE(map.nodes.at(nodeIndex(map, split.pill)).branch, 1);
+        QCOMPARE(split.cutLinks, 0);
+        QCOMPARE(nodeParents(map).value(split.pill), 1);
+        QCOMPARE(nodeParents(map).value(3), split.pill);
+        QCOMPARE(branch.links.size(), 1);
+        QCOMPARE(branch.links.first().from, uplinkNode(branch));
+    }
+
     void refusesRings()
     {
         const NetworkMap map = sampleMap();

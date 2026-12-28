@@ -393,7 +393,8 @@ int cutLinks(const NetworkMap &map, const MapSelection &parts)
     }));
 }
 
-void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, double grid)
+QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
+                              double grid)
 {
     // What is there, but for the way back: that stands where the view keeps it.
     MapSelection there;
@@ -452,6 +453,95 @@ void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, 
             node.key.clear();
     }
     removeParts(from, parts);
+    return numbers;
+}
+
+namespace {
+
+// What leaves the map with the area: its contents, but not the area itself.
+MapSelection splitParts(const NetworkMap &map, int area)
+{
+    MapSelection selection;
+    selection.areas.insert(area);
+    MapSelection parts = movableParts(map, selection);
+    parts.areas.remove(area);
+    return parts;
+}
+
+} // namespace
+
+bool canSplitArea(const NetworkMap &map, int area)
+{
+    if (area < 0 || area >= map.areas.size())
+        return false;
+    const MapSelection parts = splitParts(map, area);
+    return !parts.nodes.contains(map.root)
+           && std::any_of(map.nodes.cbegin(), map.nodes.cend(), [&parts](const MapNode &node) {
+                  return parts.nodes.contains(node.id) && !node.isShortcut();
+              });
+}
+
+AreaSplit splitArea(NetworkMap &from, NetworkMap &to, int area, int branch, const QString &name,
+                    double grid)
+{
+    const MapArea taken = from.areas.at(area);
+    const MapSelection parts = splitParts(from, area);
+    // Those of the links across the frame that lead to the area from the
+    // side of the root, and the others.
+    const QHash<int, int> parents = nodeParents(from);
+    QList<MapLink> entries;
+    QList<MapLink> exits;
+    for (const MapLink &link : std::as_const(from.links)) {
+        const bool fromInside = parts.nodes.contains(link.from);
+        if (fromInside == parts.nodes.contains(link.to))
+            continue;
+        const int inner = fromInside ? link.from : link.to;
+        const int outer = fromInside ? link.to : link.from;
+        (parents.value(inner) == outer ? entries : exits).append(link);
+    }
+
+    const QHash<int, int> numbers = transferParts(from, to, parts, grid);
+    from.areas.removeOne(taken);
+
+    MapNode pill;
+    pill.name = name;
+    pill.kind = NodeKind::Router;
+    pill.branch = branch;
+    const QPointF centre = taken.rect.center();
+    pill.position = QPointF(std::round(centre.x() / grid), std::round(centre.y() / grid)) * grid;
+    AreaSplit split;
+    split.pill = addNode(from, pill);
+    // The entries first: the pill hangs on a node nearer to the root.
+    for (MapLink link : entries + exits) {
+        const bool fromInside = parts.nodes.contains(link.from);
+        const int outer = fromInside ? link.to : link.from;
+        (fromInside ? link.from : link.to) = split.pill;
+        link.bends.clear();
+        if (canLink(from, outer, split.pill)) {
+            from.links.append(link);
+        } else if (std::none_of(from.links.cbegin(), from.links.cend(),
+                                [outer, &split](const MapLink &other) {
+                                    return (other.from == outer && other.to == split.pill)
+                                           || (other.to == outer && other.from == split.pill);
+                                })) {
+            ++split.cutLinks;
+        }
+    }
+
+    if (!entries.isEmpty()) {
+        // In the place of the link transferParts() has made to the way back.
+        const int uplink = uplinkNode(to);
+        to.links.removeIf([uplink](const MapLink &link) {
+            return link.from == uplink || link.to == uplink;
+        });
+        for (const MapLink &link : std::as_const(entries)) {
+            const int inner =
+                numbers.value(parts.nodes.contains(link.from) ? link.from : link.to);
+            if (canLink(to, uplink, inner))
+                to.links.append(MapLink{uplink, inner, link.label});
+        }
+    }
+    return split;
 }
 
 } // namespace pingala

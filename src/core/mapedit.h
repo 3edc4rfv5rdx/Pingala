@@ -2,6 +2,7 @@
 
 #include "networkmap.h"
 
+#include <QHash>
 #include <QPointF>
 #include <QSet>
 #include <QString>
@@ -106,6 +107,27 @@ int cutLinks(const NetworkMap &map, const MapSelection &parts);
 // The nodes get new numbers. Where they would cover what is there, they go below
 // it, by whole steps of 'grid'. In a branch that had only its way back, the top
 // one of them is linked to it, as the first node added there would be.
-void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, double grid);
+// Returns the new numbers of the nodes by their former ones.
+QHash<int, int> transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts,
+                              double grid);
+
+// Whether what stands in the area can be made a map of its own: there is a
+// node there, and the root is not.
+bool canSplitArea(const NetworkMap &map, int area);
+
+struct AreaSplit
+{
+    // The number of the pill left in the place of the area.
+    int pill = NO_NODE;
+    // The links that could not be kept: a pill hangs on one node only.
+    int cutLinks = 0;
+};
+
+// Takes what stands in the area to 'to', the new map of the branch 'branch',
+// which has its way back and nothing else. A pill named 'name' stays in the
+// place of the area, with the links that led there; in 'to' the nodes that
+// hung on a node outside hang on the way back.
+AreaSplit splitArea(NetworkMap &from, NetworkMap &to, int area, int branch, const QString &name,
+                    double grid);
 
 } // namespace pingala

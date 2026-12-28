@@ -346,6 +346,10 @@
         <translation>Буде видалено зв’язків: %1</translation>
     </message>
     <message>
+        <source>Make a map</source>
+        <translation>Зробити картою</translation>
+    </message>
+    <message>
         <source>Make shortcut</source>
         <translation>Зробити ярлик</translation>
     </message>

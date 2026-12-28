@@ -654,6 +654,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *link = nullptr;
     QAction *makeBranch = nullptr;
     QAction *makeShortcut = nullptr;
+    QAction *makeMap = nullptr;
     QAction *straighten = nullptr;
     QAction *ping = nullptr;
     QAction *history = nullptr;
@@ -679,6 +680,9 @@ void MainWindow::showMenu(const QPointF &position)
         if (canHaveShortcut(m_editor->map(), *selection.nodes.constBegin()))
             makeShortcut = menu.addAction(tr("Make shortcut"));
     }
+    if (single && !selection.areas.isEmpty()
+        && canSplitArea(m_editor->map(), *selection.areas.constBegin()))
+        makeMap = menu.addAction(tr("Make a map"));
     const int bentLink =
         single && !selection.links.isEmpty() ? *selection.links.constBegin() : -1;
     if (bentLink >= 0 && !m_editor->map().links.at(bentLink).bends.isEmpty())
@@ -723,6 +727,7 @@ void MainWindow::showMenu(const QPointF &position)
     const QAction *chosen = menu.exec(QCursor::pos());
     // Copied: going to another map ends the menu.
     const QSet<int> nodes = selection.nodes;
+    const QSet<int> areas = selection.areas;
     if (chosen && chosen == door) {
         m_editor->endMenu(false);
         goToMap(doorTarget(*nodes.constBegin()), false);
@@ -734,6 +739,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->startLink();
     } else if (chosen && chosen == makeShortcut) {
         m_editor->makeShortcut(*nodes.constBegin());
+    } else if (chosen && chosen == makeMap) {
+        makeAreaMap(*areas.constBegin());
     } else if (chosen && chosen == straighten) {
         m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == ping) {
@@ -1349,18 +1356,9 @@ void MainWindow::moveToMap(const QString &path)
     if (parts.isEmpty())
         return; // it went with the changes discarded
     const QString title = tr("Move to map");
-    const int cut = cutLinks(m_editor->map(), parts);
-    if (cut > 0) {
-        QMessageBox question(QMessageBox::Question, title,
-                             tr("Move %1?").arg(selectionText()) + QLatin1Char('\n')
-                                 + tr("Links removed: %1").arg(cut),
-                             QMessageBox::Yes | QMessageBox::Cancel, this);
-        question.setTextFormat(Qt::PlainText); // names come from the user
-        question.setDefaultButton(QMessageBox::Yes);
-        setTextPixels(&question, EDIT_TEXT_PIXELS);
-        if (execDialog(question) != QMessageBox::Yes)
-            return;
-    }
+    if (!confirmCut(title, tr("Move %1?").arg(selectionText()),
+                    cutLinks(m_editor->map(), parts)))
+        return;
     // Read anew: what was written there meanwhile is kept.
     NetworkMap target;
     QString error;
@@ -1387,6 +1385,66 @@ void MainWindow::moveToMap(const QString &path)
     }
     m_savedMap = left;
     takeSavedMap();
+}
+
+bool MainWindow::confirmCut(const QString &title, const QString &question, int cut)
+{
+    if (cut <= 0)
+        return true;
+    QMessageBox box(QMessageBox::Question, title,
+                    question + QLatin1Char('\n') + tr("Links removed: %1").arg(cut),
+                    QMessageBox::Yes | QMessageBox::Cancel, this);
+    box.setTextFormat(Qt::PlainText); // names come from the user
+    box.setDefaultButton(QMessageBox::Yes);
+    setTextPixels(&box, EDIT_TEXT_PIXELS);
+    return execDialog(box) == QMessageBox::Yes;
+}
+
+void MainWindow::makeAreaMap(int area)
+{
+    if (m_shown < 0 || !leaveMap() || !canSplitArea(m_editor->map(), area))
+        return;
+    const QString title = tr("Make a map");
+    const QString areaTitle = m_editor->map().areas.at(area).title.simplified();
+    const int number = nextBranchNumber(QFileInfo(m_path).absolutePath());
+    // Tried on copies first, to tell what would be lost.
+    NetworkMap left = m_editor->map();
+    NetworkMap target;
+    MapNode back;
+    back.kind = NodeKind::Uplink;
+    addNode(target, back);
+    const int cut =
+        splitArea(left, target, area, number, areaTitle, MapEditor::GRID_STEP).cutLinks;
+    if (!confirmCut(title, title + QLatin1Char('?'), cut))
+        return;
+    const QString path = createMapFile(title, number, areaTitle);
+    if (path.isEmpty())
+        return;
+
+    QString error;
+    AreaSplit split;
+    left = m_editor->map();
+    // The map at the top of the set becomes a main one.
+    left.isMain = left.isMain || m_set.maps().at(m_shown).parent < 0;
+    bool written = MapFile::read(path, target, error);
+    if (written) {
+        split = splitArea(left, target, area, number, parseMapFileName(path).name,
+                          MapEditor::GRID_STEP);
+        // The new map first: a node may be in both for a moment, never in none.
+        written = keepOutsideChange(error) && backUp(m_path, error)
+                  && MapFile::write(path, target, error) && MapFile::write(m_path, left, error);
+    }
+    if (!written) {
+        QFile::remove(path);
+        showCondition();
+        warn(this, title, error);
+        return;
+    }
+    m_savedMap = left;
+    takeSavedMap();
+    const int branch = m_set.branchAt(m_shown, split.pill);
+    if (branch >= 0)
+        goToMap(branch, false);
 }
 
 bool MainWindow::saveMap()

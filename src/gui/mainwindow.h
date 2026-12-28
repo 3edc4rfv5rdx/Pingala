@@ -92,6 +92,10 @@ private:
     // Takes what is selected to another map of the set, and writes both files;
     // that is no step to be undone, and the steps before it are forgotten.
     void moveToMap(const QString &path);
+    // Makes what stands in the area a map of its own, led to by a pill.
+    void makeAreaMap(int area);
+    // Asks whether to go on, when links are to be removed by it.
+    bool confirmCut(const QString &title, const QString &question, int cut);
     // The maps of the set the nodes can be taken to: not the one shown, nor
     // those behind a branch that goes with them.
     QStringList moveTargets(const QSet<int> &nodes) const;
