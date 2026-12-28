@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The arrow of a shortcut is black on white
 - F: A shortcut is marked by an arrow in its upper right corner instead of a dotted frame
 - F: The yellow background flashes three times instead of five
 - N: Make shortcut in the menu of a node draws it in a second place, with its state

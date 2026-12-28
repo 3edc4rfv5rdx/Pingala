@@ -140,8 +140,8 @@ QPainterPath maintenanceSign()
 void drawShortcutBadge(QPainter *painter, const QRectF &square)
 {
     const QRectF badge(square.right() - BADGE_SIDE, square.top(), BADGE_SIDE, BADGE_SIDE);
-    painter->setPen(QPen(color::TEXT, BADGE_LINE));
-    painter->setBrush(color::BACKGROUND);
+    painter->setPen(QPen(Qt::black, BADGE_LINE));
+    painter->setBrush(color::TEXT);
     painter->drawRoundedRect(badge, BADGE_CORNER, BADGE_CORNER);
     const QPointF tip = badge.center() + QPointF(BADGE_ARROW_REACH, -BADGE_ARROW_REACH);
     painter->drawLine(badge.center() + QPointF(-BADGE_ARROW_REACH, BADGE_ARROW_REACH), tip);
