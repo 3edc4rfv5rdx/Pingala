@@ -228,6 +228,11 @@ private:
     QAction *addDoor(QMenu &menu, const QSet<int> &nodes);
     // The item that pings the one node by itself; null when it has no address.
     QAction *addPing(QMenu &menu, const QSet<int> &nodes);
+    // The item that opens the web page of the one node; null when it has no
+    // address.
+    QAction *addWebPage(QMenu &menu, const QSet<int> &nodes);
+    // Opens it in the browser; a failure is shown.
+    void openWebPage(int id);
     // The item of the history of the one node; null when there is none.
     QAction *addNodeHistory(QMenu &menu, const QSet<int> &nodes);
     // The item that goes from the one shortcut to its node; null when it is

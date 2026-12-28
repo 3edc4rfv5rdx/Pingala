@@ -381,6 +381,14 @@
         <source>Linked to</source>
         <translation>З'єднаний з</translation>
     </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>Відкрити в браузері</translation>
+    </message>
+    <message>
+        <source>Cannot open the browser</source>
+        <translation>Не вдалося відкрити браузер</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

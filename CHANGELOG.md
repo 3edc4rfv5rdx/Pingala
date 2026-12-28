@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Open in browser in the menu of a node opens its web page
 - F: The menu item of a shortcut reads To original
 - N: To original in the menu of a shortcut shows its node, framed for a moment
 - N: A link broken by moving nodes to another map stays as a pair of marks, which can also be made by hand

@@ -617,12 +617,14 @@ void MainWindow::showLockedMenu(const QPointF &position)
     QAction *ping = nullptr;
     QAction *history = nullptr;
     QAction *original = nullptr;
+    QAction *webPage = nullptr;
     if (nodes.isEmpty()) {
         m_editor->endMenu(false); // nothing can be done with the rest
     } else {
         door = addDoor(menu, nodes);
         original = addOriginal(menu, nodes);
         ping = addPing(menu, nodes);
+        webPage = addWebPage(menu, nodes);
         history = addNodeHistory(menu, nodes);
         marks = addMarks(menu, nodes);
         menu.addSeparator();
@@ -636,6 +638,8 @@ void MainWindow::showLockedMenu(const QPointF &position)
         goToOriginal(*nodes.constBegin());
     else if (chosen && chosen == ping)
         showPing(*nodes.constBegin());
+    else if (chosen && chosen == webPage)
+        openWebPage(*nodes.constBegin());
     else if (chosen && chosen == history)
         showNodeHistory(*nodes.constBegin());
     applyMark(marks, chosen);
@@ -667,6 +671,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *makeMap = nullptr;
     QAction *straighten = nullptr;
     QAction *ping = nullptr;
+    QAction *webPage = nullptr;
     QAction *history = nullptr;
     NodeMarks marks;
     QAction *duplicate = nullptr;
@@ -701,6 +706,7 @@ void MainWindow::showMenu(const QPointF &position)
     if (!selection.nodes.isEmpty()) {
         if (single) {
             ping = addPing(menu, selection.nodes);
+            webPage = addWebPage(menu, selection.nodes);
             history = addNodeHistory(menu, selection.nodes);
         }
         marks = addMarks(menu, selection.nodes);
@@ -764,6 +770,8 @@ void MainWindow::showMenu(const QPointF &position)
         m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == ping) {
         showPing(*nodes.constBegin());
+    } else if (chosen && chosen == webPage) {
+        openWebPage(*nodes.constBegin());
     } else if (chosen && chosen == history) {
         showNodeHistory(*nodes.constBegin());
     } else if (markTargets.contains(chosen)) {
@@ -1778,6 +1786,29 @@ QAction *MainWindow::addPing(QMenu &menu, const QSet<int> &nodes)
     if (map.nodes.at(nodeIndex(map, *nodes.constBegin())).host.isEmpty())
         return nullptr;
     return menu.addAction(tr("Ping"));
+}
+
+QAction *MainWindow::addWebPage(QMenu &menu, const QSet<int> &nodes)
+{
+    if (nodes.size() != 1)
+        return nullptr;
+    const NetworkMap &map = m_editor->map();
+    if (map.nodes.at(nodeIndex(map, *nodes.constBegin())).host.isEmpty())
+        return nullptr;
+    return menu.addAction(tr("Open in browser"));
+}
+
+void MainWindow::openWebPage(int id)
+{
+    const NetworkMap &map = m_editor->map();
+    const MapNode &node = map.nodes.at(nodeIndex(map, id));
+    // Devices that want https send the browser there themselves.
+    QUrl url;
+    url.setScheme(QStringLiteral("http"));
+    url.setHost(node.host);
+    if (url.isValid() && QDesktopServices::openUrl(url))
+        return;
+    warn(this, node.name, tr("Cannot open the browser") + QStringLiteral(": ") + node.host);
 }
 
 QAction *MainWindow::addNodeHistory(QMenu &menu, const QSet<int> &nodes)
