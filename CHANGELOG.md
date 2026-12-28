@@ -3,7 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
-- N: Go to original in the menu of a shortcut shows its node, framed for a moment
+- F: The menu item of a shortcut reads To original
+- N: To original in the menu of a shortcut shows its node, framed for a moment
 - N: A link broken by moving nodes to another map stays as a pair of marks, which can also be made by hand
 ## v0.7.142 (2026-12-28)
 - N: Make a map in the menu of an area moves what stands in it to a new branch and leaves a pill

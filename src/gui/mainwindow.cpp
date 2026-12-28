@@ -1796,7 +1796,7 @@ QAction *MainWindow::addOriginal(QMenu &menu, const QSet<int> &nodes)
     const MapNode &node = map.nodes.at(nodeIndex(map, *nodes.constBegin()));
     if (!node.isShortcut() || !m_set.shortcutTarget(node.shortcutOf))
         return nullptr;
-    return menu.addAction(tr("Go to original"));
+    return menu.addAction(tr("To original"));
 }
 
 void MainWindow::goToOriginal(int shortcut)

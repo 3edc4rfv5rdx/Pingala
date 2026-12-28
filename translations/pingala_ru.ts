@@ -362,8 +362,8 @@
         <translation>Сделать картой</translation>
     </message>
     <message>
-        <source>Go to original</source>
-        <translation>Перейти к оригиналу</translation>
+        <source>To original</source>
+        <translation>К оригиналу</translation>
     </message>
     <message>
         <source>Make shortcut</source>
