@@ -92,16 +92,27 @@ struct MapNode
     // no texts under them; NO_NODE for a node of its own. A part has no
     // parts.
     int partOf = NO_NODE;
+    // A name of the node that stays when it is renamed or moved to another
+    // map, given with its first shortcut; empty for the rest.
+    QString key;
+    // The key of the node, on any map of the set, that this one is a shortcut
+    // of: a second drawing of it, with its state. It has no address, links or
+    // parts of its own and is not watched; its name and kind are those the
+    // node had, for when it is not found. Empty for a node of its own.
+    QString shortcutOf;
+
+    bool isShortcut() const { return !shortcutOf.isEmpty(); }
 
     // Its failure is no alarm and is not counted.
     bool isSilent() const { return maintenance || noAlarm; }
 };
 
 // Maintenance, No alarm and Always act on the node watched. A way back is only a second
-// drawing of its pill on the map above: it has no marks of its own.
+// drawing of its pill on the map above, and a shortcut of its node: they have
+// no marks of their own.
 inline bool canBeMarked(const MapNode &node)
 {
-    return node.kind != NodeKind::Uplink;
+    return node.kind != NodeKind::Uplink && !node.isShortcut();
 }
 // Takes the marks off a node that cannot have them.
 void dropUselessMarks(MapNode &node);
@@ -163,7 +174,8 @@ inline bool operator==(const MapNode &a, const MapNode &b)
            && a.limits == b.limits && a.maintenance == b.maintenance
            && a.noAlarm == b.noAlarm
            && a.roundTheClock == b.roundTheClock && a.branch == b.branch
-           && a.pillPercent == b.pillPercent && a.partOf == b.partOf;
+           && a.pillPercent == b.pillPercent && a.partOf == b.partOf && a.key == b.key
+           && a.shortcutOf == b.shortcutOf;
 }
 
 inline bool operator==(const MapArea &a, const MapArea &b)

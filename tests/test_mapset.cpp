@@ -68,6 +68,30 @@ class TestMapSet : public QObject
     Q_OBJECT
 
 private slots:
+    void joinsShortcutsWithTheirNodes()
+    {
+        QTemporaryDir folder;
+        NetworkMap main = mainMap(1);
+        NetworkMap branch = branchMap(true);
+        QVERIFY(addShortcut(main, 1, QPointF(0, 100)) != NO_NODE);
+        const int far = addNode(branch, node(NodeKind::Other, QStringLiteral("Far"), QString()));
+        branch.nodes[nodeIndex(branch, far)].shortcutOf = main.nodes.first().key;
+        write(folder, QStringLiteral("00.Main.json"), main);
+        write(folder, QStringLiteral("01.Office.json"), branch);
+
+        MapSet set;
+        QString error;
+        QVERIFY2(set.load(folder.filePath(QStringLiteral("00.Main.json")), error),
+                 qPrintable(error));
+        // Core, Pill and SW: the shortcuts are no nodes of their own.
+        QCOMPARE(set.joined().nodes.size(), 3);
+        QCOMPARE(set.joinedId(0, 3), set.joinedId(0, 1));
+        QCOMPARE(set.joinedId(1, far), set.joinedId(0, 1));
+        const NetworkMap shown = set.withShortcuts(set.maps().at(1).map);
+        QCOMPARE(shown.nodes.at(nodeIndex(shown, far)).host, QStringLiteral("10.0.0.1"));
+        QVERIFY(!set.behind(0, 2).contains(set.joinedId(0, 1)));
+    }
+
     void renamesMaps()
     {
         MapRename rename;

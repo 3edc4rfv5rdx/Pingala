@@ -171,6 +171,8 @@ private:
     void removeSelected();
     // What is selected, in words.
     QString selectionText() const;
+    // Tells each shortcut of the map shown where its node is.
+    void showOrigins();
     // Of the one part selected; false when the user has cancelled.
     bool editProperties();
     void editSettings();

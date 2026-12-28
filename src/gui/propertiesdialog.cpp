@@ -77,7 +77,7 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
     m_partOf->addItem(QStringLiteral("—"), NO_NODE);
     for (const MapNode &other : map.nodes) {
         if (other.id != node.id && other.partOf == NO_NODE
-            && other.branch == NO_BRANCH && other.kind != NodeKind::Uplink)
+            && other.branch == NO_BRANCH && other.kind != NodeKind::Uplink && !other.isShortcut())
             m_partOf->addItem(other.name, other.id);
     }
     m_partOf->setCurrentIndex(std::max(0, m_partOf->findData(node.partOf)));

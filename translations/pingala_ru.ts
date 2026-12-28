@@ -345,6 +345,22 @@
         <source>Links removed: %1</source>
         <translation>Будет удалено связей: %1</translation>
     </message>
+    <message>
+        <source>Make shortcut</source>
+        <translation>Сделать ярлык</translation>
+    </message>
+    <message>
+        <source>Node not found</source>
+        <translation>Узел не найден</translation>
+    </message>
+    <message>
+        <source>Shortcut of</source>
+        <translation>Ярлык узла</translation>
+    </message>
+    <message>
+        <source>Linked to</source>
+        <translation>Связан с</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>
@@ -363,6 +379,10 @@
     <message>
         <source>a part of a part</source>
         <translation>часть части</translation>
+    </message>
+    <message>
+        <source>a shortcut has no links or parts</source>
+        <translation>у ярлыка нет связей и частей</translation>
     </message>
 </context>
 <context>

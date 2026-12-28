@@ -194,6 +194,39 @@ void MapSet::load(const QString &path, const NetworkMap &map)
     build(path, &map, indexOf(path) < 0 ? QString() : m_maps.first().path, error);
 }
 
+NetworkMap MapSet::withShortcuts(const NetworkMap &map) const
+{
+    NetworkMap shown = map;
+    for (MapNode &node : shown.nodes) {
+        if (!node.isShortcut())
+            continue;
+        const MapNode *original = shortcutTarget(node.shortcutOf);
+        if (!original)
+            continue;
+        MapNode drawn = *original;
+        drawn.id = node.id;
+        drawn.position = node.position;
+        drawn.partOf = NO_NODE;
+        drawn.pillPercent = node.pillPercent;
+        drawn.branch = NO_BRANCH;
+        drawn.key.clear();
+        drawn.shortcutOf = node.shortcutOf;
+        node = drawn;
+    }
+    return shown;
+}
+
+const MapNode *MapSet::shortcutTarget(const QString &key) const
+{
+    for (const SetMap &set : m_maps) {
+        for (const MapNode &node : set.map.nodes) {
+            if (node.key == key)
+                return &node;
+        }
+    }
+    return nullptr;
+}
+
 int MapSet::indexOf(const QString &path) const
 {
     const QString wanted = absolute(path);
@@ -237,7 +270,7 @@ QList<int> MapSet::behind(int index, int node) const
         }
         const int uplink = uplinkNode(branch.map);
         for (const MapNode &each : branch.map.nodes) {
-            if (each.id != uplink && !each.isSilent())
+            if (each.id != uplink && !each.isShortcut() && !each.isSilent())
                 ids.append(branch.ids.value(each.id));
         }
     }
@@ -393,6 +426,8 @@ void MapSet::join()
                 set.ids.insert(node.id, door);
                 continue;
             }
+            if (node.isShortcut())
+                continue; // told its node below
             MapNode joined = node;
             joined.id = registered(set.path, node.id);
             if (i > 0)
@@ -413,7 +448,7 @@ void MapSet::join()
             joined.to = set.ids.value(link.to);
             m_joined.links.append(joined);
         }
-        if (i > 0 && uplink == NO_NODE && !map.nodes.isEmpty()) {
+        if (i > 0 && uplink == NO_NODE && set.ids.contains(map.root)) {
             MapLink hanging;
             hanging.from = door;
             hanging.to = set.ids.value(map.root);
@@ -422,6 +457,20 @@ void MapSet::join()
     }
     if (!m_maps.isEmpty())
         m_joined.root = m_maps.first().ids.value(m_maps.first().map.root, NO_NODE);
+    // A shortcut goes by the number of its node, on whatever map that is.
+    QHash<QString, int> keys;
+    for (const SetMap &set : std::as_const(m_maps)) {
+        for (const MapNode &node : set.map.nodes) {
+            if (!node.key.isEmpty() && !keys.contains(node.key))
+                keys.insert(node.key, set.ids.value(node.id));
+        }
+    }
+    for (SetMap &set : m_maps) {
+        for (const MapNode &node : std::as_const(set.map.nodes)) {
+            if (node.isShortcut())
+                set.ids.insert(node.id, keys.value(node.shortcutOf, NO_NODE));
+        }
+    }
 }
 
 } // namespace pingala

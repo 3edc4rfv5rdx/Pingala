@@ -108,6 +108,11 @@ public:
     // -1 when it is not in the set.
     int indexOf(const QString &path) const;
     const NetworkMap &joined() const { return m_joined; }
+    // 'map' as it is drawn: each shortcut with all that its node is, in its own
+    // place. Never to be saved.
+    NetworkMap withShortcuts(const NetworkMap &map) const;
+    // The node of the set with that key; null when none has it.
+    const MapNode *shortcutTarget(const QString &key) const;
     // What is wrong with the branches, for the user: those that are missing
     // or cannot be read.
     const QStringList &problems() const { return m_problems; }

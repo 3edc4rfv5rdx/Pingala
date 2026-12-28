@@ -28,6 +28,8 @@ const double GRID_LINE_PIXELS = 1.0;
 const double NODE_TEXT_HEIGHT = 60.0;
 // A new area is made this large, to be resized then.
 const QSizeF NEW_AREA_SIZE(12 * MapEditor::GRID_STEP, 8 * MapEditor::GRID_STEP);
+// A shortcut is put this far from its node.
+const QPointF SHORTCUT_SHIFT(6 * MapEditor::GRID_STEP, 0);
 // Copies are put this far from the originals.
 const QPointF COPY_SHIFT(2 * MapEditor::GRID_STEP, 2 * MapEditor::GRID_STEP);
 
@@ -221,6 +223,13 @@ void MapEditor::changeNode(const MapNode &node, bool isRoot)
         return;
     NetworkMap after = m_map;
     after.nodes[index] = node;
+    // What its shortcuts here are called when it is not found.
+    for (MapNode &other : after.nodes) {
+        if (other.isShortcut() && other.shortcutOf == node.key) {
+            other.name = node.name;
+            other.kind = node.kind;
+        }
+    }
     placeParts(after);
     if (isRoot)
         after.root = node.id;
@@ -780,7 +789,7 @@ void MapEditor::addNodeAtMenu()
     node.position = onGrid(m_menuAt);
     node.name = tr("Node");
     const int uplink = uplinkNode(after);
-    const bool isFirst = uplink != NO_NODE && after.nodes.size() == 1;
+    const bool isFirst = hasOnlyWayBack(after);
     const int id = addNode(after, node);
     if (isFirst)
         after.links.append(MapLink{uplink, id, QString()});
@@ -815,6 +824,17 @@ void MapEditor::makeBranch(int node, int branch, const QString &name, bool makeM
     door.branch = branch;
     door.name = name;
     commit(after, m_selection);
+}
+
+void MapEditor::makeShortcut(int node)
+{
+    if (!canHaveShortcut(m_map, node))
+        return;
+    NetworkMap after = m_map;
+    const QPointF place = m_map.nodes.at(nodeIndex(m_map, node)).position + SHORTCUT_SHIFT;
+    MapSelection selection;
+    selection.nodes.insert(addShortcut(after, node, onGrid(place)));
+    commit(after, selection);
 }
 
 void MapEditor::addAreaAtMenu()

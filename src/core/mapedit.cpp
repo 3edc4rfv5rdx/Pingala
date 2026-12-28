@@ -2,6 +2,7 @@
 
 #include <QHash>
 #include <QRegularExpression>
+#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -98,6 +99,38 @@ int uplinkNode(const NetworkMap &map)
     return NO_NODE;
 }
 
+bool hasOnlyWayBack(const NetworkMap &map)
+{
+    return uplinkNode(map) != NO_NODE
+           && std::all_of(map.nodes.cbegin(), map.nodes.cend(), [](const MapNode &node) {
+                  return node.kind == NodeKind::Uplink || node.isShortcut();
+              });
+}
+
+bool canHaveShortcut(const NetworkMap &map, int id)
+{
+    const int index = nodeIndex(map, id);
+    if (index < 0)
+        return false;
+    const MapNode &node = map.nodes.at(index);
+    return node.kind != NodeKind::Uplink && node.branch == NO_BRANCH && !node.isShortcut();
+}
+
+int addShortcut(NetworkMap &map, int id, const QPointF &position)
+{
+    if (!canHaveShortcut(map, id))
+        return NO_NODE;
+    MapNode &original = map.nodes[nodeIndex(map, id)];
+    if (original.key.isEmpty())
+        original.key = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    MapNode shortcut;
+    shortcut.name = original.name;
+    shortcut.kind = original.kind;
+    shortcut.shortcutOf = original.key;
+    shortcut.position = position;
+    return addNode(map, shortcut);
+}
+
 bool hasParts(const NetworkMap &map, int id)
 {
     return std::any_of(map.nodes.cbegin(), map.nodes.cend(),
@@ -111,7 +144,7 @@ bool canLeadToBranch(const NetworkMap &map, int id)
         return false;
     const MapNode &node = map.nodes.at(index);
     if (node.branch != NO_BRANCH || node.partOf != NO_NODE || node.kind == NodeKind::Uplink
-        || node.kind == NodeKind::Ilo || node.kind == NodeKind::Interface)
+        || node.isShortcut() || node.kind == NodeKind::Ilo || node.kind == NodeKind::Interface)
         return false;
     return !hasParts(map, id);
 }
@@ -126,7 +159,9 @@ bool canBeOfKind(const NetworkMap &map, int id, NodeKind kind)
         return true;
     if (node.branch != NO_BRANCH)
         return false;
-    return kind != NodeKind::Uplink || (uplinkNode(map) == NO_NODE && !hasParts(map, id));
+    // A node with shortcuts is no way back: that one is not the node watched.
+    return kind != NodeKind::Uplink
+           || (uplinkNode(map) == NO_NODE && !hasParts(map, id) && node.key.isEmpty());
 }
 
 bool hasCopyable(const NetworkMap &map, const MapSelection &parts)
@@ -146,7 +181,9 @@ int addNode(NetworkMap &map, MapNode node)
     node.id = int(used.size()) + 1;
     while (used.contains(node.id))
         ++node.id;
-    if (map.nodes.isEmpty())
+    // A shortcut is the root only while there is nothing else.
+    const int root = nodeIndex(map, map.root);
+    if (root < 0 || (map.nodes.at(root).isShortcut() && !node.isShortcut()))
         map.root = node.id;
     map.nodes.append(node);
     return node.id;
@@ -154,7 +191,10 @@ int addNode(NetworkMap &map, MapNode node)
 
 bool canLink(const NetworkMap &map, int from, int to)
 {
-    if (nodeIndex(map, from) < 0 || nodeIndex(map, to) < 0)
+    const int first = nodeIndex(map, from);
+    const int second = nodeIndex(map, to);
+    if (first < 0 || second < 0 || map.nodes.at(first).isShortcut()
+        || map.nodes.at(second).isShortcut())
         return false;
     const QHash<int, int> parents = nodeParents(map);
     return topOf(parents, from) != topOf(parents, to);
@@ -162,9 +202,14 @@ bool canLink(const NetworkMap &map, int from, int to)
 
 void removeParts(NetworkMap &map, const MapSelection &parts)
 {
+    QSet<QString> goneKeys;
+    for (const MapNode &node : std::as_const(map.nodes)) {
+        if (parts.nodes.contains(node.id) && !node.key.isEmpty())
+            goneKeys.insert(node.key);
+    }
     QList<MapNode> nodes;
     for (const MapNode &node : std::as_const(map.nodes)) {
-        if (!parts.nodes.contains(node.id))
+        if (!parts.nodes.contains(node.id) && !goneKeys.contains(node.shortcutOf))
             nodes.append(node);
     }
     QList<MapLink> links;
@@ -187,8 +232,13 @@ void removeParts(NetworkMap &map, const MapSelection &parts)
     map.nodes = nodes;
     map.links = links;
     map.areas = areas;
-    if (nodeIndex(map, map.root) < 0)
-        map.root = map.nodes.isEmpty() ? NO_NODE : map.nodes.first().id;
+    if (nodeIndex(map, map.root) < 0) {
+        const auto own = std::find_if(map.nodes.cbegin(), map.nodes.cend(),
+                                      [](const MapNode &node) { return !node.isShortcut(); });
+        map.root = own != map.nodes.cend()   ? own->id
+                   : map.nodes.isEmpty()     ? NO_NODE
+                                             : map.nodes.first().id;
+    }
 }
 
 MapSelection withContents(const NetworkMap &map, const MapSelection &selection)
@@ -282,6 +332,7 @@ MapSelection copyParts(NetworkMap &map, const MapSelection &parts, const QPointF
         copy.branch = NO_BRANCH;
         copy.pillPercent = USUAL_ITEM_PERCENT;
         copy.host = addressStart(node.host);
+        copy.key.clear(); // its shortcuts are those of the original
         const int id = addNode(map, copy);
         numbers.insert(node.id, id);
         copies.nodes.insert(id);
@@ -354,7 +405,7 @@ void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, 
         there.areas.insert(i);
     const QRectF taken = frameOf(to, there);
     const int uplink = uplinkNode(to);
-    const bool onlyWayBack = uplink != NO_NODE && to.nodes.size() == 1;
+    const bool onlyWayBack = hasOnlyWayBack(to);
 
     const QHash<int, int> parents = nodeParents(from);
     MapSelection moved;
@@ -366,7 +417,7 @@ void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, 
         const int id = addNode(to, node);
         numbers.insert(node.id, id);
         moved.nodes.insert(id);
-        if (top == NO_NODE && node.partOf == NO_NODE
+        if (top == NO_NODE && node.partOf == NO_NODE && !node.isShortcut()
             && !parts.nodes.contains(parents.value(node.id)))
             top = id;
     }
@@ -395,6 +446,11 @@ void transferParts(NetworkMap &from, NetworkMap &to, const MapSelection &parts, 
     }
     if (onlyWayBack && top != NO_NODE)
         to.links.append(MapLink{uplink, top, QString()});
+    // Moved, not deleted: the shortcuts left behind still find their nodes.
+    for (MapNode &node : from.nodes) {
+        if (parts.nodes.contains(node.id))
+            node.key.clear();
+    }
     removeParts(from, parts);
 }
 

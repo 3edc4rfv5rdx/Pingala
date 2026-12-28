@@ -41,6 +41,8 @@ const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
 const char KEY_BRANCH[] = "branch";
 const char KEY_PILL_PERCENT[] = "pillPercent";
 const char KEY_PART_OF[] = "partOf";
+const char KEY_KEY[] = "key";
+const char KEY_SHORTCUT_OF[] = "shortcutOf";
 const char KEY_X[] = "x";
 const char KEY_Y[] = "y";
 const char KEY_WIDTH[] = "width";
@@ -428,6 +430,8 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putUnusual(object, KEY_BRANCH, node.branch, NO_BRANCH);
         putUnusual(object, KEY_PILL_PERCENT, node.pillPercent, USUAL_ITEM_PERCENT);
         putUnusual(object, KEY_PART_OF, node.partOf, NO_NODE);
+        putOptional(object, KEY_KEY, node.key);
+        putOptional(object, KEY_SHORTCUT_OF, node.shortcutOf);
         nodes.append(object);
     }
     QJsonArray links;
@@ -519,13 +523,24 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
             reader.optionalInteger(object, KEY_PILL_PERCENT, where, MIN_ITEM_PERCENT,
                                    MAX_ITEM_PERCENT, USUAL_ITEM_PERCENT);
         node.partOf = reader.optionalInteger(object, KEY_PART_OF, where, 1, INT_MAX, NO_NODE);
+        node.key = reader.optionalString(object, KEY_KEY, where);
+        node.shortcutOf = reader.optionalString(object, KEY_SHORTCUT_OF, where);
+        if (node.isShortcut()) {
+            node.host.clear();
+            node.branch = NO_BRANCH;
+            dropUselessMarks(node);
+        }
         groups.insert(node.id, node.id);
         result.nodes.append(node);
     }
     // Parts, once all the nodes they may name are known.
     QHash<int, int> partOf; // by the numbers of the nodes
-    for (const MapNode &node : std::as_const(result.nodes))
+    QSet<int> shortcuts;
+    for (const MapNode &node : std::as_const(result.nodes)) {
         partOf.insert(node.id, node.partOf);
+        if (node.isShortcut())
+            shortcuts.insert(node.id);
+    }
     for (int i = 0; reader.ok() && i < int(result.nodes.size()); ++i) {
         const int whole = result.nodes.at(i).partOf;
         if (whole == NO_NODE)
@@ -536,6 +551,8 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
             reader.fail(where, tr("no such node"));
         else if (whole == result.nodes.at(i).id || partOf.value(whole) != NO_NODE)
             reader.fail(where, tr("a part of a part"));
+        else if (shortcuts.contains(whole) || shortcuts.contains(result.nodes.at(i).id))
+            reader.fail(where, tr("a shortcut has no links or parts"));
     }
 
     const QList<QJsonObject> links = reader.optionalObjectList(root, KEY_LINKS, QString());
@@ -555,6 +572,8 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
                 reader, bends.at(k),
                 JsonReader::pathOf(JsonReader::pathOf(where, KEY_BENDS), k)));
         }
+        if (reader.ok() && (shortcuts.contains(link.from) || shortcuts.contains(link.to)))
+            reader.fail(where, tr("a shortcut has no links or parts"));
         if (reader.ok()) {
             const int fromGroup = groupOf(groups, link.from);
             const int toGroup = groupOf(groups, link.to);

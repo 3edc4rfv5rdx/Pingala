@@ -55,6 +55,9 @@ const double PILL_MIN_WIDTH = 1.25 * SQUARE_HALF;
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
 
+// Of the dotted frame of a shortcut, inside the square of a node.
+const double SHORTCUT_INSET = 1.0;
+
 // A sign over a drawing has a black edge, which keeps it apart from the lines
 // under it.
 const double SIGN_EDGE = 3.0;
@@ -475,6 +478,7 @@ NodeItem::NodeItem(const MapNode &node, int parts)
     , m_maintenance(node.maintenance)
     , m_noAlarm(node.noAlarm)
     , m_roundTheClock(node.roundTheClock)
+    , m_shortcut(node.isShortcut())
 {
     setPos(node.position);
 
@@ -606,9 +610,9 @@ void NodeItem::setStats(const NodeStats &stats)
     }
 
     QStringList lines = {QLatin1String("<b>") + m_name.toHtmlEscaped() + QLatin1String("</b>")};
-    for (const QString &text : {m_host, m_note}) {
+    for (const QString &text : {m_origin, m_host, m_note}) {
         if (!text.isEmpty())
-            lines.append(text.toHtmlEscaped());
+            lines.append(text.toHtmlEscaped().replace(QLatin1Char('\n'), QLatin1String("<br>")));
     }
     lines.append(StateText::name(m_state) + QLatin1String(", ")
                  + StateText::duration(stats.stateAgeMs));
@@ -671,6 +675,15 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
+        if (m_shortcut) {
+            QPen dots = linePen(drawing, THICK_LINE_PIXELS);
+            dots.setStyle(Qt::DotLine);
+            painter->setPen(dots);
+            painter->drawRoundedRect(m_square.adjusted(SHORTCUT_INSET, SHORTCUT_INSET,
+                                                       -SHORTCUT_INSET, -SHORTCUT_INSET),
+                                     SQUARE_CORNER, SQUARE_CORNER);
+            painter->setPen(linePen(drawing, style.linePixels));
+        }
         if (!m_boardText.isEmpty()) {
             painter->setFont(boardFont());
             painter->setPen(drawing);

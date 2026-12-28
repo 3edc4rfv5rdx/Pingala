@@ -39,6 +39,28 @@ private slots:
         QCOMPARE(map.root, 1);
     }
 
+    void makesShortcuts()
+    {
+        NetworkMap map = sampleMap();
+        const int id = addShortcut(map, 2, QPointF(0, 100));
+        QVERIFY(id != NO_NODE);
+        const MapNode shortcut = map.nodes.at(nodeIndex(map, id));
+        QVERIFY(shortcut.isShortcut());
+        QCOMPARE(shortcut.shortcutOf, map.nodes.at(nodeIndex(map, 2)).key);
+        QVERIFY(!canHaveShortcut(map, id));
+        QVERIFY(!canLink(map, 4, id));
+        QCOMPARE(map.root, 1);
+
+        // It goes with its node, but not when the node only moves to another map.
+        NetworkMap left = map;
+        NetworkMap other;
+        transferParts(left, other, MapSelection{{2}, {}, {}}, 20);
+        QVERIFY(nodeIndex(left, id) >= 0);
+        QCOMPARE(other.nodes.first().key, shortcut.shortcutOf);
+        removeParts(map, MapSelection{{2}, {}, {}});
+        QVERIFY(nodeIndex(map, id) < 0);
+    }
+
     void refusesRings()
     {
         const NetworkMap map = sampleMap();

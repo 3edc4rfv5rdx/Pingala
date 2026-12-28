@@ -268,6 +268,12 @@ QRectF MapScene::nodeBody(int id) const
     return node ? node->bodyOnMap() : QRectF();
 }
 
+void MapScene::setNodeOrigin(int id, const QString &origin)
+{
+    if (NodeItem *node = m_nodes.value(id))
+        node->setOrigin(origin);
+}
+
 void MapScene::setNodeStats(int id, const NodeStats &stats)
 {
     if (NodeItem *node = m_nodes.value(id))

@@ -48,6 +48,8 @@ public:
     void doubleClick(const QPointF &position, double unitsPerPixel,
                      Qt::KeyboardModifiers modifiers);
 
+    // Adds a shortcut of the node beside it and selects it.
+    void makeShortcut(int node);
     // Selects what a menu opened at the position is about; it has no handles
     // until the menu is done with.
     void selectForMenu(const QPointF &position, double unitsPerPixel);

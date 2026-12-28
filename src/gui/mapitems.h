@@ -62,6 +62,8 @@ public:
     // the branch behind it.
     NodeState shownState() const { return m_shown; }
     void setState(NodeState state, NodeState shown);
+    // Said in the tool tip of a shortcut, with the next setStats().
+    void setOrigin(const QString &origin) { m_origin = origin; }
     // The numbers under the drawing and in the tool tip.
     void setStats(const NodeStats &stats);
     void setAddressShown(bool shown);
@@ -91,6 +93,7 @@ private:
     QString m_boardText;
     QString m_host;
     QString m_note;
+    QString m_origin;
     QString m_rtt;
     // Null for a node that is no pill.
     QRectF m_pill;
@@ -114,6 +117,8 @@ private:
     bool m_maintenance;
     bool m_noAlarm;
     bool m_roundTheClock;
+    // Drawn within a dotted frame.
+    bool m_shortcut;
     bool m_dim = false;
     bool m_isPart = false;
 };

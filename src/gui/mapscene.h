@@ -37,6 +37,9 @@ public:
                       pingala::NodeState link);
 
     void setNodeStats(int id, const NodeStats &stats);
+    // What the tool tip of a shortcut says of its node, with the next
+    // setNodeStats().
+    void setNodeOrigin(int id, const QString &origin);
     QList<int> nodeIds() const { return m_nodes.keys(); }
 
     // The nodes that blink, in this map and the next ones, and whether they

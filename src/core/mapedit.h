@@ -32,6 +32,17 @@ int nodeIndex(const NetworkMap &map, int id);
 // NO_NODE when there is none.
 int uplinkNode(const NetworkMap &map);
 
+// Whether the map has its way back and no other node of its own.
+bool hasOnlyWayBack(const NetworkMap &map);
+
+// Whether a shortcut of the node can be made: it is no way back, no pill and
+// no shortcut itself.
+bool canHaveShortcut(const NetworkMap &map, int id);
+
+// Adds a shortcut of the node at 'position', giving the node a key when it has
+// none; returns the number of the shortcut.
+int addShortcut(NetworkMap &map, int id, const QPointF &position);
+
 // Whether other nodes are parts of this one.
 bool hasParts(const NetworkMap &map, int id);
 
@@ -54,8 +65,8 @@ int addNode(NetworkMap &map, MapNode node);
 // close a ring.
 bool canLink(const NetworkMap &map, int from, int to);
 
-// Removes the selected parts and the links of the removed nodes. When the
-// root goes, the first node left takes its place; a part of a node removed
+// Removes the selected parts, the links of the removed nodes and the shortcuts
+// of them on this map. When the root goes, the first node left takes its place; a part of a node removed
 // is left as a node of its own.
 void removeParts(NetworkMap &map, const MapSelection &parts);
 

@@ -318,7 +318,8 @@ void MainWindow::lockMap(bool locked)
 
 QString MainWindow::selectionText() const
 {
-    const NetworkMap &map = m_editor->map();
+    // A shortcut goes by the name its node has now.
+    const NetworkMap map = m_set.withShortcuts(m_editor->map());
     const MapSelection &selection = m_editor->selection();
     const auto nameOf = [&map](int id) { return map.nodes.at(nodeIndex(map, id)).name; };
     if (selection.count() != 1)
@@ -351,6 +352,12 @@ bool MainWindow::editProperties()
 {
     if (!m_hasMap || m_editor->isLocked() || m_editor->selection().count() != 1)
         return false;
+    // A shortcut has nothing of its own to set.
+    for (int id : m_editor->selection().nodes) {
+        const NetworkMap &map = m_editor->map();
+        if (map.nodes.at(nodeIndex(map, id)).isShortcut())
+            return false;
+    }
     // The nodes of this map the dialog knows itself.
     QHash<QString, QString> taken;
     for (const MapNode &node : m_set.joined().nodes) {
@@ -639,6 +646,7 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *edit = nullptr;
     QAction *link = nullptr;
     QAction *makeBranch = nullptr;
+    QAction *makeShortcut = nullptr;
     QAction *straighten = nullptr;
     QAction *ping = nullptr;
     QAction *history = nullptr;
@@ -649,13 +657,20 @@ void MainWindow::showMenu(const QPointF &position)
     QAction *addBranch = nullptr;
     QAction *addArea = nullptr;
     door = addDoor(menu, selection.nodes);
-    if (single)
+    const bool shortcut =
+        single && !selection.nodes.isEmpty()
+        && m_editor->map()
+               .nodes.at(nodeIndex(m_editor->map(), *selection.nodes.constBegin()))
+               .isShortcut();
+    if (single && !shortcut)
         edit = menu.addAction(tr("Edit"));
-    if (single && !selection.nodes.isEmpty()) {
+    if (single && !shortcut && !selection.nodes.isEmpty()) {
         link = menu.addAction(tr("Link"));
         link->setEnabled(m_editor->map().nodes.size() > 1);
         if (canLeadToBranch(m_editor->map(), *selection.nodes.constBegin()))
             makeBranch = menu.addAction(tr("Make a branch"));
+        if (canHaveShortcut(m_editor->map(), *selection.nodes.constBegin()))
+            makeShortcut = menu.addAction(tr("Make shortcut"));
     }
     const int bentLink =
         single && !selection.links.isEmpty() ? *selection.links.constBegin() : -1;
@@ -710,6 +725,8 @@ void MainWindow::showMenu(const QPointF &position)
         editProperties();
     } else if (chosen && chosen == link) {
         m_editor->startLink();
+    } else if (chosen && chosen == makeShortcut) {
+        m_editor->makeShortcut(*nodes.constBegin());
     } else if (chosen && chosen == straighten) {
         m_editor->straightenLink(bentLink);
     } else if (chosen && chosen == ping) {
@@ -898,6 +915,8 @@ QHash<int, HistoryPlace> MainWindow::historyPlaces() const
             if (index < 0)
                 continue;
             const MapNode &node = setMap.map.nodes.at(index);
+            if (node.isShortcut())
+                continue;
             places.insert(it.value(), HistoryPlace{setMap.fileName.name, node.name, node.host});
         }
     }
@@ -1461,11 +1480,32 @@ void MainWindow::takeEditedMap()
 
 void MainWindow::drawEditedMap()
 {
-    m_view->redrawMap(m_editor->shownMap());
+    m_view->redrawMap(m_set.withShortcuts(m_editor->shownMap()));
     showDoors();
+    showOrigins();
     showStates();
     showTitle();
     showStats();
+}
+
+void MainWindow::showOrigins()
+{
+    const NetworkMap &joined = m_set.joined();
+    const QHash<int, int> parents = nodeParents(joined);
+    for (const MapNode &node : m_editor->map().nodes) {
+        if (!node.isShortcut())
+            continue;
+        const int id = m_set.joinedId(m_shown, node.id);
+        const int index = nodeIndex(joined, id);
+        QString origin = tr("Node not found");
+        if (index >= 0) {
+            origin = withPlace(tr("Shortcut of"), joined.nodes.at(index).name);
+            const int parent = nodeIndex(joined, parents.value(id));
+            if (parent >= 0)
+                origin += QLatin1Char('\n') + withPlace(tr("Linked to"), joined.nodes.at(parent).name);
+        }
+        m_view->mapScene()->setNodeOrigin(node.id, origin);
+    }
 }
 
 void MainWindow::showStates()
@@ -1595,8 +1635,9 @@ void MainWindow::showSetMap()
                                               : QStringLiteral("Pingala"));
     m_savedMap = map;
     m_editor->open(map);
-    m_view->setMap(map);
+    m_view->setMap(m_set.withShortcuts(map));
     showDoors();
+    showOrigins();
     showStates(); // what rests is not merely unknown
     showAlarms();
     showTitle();
