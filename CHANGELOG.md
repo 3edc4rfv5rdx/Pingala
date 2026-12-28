@@ -3,8 +3,9 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A shortcut is marked by an arrow in its upper right corner instead of a dotted frame
 - F: The yellow background flashes three times instead of five
-- N: Make shortcut in the menu of a node draws it in a second place, in a dotted frame, with its state
+- N: Make shortcut in the menu of a node draws it in a second place, with its state
 - F: The history button reads [ H ] in bold and stands next to the menu button
 - F: Open, Fit and Acknowledge are gone from the main menu, their keys stay
 - N: The button H between the menu button and the map name opens the history

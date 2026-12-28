@@ -117,7 +117,7 @@ private:
     bool m_maintenance;
     bool m_noAlarm;
     bool m_roundTheClock;
-    // Drawn within a dotted frame.
+    // Drawn with an arrow in its upper right corner.
     bool m_shortcut;
     bool m_dim = false;
     bool m_isPart = false;

@@ -55,8 +55,13 @@ const double PILL_MIN_WIDTH = 1.25 * SQUARE_HALF;
 // map units than their width; the bounds leave this much for them.
 const double LINE_MARGIN = 16.0;
 
-// Of the dotted frame of a shortcut, inside the square of a node.
-const double SHORTCUT_INSET = 1.0;
+// The badge of a shortcut, in the upper right corner of its square: its side
+// and the arrow in it, up and to the right.
+const double BADGE_SIDE = 18.0;
+const double BADGE_CORNER = 3.0;
+const double BADGE_LINE = 2.0;
+const double BADGE_ARROW_REACH = 4.5;
+const double BADGE_ARROW_HEAD = 6.0;
 
 // A sign over a drawing has a black edge, which keeps it apart from the lines
 // under it.
@@ -129,6 +134,19 @@ QPainterPath maintenanceSign()
         .translate(MAINTENANCE_PLACE.x(), MAINTENANCE_PLACE.y())
         .rotate(45)
         .map(head.subtracted(jaw).united(handle));
+}
+
+// The mark of a shortcut at the upper right corner of 'square'.
+void drawShortcutBadge(QPainter *painter, const QRectF &square)
+{
+    const QRectF badge(square.right() - BADGE_SIDE, square.top(), BADGE_SIDE, BADGE_SIDE);
+    painter->setPen(QPen(color::TEXT, BADGE_LINE));
+    painter->setBrush(color::BACKGROUND);
+    painter->drawRoundedRect(badge, BADGE_CORNER, BADGE_CORNER);
+    const QPointF tip = badge.center() + QPointF(BADGE_ARROW_REACH, -BADGE_ARROW_REACH);
+    painter->drawLine(badge.center() + QPointF(-BADGE_ARROW_REACH, BADGE_ARROW_REACH), tip);
+    painter->drawPolyline(QPolygonF({tip - QPointF(BADGE_ARROW_HEAD, 0), tip,
+                                     tip + QPointF(0, BADGE_ARROW_HEAD)}));
 }
 
 void drawSign(QPainter *painter, const QPainterPath &sign, const QColor &color)
@@ -675,15 +693,6 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setPen(linePen(drawing, style.linePixels));
         painter->setBrush(Qt::NoBrush);
         painter->drawPath(m_icon);
-        if (m_shortcut) {
-            QPen dots = linePen(drawing, THICK_LINE_PIXELS);
-            dots.setStyle(Qt::DotLine);
-            painter->setPen(dots);
-            painter->drawRoundedRect(m_square.adjusted(SHORTCUT_INSET, SHORTCUT_INSET,
-                                                       -SHORTCUT_INSET, -SHORTCUT_INSET),
-                                     SQUARE_CORNER, SQUARE_CORNER);
-            painter->setPen(linePen(drawing, style.linePixels));
-        }
         if (!m_boardText.isEmpty()) {
             painter->setFont(boardFont());
             painter->setPen(drawing);
@@ -694,6 +703,9 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     }
     if (style.questionMark)
         drawSign(painter, questionSign().translated(questionShift), color::QUESTION);
+    // Over the question mark, which reaches into its corner.
+    if (m_shortcut)
+        drawShortcutBadge(painter, m_square);
     if (m_maintenance)
         drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
     drawText(painter, m_noteRect, m_note, mapFont(HOST_SIZE, false));

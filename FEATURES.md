@@ -42,7 +42,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - Move to map takes a node, a group or an area to another map of the set.
 - Larger and smaller drawings and texts for each map.
 - A wrong or already used address is refused.
-- Shortcuts: a node drawn in a second place, in a dotted frame, on the same map or another, with its state.
+- Shortcuts: a node drawn in a second place, marked with an arrow, on the same map or another, with its state.
 
 ## Branches
 
