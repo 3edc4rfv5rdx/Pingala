@@ -389,6 +389,26 @@
         <source>Cannot open the browser</source>
         <translation>Не удалось открыть браузер</translation>
     </message>
+    <message>
+        <source>Fi&amp;nd</source>
+        <translation>&amp;Найти</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Поиск</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Узел</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Карта</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapFile</name>

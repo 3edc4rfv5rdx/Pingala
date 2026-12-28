@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Find in the main menu, F3, looks for a node on all maps
 - N: Open in browser in the menu of a node opens its web page
 - F: The menu item of a shortcut reads To original
 - N: To original in the menu of a shortcut shows its node, framed for a moment

@@ -20,6 +20,7 @@ add_library(pingala_gui STATIC
     mapitems.h mapitems.cpp
     mapscene.h mapscene.cpp
     mapview.h mapview.cpp
+    nodelistdialog.h nodelistdialog.cpp
     nodeicons.h nodeicons.cpp
     pictureshift.h pictureshift.cpp
     pingdialog.h pingdialog.cpp

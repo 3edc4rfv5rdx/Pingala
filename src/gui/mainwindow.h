@@ -240,6 +240,10 @@ private:
     QAction *addOriginal(QMenu &menu, const QSet<int> &nodes);
     // Shows the map of the node of the shortcut, with the node in the middle.
     void goToOriginal(int shortcut);
+    // The same for a node of the joined map; nothing for one that is not.
+    void goToNode(int joinedId);
+    // Asks which of all the nodes to go to, by its name or address.
+    void findNode();
     void showNodeHistory(int id);
     // Opens the window that pings the node of the map shown, or brings up the
     // one open already.
@@ -346,6 +350,7 @@ private:
     QAction *m_fullScreenAction = nullptr;
     QAction *m_quitAction = nullptr;
     QAction *m_settingsAction = nullptr;
+    QAction *m_findAction = nullptr;
     QAction *m_historyAction = nullptr;
     QAction *m_helpAction = nullptr;
     QAction *m_aboutAction = nullptr;

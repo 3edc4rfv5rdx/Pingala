@@ -28,15 +28,6 @@ const char TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
 // So many lines of what cannot be read are shown; the rest are counted.
 const int SHOWN_ERRORS = 5;
 
-// Each column as wide as its texts, and some room beside them.
-void fitColumns(QTableWidget *table)
-{
-    table->resizeColumnsToContents();
-    const int room = 2 * table->fontMetrics().height();
-    for (int column = 0; column < table->columnCount(); ++column)
-        table->setColumnWidth(column, table->columnWidth(column) + room);
-}
-
 QTableWidgetItem *stateItem(NodeState state)
 {
     QTableWidgetItem *item = new QTableWidgetItem(StateText::name(state));

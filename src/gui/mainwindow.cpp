@@ -11,6 +11,7 @@
 #include "mapview.h"
 #include "monitor.h"
 #include "networkmap.h"
+#include "nodelistdialog.h"
 #include "pictureshift.h"
 #include "pingdialog.h"
 #include "propertiesdialog.h"
@@ -833,6 +834,9 @@ void MainWindow::createMenus()
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
     m_acknowledgeAction->setEnabled(false);
     addActions({open, m_fitAction, m_acknowledgeAction});
+    m_findAction = m_mainMenu->addAction(QString(), this, &MainWindow::findNode);
+    // Ctrl+F is Fit.
+    m_findAction->setShortcut(QKeySequence(Qt::Key_F3));
     m_historyAction = m_mainMenu->addAction(QString(), this, [this] { showHistory(); });
     m_settingsAction = m_mainMenu->addAction(QString(), this, &MainWindow::editSettings);
     m_mainMenu->addSeparator();
@@ -1190,6 +1194,7 @@ void MainWindow::retranslate()
     m_fullScreenAction->setText(tr("F&ull screen"));
     m_quitAction->setText(tr("&Quit"));
     m_settingsAction->setText(tr("&Settings"));
+    m_findAction->setText(tr("Fi&nd"));
     m_historyAction->setText(tr("&History"));
     m_helpAction->setText(tr("Hel&p"));
     m_aboutAction->setText(aboutTitle());
@@ -1834,11 +1839,33 @@ void MainWindow::goToOriginal(int shortcut)
 {
     const NetworkMap &map = m_editor->map();
     const QString key = map.nodes.at(nodeIndex(map, shortcut)).shortcutOf;
-    goToMap(m_set.placeOfKey(key).first, false);
-    // Looked up again: the map may have stayed, or lost changes discarded.
     const auto place = m_set.placeOfKey(key);
-    if (place.first >= 0 && place.first == m_shown)
-        m_view->showNode(place.second);
+    goToNode(m_set.joinedId(place.first, place.second));
+}
+
+void MainWindow::goToNode(int joinedId)
+{
+    goToMap(m_set.mapOf(joinedId), false);
+    // Looked up again: the map may have stayed, or lost changes discarded.
+    const int index = m_set.mapOf(joinedId);
+    if (index >= 0 && index == m_shown)
+        m_view->showNode(m_set.maps().at(index).ids.key(joinedId, NO_NODE));
+}
+
+void MainWindow::findNode()
+{
+    const QHash<int, HistoryPlace> places = historyPlaces();
+    QList<NodeRow> rows;
+    for (auto it = places.cbegin(); it != places.cend(); ++it)
+        rows.append({it.key(), {it->node, it->host, it->map}, QColor()});
+    std::sort(rows.begin(), rows.end(), [](const NodeRow &a, const NodeRow &b) {
+        return a.cells.first().localeAwareCompare(b.cells.first()) < 0;
+    });
+    NodeListDialog dialog(tr("Find"), tr("Go to"), {tr("Node"), tr("Address"), tr("Map")}, rows,
+                          true, this);
+    setTextPixels(&dialog, EDIT_TEXT_PIXELS);
+    if (execDialog(dialog) == QDialog::Accepted)
+        goToNode(dialog.chosen());
 }
 
 void MainWindow::showNodeHistory(int id)
