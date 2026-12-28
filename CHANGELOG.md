@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.7.142 (2026-12-28)
 - N: Make a map in the menu of an area moves what stands in it to a new branch and leaves a pill
 - N: Dragging onto a pill or the way back moves to its map
 - F: The arrow of a shortcut is black on white
