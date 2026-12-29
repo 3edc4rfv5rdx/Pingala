@@ -128,7 +128,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
         QCOMPARE(file.readLine().trimmed(), QByteArray("time,event,map,node,address,from,to,lasted_s,reason"));
         QCOMPARE(file.readLine().trimmed(),
-                 QByteArray("2026-12-01 08:00:00,state,Main,\"SW, 2 floor\",10.0.0.1,up,down,28801"));
+                 QByteArray("2026-12-01 08:00:00,state,Main,\"SW, 2 floor\",10.0.0.1,up,down,28801,"));
 
         QStringList errors;
         QCOMPARE(HistoryFiles::read(folder, november.date(), december.date(), errors), written);
