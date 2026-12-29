@@ -1,48 +1,247 @@
 {
-  "type": "pingala-map",
-  "format": 1,
-  "root": 2,
-  "nodes": [
-    { "id": 1, "name": "Internet", "host": "8.8.8.8", "kind": "internet", "x": 0, "y": -340 },
-    { "id": 2, "name": "Router", "host": "192.168.1.1", "kind": "router", "x": 0, "y": -160 },
-    { "id": 3, "name": "WAN", "kind": "interface", "x": 0, "y": -116, "partOf": 2 },
-    { "id": 4, "name": "SW-Servers", "host": "192.168.1.2", "kind": "switch", "x": -420, "y": 40 },
-    { "id": 5, "name": "SW-Office", "host": "192.168.1.3", "kind": "switch", "x": 180, "y": 40 },
-    { "id": 6, "name": "Wi-Fi router", "host": "192.168.1.4", "kind": "wifi", "x": 620, "y": 40 },
-    { "id": 7, "name": "Server", "host": "192.168.1.10", "kind": "server", "x": -720, "y": 250 },
-    { "id": 8, "name": "Hypervisor", "host": "192.168.1.11", "kind": "hypervisor", "x": -520, "y": 250 },
-    { "id": 9, "name": "iLO", "host": "192.168.1.12", "kind": "ilo", "x": -520, "y": 291, "partOf": 8 },
-    { "id": 10, "name": "Backup", "host": "192.168.1.13", "kind": "backup", "x": -320, "y": 250 },
-    { "id": 11, "name": "NAS", "host": "192.168.1.14", "kind": "nas", "x": -120, "y": 250 },
-    { "id": 12, "name": "Mail", "host": "192.168.1.20", "kind": "vm", "x": -620, "y": 460 },
-    { "id": 13, "name": "Web", "host": "192.168.1.21", "kind": "vm", "x": -420, "y": 460 },
-    { "id": 14, "name": "PC-1", "host": "192.168.1.101", "kind": "computer", "x": 80, "y": 250 },
-    { "id": 15, "name": "PC-2", "host": "192.168.1.102", "kind": "computer", "x": 240, "y": 250 },
-    { "id": 16, "name": "Printer", "host": "192.168.1.30", "kind": "other", "x": 400, "y": 250 },
-    { "id": 17, "name": "Access point", "host": "192.168.1.5", "kind": "ap", "x": 560, "y": 250 },
-    { "id": 18, "name": "TV", "host": "192.168.1.40", "kind": "tv", "x": 720, "y": 250 }
-  ],
-  "links": [
-    { "from": 1, "to": 2, "label": "WAN" },
-    { "from": 1, "to": 3 },
-    { "from": 2, "to": 4, "label": "10G" },
-    { "from": 2, "to": 5, "label": "1G" },
-    { "from": 2, "to": 6, "label": "1G" },
-    { "from": 4, "to": 7 },
-    { "from": 4, "to": 8 },
-    { "from": 4, "to": 9 },
-    { "from": 4, "to": 10 },
-    { "from": 4, "to": 11 },
-    { "from": 8, "to": 12 },
-    { "from": 8, "to": 13 },
-    { "from": 5, "to": 14 },
-    { "from": 5, "to": 15 },
-    { "from": 5, "to": 16 },
-    { "from": 6, "to": 17 },
-    { "from": 6, "to": 18 }
-  ],
-  "areas": [
-    { "title": "Server room", "x": -820, "y": -30, "width": 800, "height": 580 },
-    { "title": "Office", "x": 10, "y": -30, "width": 460, "height": 370 }
-  ]
+    "areas": [
+        {
+            "height": 370,
+            "title": "Server room",
+            "titleX": 17,
+            "titleY": 1,
+            "width": 620,
+            "x": -640,
+            "y": -30
+        },
+        {
+            "height": 370,
+            "title": "Office",
+            "titleX": 96,
+            "titleY": 3,
+            "width": 460,
+            "x": 10,
+            "y": -30
+        }
+    ],
+    "format": 1,
+    "links": [
+        {
+            "from": 1,
+            "label": "WAN",
+            "labelPlace": 70,
+            "to": 2
+        },
+        {
+            "from": 1,
+            "to": 3
+        },
+        {
+            "from": 2,
+            "label": "10G",
+            "to": 4
+        },
+        {
+            "from": 2,
+            "label": "1G",
+            "to": 5
+        },
+        {
+            "from": 2,
+            "label": "1G",
+            "to": 6
+        },
+        {
+            "from": 4,
+            "to": 7
+        },
+        {
+            "from": 4,
+            "to": 8
+        },
+        {
+            "from": 4,
+            "to": 9
+        },
+        {
+            "from": 4,
+            "to": 10
+        },
+        {
+            "from": 4,
+            "to": 11
+        },
+        {
+            "from": 8,
+            "to": 12
+        },
+        {
+            "from": 8,
+            "to": 13
+        },
+        {
+            "from": 5,
+            "to": 14
+        },
+        {
+            "from": 5,
+            "to": 15
+        },
+        {
+            "from": 5,
+            "to": 16
+        },
+        {
+            "from": 6,
+            "to": 17
+        },
+        {
+            "from": 6,
+            "to": 18
+        }
+    ],
+    "nodes": [
+        {
+            "host": "8.8.8.8",
+            "id": 1,
+            "kind": "internet",
+            "name": "Internet",
+            "x": -540,
+            "y": -180
+        },
+        {
+            "host": "192.168.1.1",
+            "id": 2,
+            "kind": "router",
+            "name": "Router",
+            "x": -260,
+            "y": -140
+        },
+        {
+            "id": 3,
+            "kind": "interface",
+            "name": "WAN",
+            "partOf": 2,
+            "x": -260,
+            "y": -96
+        },
+        {
+            "host": "192.168.1.2",
+            "id": 4,
+            "kind": "switch",
+            "name": "SW-Servers",
+            "x": -340,
+            "y": 40
+        },
+        {
+            "host": "192.168.1.3",
+            "id": 5,
+            "kind": "switch",
+            "name": "SW-Office",
+            "x": 240,
+            "y": 60
+        },
+        {
+            "host": "192.168.1.4",
+            "id": 6,
+            "kind": "wifi",
+            "name": "Wi-Fi router",
+            "x": 20,
+            "y": -180
+        },
+        {
+            "host": "192.168.1.10",
+            "id": 7,
+            "kind": "server",
+            "name": "Server",
+            "x": -580,
+            "y": 60
+        },
+        {
+            "host": "192.168.1.11",
+            "id": 8,
+            "kind": "hypervisor",
+            "name": "Hypervisor",
+            "x": -440,
+            "y": 180
+        },
+        {
+            "host": "192.168.1.12",
+            "id": 9,
+            "kind": "ilo",
+            "name": "iLO",
+            "partOf": 8,
+            "x": -440,
+            "y": 221
+        },
+        {
+            "host": "192.168.1.13",
+            "id": 10,
+            "kind": "backup",
+            "name": "Backup",
+            "x": -200,
+            "y": 120
+        },
+        {
+            "host": "192.168.1.14",
+            "id": 11,
+            "kind": "nas",
+            "name": "NAS",
+            "x": -80,
+            "y": 40
+        },
+        {
+            "host": "192.168.1.20",
+            "id": 12,
+            "kind": "vm",
+            "name": "Mail",
+            "x": -580,
+            "y": 200
+        },
+        {
+            "host": "192.168.1.21",
+            "id": 13,
+            "kind": "vm",
+            "name": "Web",
+            "x": -280,
+            "y": 220
+        },
+        {
+            "host": "192.168.1.101",
+            "id": 14,
+            "kind": "computer",
+            "name": "PC-1",
+            "x": 80,
+            "y": 250
+        },
+        {
+            "host": "192.168.1.102",
+            "id": 15,
+            "kind": "computer",
+            "name": "PC-2",
+            "x": 240,
+            "y": 250
+        },
+        {
+            "host": "192.168.1.30",
+            "id": 16,
+            "kind": "other",
+            "name": "Printer",
+            "x": 400,
+            "y": 250
+        },
+        {
+            "host": "192.168.1.5",
+            "id": 17,
+            "kind": "ap",
+            "name": "Access point",
+            "x": 300,
+            "y": -160
+        },
+        {
+            "host": "192.168.1.40",
+            "id": 18,
+            "kind": "tv",
+            "name": "TV",
+            "x": 180,
+            "y": -120
+        }
+    ],
+    "root": 2,
+    "type": "pingala-map"
 }
