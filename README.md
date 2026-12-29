@@ -17,6 +17,18 @@ Every node is pinged and shows its state: up, poor, down, or unreachable behind 
 
 The full list is in [FEATURES.md](FEATURES.md).
 
+## Screenshots
+
+![A switch is down, what is behind it is unreachable](docs/screenshots/alarm.png)
+
+![History with the reason of each change](docs/screenshots/history.png)
+
+![Drawing a map, with no pinging](docs/screenshots/drawing.png)
+
+![Editing a node](docs/screenshots/node.png)
+
+![Work hours and the screensaver](docs/screenshots/schedule.png)
+
 ## Build
 
 Ubuntu 24.04 / Mint 22:
