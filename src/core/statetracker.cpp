@@ -177,23 +177,32 @@ int StateTracker::lossesIn(const Node &node)
                              [](double rtt) { return rtt < 0; }));
 }
 
+bool StateTracker::isLossy(const Node &node)
+{
+    // The losses are compared with a whole window: one of the first two
+    // requests lost is not half of them.
+    return lossesIn(node) * 100 > node.config.lossPercent * WINDOW_SIZE;
+}
+
+double StateTracker::slowAverage(const Node &node)
+{
+    const int answers = int(node.window.size()) - lossesIn(node);
+    if (answers < MIN_ANSWERS_FOR_AVERAGE)
+        return 0;
+    double sum = 0;
+    for (double rtt : node.window)
+        sum += std::max(rtt, 0.0);
+    const double average = sum / answers;
+    return average > node.config.slowMs ? average : 0;
+}
+
 void StateTracker::addToWindow(Node &node, double rttMs, qint64 now)
 {
     node.window.append(rttMs);
     if (node.window.size() > WINDOW_SIZE)
         node.window.removeFirst();
 
-    // The losses are compared with a whole window: one of the first two
-    // requests lost is not half of them.
-    const int losses = lossesIn(node);
-    bool bad = losses * 100 > node.config.lossPercent * WINDOW_SIZE;
-    const int answers = int(node.window.size()) - losses;
-    if (answers >= MIN_ANSWERS_FOR_AVERAGE) {
-        double sum = 0;
-        for (double rtt : std::as_const(node.window))
-            sum += std::max(rtt, 0.0);
-        bad = bad || sum / answers > node.config.slowMs;
-    }
+    const bool bad = isLossy(node) || slowAverage(node) > 0;
 
     if (bad) {
         node.degraded = true;
@@ -232,6 +241,45 @@ NodeStats StateTracker::stats(int id, qint64 now) const
     }
     stats.averageRtt = sum / answers;
     return stats;
+}
+
+StateReason StateTracker::reason(int id) const
+{
+    StateReason reason;
+    const auto it = m_nodes.constFind(id);
+    if (it == m_nodes.constEnd())
+        return reason;
+    switch (it->state) {
+    case NodeState::Degraded:
+        if (isLossy(*it))
+            reason.lossPercent = lossesIn(*it) * 100 / int(it->window.size());
+        reason.slowRttMs = qRound(slowAverage(*it));
+        break;
+    case NodeState::Down:
+        if (it->noNetworkSince >= 0)
+            reason.noRoute = true;
+        else
+            reason.misses = it->missesInRow;
+        break;
+    case NodeState::LikelyDown:
+        reason.silentBehind = true;
+        break;
+    case NodeState::Unreachable:
+        for (int before = it->parent; before != NO_NODE;) {
+            const auto node = m_nodes.constFind(before);
+            if (node->state == NodeState::Down || node->state == NodeState::LikelyDown) {
+                reason.behind = before;
+                break;
+            }
+            before = node->parent;
+        }
+        break;
+    case NodeState::Unknown:
+    case NodeState::NotChecked:
+    case NodeState::Up:
+        break;
+    }
+    return reason;
 }
 
 QList<int> StateTracker::takeChanged()

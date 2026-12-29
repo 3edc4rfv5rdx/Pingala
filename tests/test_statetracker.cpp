@@ -119,6 +119,23 @@ class TestStateTracker : public QObject
     Q_OBJECT
 
 private slots:
+    void tellsWhy()
+    {
+        Network network(TREE);
+        network.run(20);
+        network.silent = {2, 3, 4, 5};
+        network.run(30);
+        QVERIFY(network.tracker.reason(2).misses >= network.tracker.reason(1).misses + 3);
+        QCOMPARE(network.tracker.reason(3).behind, 2);
+        QCOMPARE(network.tracker.reason(3).misses, 0);
+
+        Network slow(Nodes{{1, 0}, {2, 1}});
+        slow.rtt = 500;
+        slow.run(30);
+        QCOMPARE(slow.tracker.reason(2).slowRttMs, 500);
+        QCOMPARE(slow.tracker.reason(2).lossPercent, 0);
+    }
+
     void goesUpAndDown()
     {
         Network network(Nodes{{1, 0}, {2, 1}});

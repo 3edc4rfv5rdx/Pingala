@@ -81,6 +81,33 @@ QString StateText::losses(int percent)
     return tr("loss %1%").arg(percent);
 }
 
+QString StateText::reason(const QString &code)
+{
+    // The name of a node may hold anything: it is all the rest.
+    const QLatin1String behind("behind=");
+    if (code.startsWith(behind))
+        return tr("behind %1").arg(code.mid(behind.size()));
+    QStringList words;
+    const QStringList parts = code.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString &part : parts) {
+        const QString key = part.section(QLatin1Char('='), 0, 0);
+        const int value = part.section(QLatin1Char('='), 1).toInt();
+        if (key == QLatin1String("loss"))
+            words.append(losses(value));
+        else if (key == QLatin1String("rtt"))
+            words.append(tr("RTT %1").arg(milliseconds(value)));
+        else if (key == QLatin1String("misses"))
+            words.append(tr("missed %1").arg(value));
+        else if (key == QLatin1String("no-route"))
+            words.append(tr("no route"));
+        else if (key == QLatin1String("silent-behind"))
+            words.append(tr("all behind silent"));
+        else
+            words.append(part);
+    }
+    return words.join(QLatin1String(", "));
+}
+
 QString StateText::times(double least, double average, double greatest)
 {
     return tr("%1 ms").arg(number(least) + QLatin1String(" / ") + number(average)

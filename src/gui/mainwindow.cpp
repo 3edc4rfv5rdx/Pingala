@@ -998,8 +998,11 @@ void MainWindow::applySyslog(bool send, const QString &server)
 
 void MainWindow::recordHistory(const QHash<int, NodeState> &states)
 {
+    QHash<int, StateReason> reasons;
+    for (auto it = states.cbegin(); it != states.cend(); ++it)
+        reasons.insert(it.key(), m_monitor->reason(it.key()));
     const QList<HistoryEvent> changes =
-        m_history.update(states, historyPlaces(), QDateTime::currentDateTime());
+        m_history.update(states, historyPlaces(), QDateTime::currentDateTime(), reasons);
     for (const HistoryEvent &change : changes)
         writeHistory(change);
 }

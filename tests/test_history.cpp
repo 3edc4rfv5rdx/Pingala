@@ -126,7 +126,7 @@ private slots:
         QVERIFY(QFile::exists(QDir(folder).filePath(QStringLiteral("2026-11-30.csv"))));
         QFile file(HistoryFiles::pathFor(folder, december.date()));
         QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
-        QCOMPARE(file.readLine().trimmed(), QByteArray("time,event,map,node,address,from,to,lasted_s"));
+        QCOMPARE(file.readLine().trimmed(), QByteArray("time,event,map,node,address,from,to,lasted_s,reason"));
         QCOMPARE(file.readLine().trimmed(),
                  QByteArray("2026-12-01 08:00:00,state,Main,\"SW, 2 floor\",10.0.0.1,up,down,28801"));
 
@@ -367,6 +367,30 @@ private slots:
         const QList<NodeSummary> summaries = summarize(events, nine, nine.addSecs(1000));
         QCOMPARE(summaries.size(), 1);
         QCOMPARE(summaries.at(0).downSeconds, 60 + 39);
+    }
+
+    void keepsReasons()
+    {
+        QTemporaryDir temporary;
+        const QDateTime time(QDate(2026, 12, 29), QTime(9, 0));
+        HistoryEvent event = change(time, QStringLiteral("SW"), NodeState::Up,
+                                    NodeState::Degraded, 60);
+        event.reason = reasonCode({15, 142}, QString());
+        QCOMPARE(event.reason, QStringLiteral("loss=15;rtt=142"));
+        QString error;
+        QVERIFY2(HistoryFiles::append(temporary.path(), event, error), qPrintable(error));
+        // A line written before there was a reason.
+        QFile file(HistoryFiles::pathFor(temporary.path(), time.date()));
+        QVERIFY(file.open(QIODevice::Append | QIODevice::Text));
+        file.write("2026-12-29 09:01:00,state,Main,SW,10.0.0.1,poor,up,60\n");
+        file.close();
+        QStringList errors;
+        const QList<HistoryEvent> events =
+            HistoryFiles::read(temporary.path(), time.date(), time.date(), errors);
+        QVERIFY(errors.isEmpty());
+        QCOMPARE(events.size(), 2);
+        QCOMPARE(events.first(), event);
+        QVERIFY(events.last().reason.isEmpty());
     }
 
     void readsMonthsWrittenBefore()

@@ -48,6 +48,8 @@ struct HistoryEvent
     NodeState to = NodeState::Unknown;
     // How long the state before has lasted; -1 when that is not known.
     qint64 lastedSeconds = -1;
+    // Why the node is in 'to', as reasonCode() writes it; may be empty.
+    QString reason;
 
     HistoryPlace place() const { return {map, node, host}; }
 };
@@ -57,6 +59,11 @@ bool operator==(const HistoryEvent &a, const HistoryEvent &b);
 // What a state is called in the files, the same in every language.
 QString stateCode(NodeState state);
 std::optional<NodeState> stateFromCode(const QString &code);
+
+// A reason in the files, the same in every language: "loss=15;rtt=142",
+// "misses=3", "no-route", "silent-behind" or "behind=Core". 'behind' is the
+// name of the node of StateReason::behind.
+QString reasonCode(const StateReason &reason, const QString &behind);
 
 // Fields of a line of CSV, RFC 4180: those with a comma, a quote or a line
 // break are quoted, with a quote doubled inside.
@@ -73,7 +80,8 @@ public:
     // One that was down when it went, or was given another place, becomes
     // unknown at the place it had, and goes down anew at the other one.
     QList<HistoryEvent> update(const QHash<int, NodeState> &states,
-                               const QHash<int, HistoryPlace> &places, const QDateTime &now);
+                               const QHash<int, HistoryPlace> &places, const QDateTime &now,
+                               const QHash<int, StateReason> &reasons = {});
 
 private:
     struct Seen

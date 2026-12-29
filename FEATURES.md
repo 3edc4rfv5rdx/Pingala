@@ -67,6 +67,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 ## History
 
 - Every change of state, and the start and stop of the program.
+- The reason of each change: losses or answer time, missed answers, no route, or the node down on the way.
 - The button [ H ] over the map opens the history.
 - Downtime and number of failures of each node in a chosen period, and the events of one node.
 - CSV files, one for each day, kept for 30 days.

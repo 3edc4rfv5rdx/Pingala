@@ -37,6 +37,7 @@ public:
 
     NodeState state(int id) const { return m_tracker.state(id); }
     NodeStats stats(int id) const { return m_tracker.stats(id, m_clock.elapsed()); }
+    StateReason reason(int id) const { return m_tracker.reason(id); }
     // The limits of the nodes that have none of their own.
     const MonitorConfig &config() const { return m_config; }
     bool isOnline() const { return m_tracker.isOnline(); }

@@ -87,6 +87,7 @@ public:
     bool isOnline() const { return m_online; }
     NodeState state(int id) const { return m_nodes.value(id).state; }
     NodeStats stats(int id, qint64 now) const;
+    StateReason reason(int id) const;
 
     // The nodes whose state has changed since the last call.
     QList<int> takeChanged();
@@ -144,6 +145,9 @@ private:
     void addLoss(int id, qint64 sentAt, qint64 now, bool noNetwork);
     void addToWindow(Node &node, double rttMs, qint64 now);
     static int lossesIn(const Node &node);
+    static bool isLossy(const Node &node);
+    // The average time of an answer when it is over the limit, or else 0.
+    static double slowAverage(const Node &node);
 
     void evaluate(qint64 now);
     void setState(int id, Node &node, NodeState state, qint64 now);

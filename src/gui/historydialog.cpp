@@ -52,7 +52,8 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent,
     , m_node(new QComboBox)
     , m_summaries(newDataTable({tr("Map"), tr("Node"), tr("Address"), tr("Falls"), tr("Down for")}))
     , m_table(newDataTable({tr("Time"), tr("Map"), tr("Node"), tr("Address"), tr("Was"),
-                            tr("Became"), tr("Lasted")}))
+                            tr("Became"), tr("Lasted"),
+                            tr("Reason")}))
     , m_errors(new QLabel)
 {
     setWindowTitle(tr("History"));
@@ -246,6 +247,7 @@ void HistoryDialog::showEvents()
         if (event.lastedSeconds >= 0)
             m_table->setItem(row, 6, new QTableWidgetItem(StateText::duration(
                                          event.lastedSeconds * MS_PER_SECOND)));
+        m_table->setItem(row, 7, new QTableWidgetItem(StateText::reason(event.reason)));
     }
     fitColumns(m_table);
 }

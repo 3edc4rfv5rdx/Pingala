@@ -24,8 +24,11 @@ const char FILE_SUFFIX[] = ".csv";
 const char FILE_PATTERN[] = R"(^(\d{4})-(\d{2})(?:-(\d{2}))?\.csv$)";
 
 // The columns, in their order.
-enum Column { TIME, EVENT, MAP, NODE, ADDRESS, FROM, TO, LASTED, COLUMN_COUNT };
-const char HEADER[] = "time,event,map,node,address,from,to,lasted_s";
+enum Column { TIME, EVENT, MAP, NODE, ADDRESS, FROM, TO, LASTED, REASON, COLUMN_COUNT };
+const char HEADER[] = "time,event,map,node,address,from,to,lasted_s,reason";
+// The files written before the reason have one column less, and so has their
+// header, though lines with a reason may follow it.
+const char HEADER_START[] = "time,event,";
 
 const char EVENT_STATE[] = "state";
 const char EVENT_STARTED[] = "started";
@@ -67,6 +70,7 @@ QStringList fieldsOf(const HistoryEvent &event)
         fields[TO] = stateCode(event.to);
         if (event.lastedSeconds >= 0)
             fields[LASTED] = QString::number(event.lastedSeconds);
+        fields[REASON] = event.reason;
     }
     return fields;
 }
@@ -74,7 +78,7 @@ QStringList fieldsOf(const HistoryEvent &event)
 // False when the fields make no event.
 bool eventOf(const QStringList &fields, HistoryEvent &event)
 {
-    if (fields.size() != COLUMN_COUNT)
+    if (fields.size() != COLUMN_COUNT && fields.size() != REASON)
         return false;
     event = HistoryEvent();
     event.time = QDateTime::fromString(fields.at(TIME), QLatin1String(TIME_FORMAT));
@@ -100,6 +104,7 @@ bool eventOf(const QStringList &fields, HistoryEvent &event)
     event.host = fields.at(ADDRESS);
     event.from = *from;
     event.to = *to;
+    event.reason = fields.value(REASON);
     if (!fields.at(LASTED).isEmpty()) {
         bool ok = false;
         event.lastedSeconds = fields.at(LASTED).toLongLong(&ok);
@@ -178,7 +183,7 @@ bool operator==(const HistoryEvent &a, const HistoryEvent &b)
 {
     return a.time == b.time && a.kind == b.kind && a.map == b.map && a.node == b.node
            && a.host == b.host && a.from == b.from && a.to == b.to
-           && a.lastedSeconds == b.lastedSeconds;
+           && a.lastedSeconds == b.lastedSeconds && a.reason == b.reason;
 }
 
 bool operator==(const HistoryPlace &a, const HistoryPlace &b)
@@ -212,6 +217,24 @@ std::optional<NodeState> stateFromCode(const QString &code)
             return state;
     }
     return std::nullopt;
+}
+
+QString reasonCode(const StateReason &reason, const QString &behind)
+{
+    QStringList parts;
+    if (reason.lossPercent > 0)
+        parts.append(QStringLiteral("loss=%1").arg(reason.lossPercent));
+    if (reason.slowRttMs > 0)
+        parts.append(QStringLiteral("rtt=%1").arg(reason.slowRttMs));
+    if (reason.misses > 0)
+        parts.append(QStringLiteral("misses=%1").arg(reason.misses));
+    if (reason.noRoute)
+        parts.append(QStringLiteral("no-route"));
+    if (reason.silentBehind)
+        parts.append(QStringLiteral("silent-behind"));
+    if (!behind.isEmpty())
+        parts.append(QStringLiteral("behind=") + behind);
+    return parts.join(QLatin1Char(';'));
 }
 
 QString csvLine(const QStringList &fields)
@@ -256,13 +279,18 @@ bool parseCsvLine(const QString &line, QStringList &fields)
 
 QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
                                             const QHash<int, HistoryPlace> &places,
-                                            const QDateTime &now)
+                                            const QDateTime &now,
+                                            const QHash<int, StateReason> &reasons)
 {
     // The ends come first: another node may take the place that is left.
     QList<HistoryEvent> ends;
     QList<HistoryEvent> changes;
     const auto endAt = [&ends, &now](const Seen &last) {
         ends.append(changeAt(last.place, last.state, NodeState::Unknown, last.since, now));
+    };
+    const auto whyOf = [&reasons, &places](int id) {
+        const StateReason reason = reasons.value(id);
+        return reasonCode(reason, places.value(reason.behind).node);
     };
     QHash<int, Seen> seen;
     for (auto it = states.cbegin(); it != states.cend(); ++it) {
@@ -272,12 +300,15 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
         if (before != m_seen.cend()) {
             if (isDown(before->state) && !(before->place == place)) {
                 endAt(*before);
-                if (isDown(it.value()))
+                if (isDown(it.value())) {
                     changes.append(changeAt(place, NodeState::Unknown, it.value(), now, now));
+                    changes.last().reason = whyOf(it.key());
+                }
             } else if (before->state == it.value()) {
                 current.since = before->since;
             } else {
                 changes.append(changeAt(place, before->state, it.value(), before->since, now));
+                changes.last().reason = whyOf(it.key());
             }
         }
         seen.insert(it.key(), current);
@@ -405,7 +436,7 @@ QList<HistoryEvent> HistoryFiles::read(const QString &folder, const QDate &from,
         while (!in.atEnd()) {
             const QString line = in.readLine();
             ++number;
-            if (line.isEmpty() || (number == 1 && line == QLatin1String(HEADER)))
+            if (line.isEmpty() || (number == 1 && line.startsWith(QLatin1String(HEADER_START))))
                 continue;
             QStringList fields;
             HistoryEvent event;

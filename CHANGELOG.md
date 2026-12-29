@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: The history tells why a node became poor, down or unreachable
 ## v0.8.148 (2026-12-28)
 - E: The picture of the web page fits the window of the browser
 - N: A web page shows the map to another computer and acknowledges alarms

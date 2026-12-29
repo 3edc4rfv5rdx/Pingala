@@ -17,6 +17,21 @@ enum class NodeState {
     Unreachable, // silent, but behind a node that is down
 };
 
+// Why a node is in its state; only what belongs to that state is set.
+struct StateReason
+{
+    // Of a poor one: what is over its limit.
+    int lossPercent = 0;
+    int slowRttMs = 0;
+    // Of a down one: missed answers in a row, or no way out of this computer.
+    int misses = 0;
+    bool noRoute = false;
+    // Of a likely down one.
+    bool silentBehind = false;
+    // Of an unreachable one: the node down on the way to it.
+    int behind = NO_NODE;
+};
+
 // The state of a node nothing has been heard of yet.
 NodeState initialState(const MapNode &node);
 

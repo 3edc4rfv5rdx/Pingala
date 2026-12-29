@@ -22,6 +22,8 @@ public:
     // "40 s", "5 min", "2 h 10 min", "3 d 4 h"
     static QString duration(qint64 ms);
     static QString losses(int percent);
+    // A reason of the history, as reasonCode() writes it, in words.
+    static QString reason(const QString &code);
     // The least, the average and the greatest time of an answer.
     static QString times(double least, double average, double greatest);
 };

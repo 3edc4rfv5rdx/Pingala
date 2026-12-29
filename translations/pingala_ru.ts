@@ -522,6 +522,26 @@
         <source>always pinged</source>
         <translation>пингуется постоянно</translation>
     </message>
+    <message>
+        <source>behind %1</source>
+        <translation>за %1</translation>
+    </message>
+    <message>
+        <source>RTT %1</source>
+        <translation>RTT %1</translation>
+    </message>
+    <message>
+        <source>missed %1</source>
+        <translation>пропущено %1</translation>
+    </message>
+    <message>
+        <source>no route</source>
+        <translation>нет маршрута</translation>
+    </message>
+    <message>
+        <source>all behind silent</source>
+        <translation>всё за ним молчит</translation>
+    </message>
 </context>
 <context>
     <name>pingala::MapEditor</name>
@@ -1005,6 +1025,10 @@
     <message>
         <source>Program stopped</source>
         <translation>Программа остановлена</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation>Причина</translation>
     </message>
 </context>
 <context>
