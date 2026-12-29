@@ -45,7 +45,7 @@ void placeAreaTitle(MapArea &area, double scale, const QPointF &corner);
 
 // The drawing of a node with its name, its note and its time of answer below
 // it, and its address over the lower part of the drawing when that is asked
-// for. A node leading to a branch is a pill with its name and time inside,
+// for; that of a node with parts goes under them. A node leading to a branch is a pill with its name and time inside,
 // the address under its note. A part under its node is a low drawing alone.
 class NodeItem : public QGraphicsItem
 {
@@ -114,6 +114,7 @@ private:
     NodeState m_state;
     NodeState m_shown;
     bool m_addressShown = false;
+    bool m_addressUnderParts = false;
     bool m_maintenance;
     bool m_noAlarm;
     bool m_roundTheClock;

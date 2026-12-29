@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The address of a node with parts is under them, not behind
 - E: The settings test passes the switch of the addresses
 - N: Show IP addresses in the settings keeps the addresses on the map, in lilac
 - F: The example map is laid out anew

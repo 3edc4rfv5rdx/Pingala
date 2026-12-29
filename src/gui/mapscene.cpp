@@ -262,6 +262,7 @@ void MapScene::setAllAddressesShown(bool shown)
     m_allAddressesShown = shown;
     for (NodeItem *node : std::as_const(m_nodes))
         node->setAddressShown(shown);
+    measure();
 }
 
 int MapScene::nodeAt(const QPointF &position) const

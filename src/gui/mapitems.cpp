@@ -547,6 +547,11 @@ NodeItem::NodeItem(const MapNode &node, int parts)
         // when it is shown.
         m_hostRect = textSize(m_host, mapFont(HOST_SIZE, false));
         m_hostRect.moveCenter(QPointF(0, m_nameRect.top() - m_hostRect.height() / 2));
+        // Parts take that place: the address goes under them, and the other
+        // texts make way for it while it is shown.
+        m_addressUnderParts = parts > 0 && !m_host.isEmpty();
+        if (m_addressUnderParts)
+            m_hostRect.moveTop(m_nameRect.top());
         if (!m_host.isEmpty()) {
             m_rttRect = textSize(StateText::milliseconds(LONGEST_RTT_MS),
                                  mapFont(HOST_SIZE, true));
@@ -607,6 +612,16 @@ void NodeItem::setAddressShown(bool shown)
     if (shown == m_addressShown)
         return;
     m_addressShown = shown;
+    if (m_addressUnderParts) {
+        prepareGeometryChange();
+        const double shift = shown ? m_hostRect.height() : -m_hostRect.height();
+        m_nameRect.translate(0, shift);
+        if (!m_noteRect.isNull())
+            m_noteRect.translate(0, shift);
+        m_rttRect.translate(0, shift);
+        // The time of answer is the lowest of all, either way.
+        m_bounds.setBottom(m_bounds.bottom() + shift);
+    }
     update();
 }
 
