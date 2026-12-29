@@ -3,6 +3,8 @@
 #include <QHeaderView>
 #include <QTableWidget>
 
+#include <algorithm>
+
 namespace pingala {
 
 QTableWidget *newDataTable(const QStringList &headers)
@@ -17,12 +19,17 @@ QTableWidget *newDataTable(const QStringList &headers)
     return table;
 }
 
-void fitColumns(QTableWidget *table)
+void fitColumns(QTableWidget *table, const QList<double> &least)
 {
     table->resizeColumnsToContents();
     const int room = table->fontMetrics().height();
-    for (int column = 0; column < table->columnCount(); ++column)
-        table->setColumnWidth(column, table->columnWidth(column) + room);
+    const int digit = table->fontMetrics().horizontalAdvance(QLatin1Char('0'));
+    for (int column = 0; column < table->columnCount(); ++column) {
+        const int fitted = table->columnWidth(column);
+        table->setColumnWidth(column, column < least.size()
+                                          ? std::max(fitted, qRound(least.at(column) * digit))
+                                          : fitted + room);
+    }
 }
 
 } // namespace pingala

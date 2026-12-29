@@ -27,6 +27,9 @@ const char DATE_FORMAT[] = "yyyy-MM-dd";
 const char TIME_FORMAT[] = "yyyy-MM-dd HH:mm:ss";
 // So many lines of what cannot be read are shown; the rest are counted.
 const int SHOWN_ERRORS = 5;
+// The widths of the columns of the events, in digits; the last one, the
+// reason, takes the rest.
+const QList<double> EVENT_COLUMNS{18, 9, 13.5, 14.5, 9, 8, 12};
 
 QTableWidgetItem *stateItem(NodeState state)
 {
@@ -114,7 +117,7 @@ void HistoryDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
     fitColumns(m_summaries);
-    fitColumns(m_table);
+    fitColumns(m_table, EVENT_COLUMNS);
 }
 
 std::optional<HistoryPlace> HistoryDialog::chosenNode() const
@@ -249,7 +252,7 @@ void HistoryDialog::showEvents()
                                          event.lastedSeconds * MS_PER_SECOND)));
         m_table->setItem(row, 7, new QTableWidgetItem(StateText::reason(event.reason)));
     }
-    fitColumns(m_table);
+    fitColumns(m_table, EVENT_COLUMNS);
 }
 
 } // namespace pingala

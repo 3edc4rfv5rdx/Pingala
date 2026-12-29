@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The columns of the history events have set widths
 - E: The history test expects the empty reason at the end of a line
 - I: examples/Example.json shows every kind of node on one page
 - F: The columns of the tables are narrower
