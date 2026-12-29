@@ -20,7 +20,7 @@ QTableWidget *newDataTable(const QStringList &headers)
 void fitColumns(QTableWidget *table)
 {
     table->resizeColumnsToContents();
-    const int room = 2 * table->fontMetrics().height();
+    const int room = table->fontMetrics().height();
     for (int column = 0; column < table->columnCount(); ++column)
         table->setColumnWidth(column, table->columnWidth(column) + room);
 }
