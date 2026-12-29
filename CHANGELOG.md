@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: examples/Example.json shows every kind of node on one page
 - F: The columns of the tables are narrower
 - N: The history tells why a node became poor, down or unreachable
 ## v0.8.148 (2026-12-28)
