@@ -21,6 +21,8 @@ QTableWidget *newDataTable(const QStringList &headers)
 
 void fitColumns(QTableWidget *table, const QList<double> &least)
 {
+    // Left to itself a header may keep a smaller font than its table.
+    table->horizontalHeader()->setFont(table->font());
     table->resizeColumnsToContents();
     const int room = table->fontMetrics().height();
     const int digit = table->fontMetrics().horizontalAdvance(QLatin1Char('0'));

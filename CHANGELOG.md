@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The headers of the tables are as large as their lines
 - F: Open is back in the main menu
 - F: The columns of the history events have set widths
 - E: The history test expects the empty reason at the end of a line
