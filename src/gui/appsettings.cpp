@@ -61,7 +61,10 @@ const char KEY_NOTIFY_AT_WORK[] = "offHours/notifyAtWork";
 const char TIME_FORMAT[] = "H:mm";
 const char KEY_WINDOW_GEOMETRY[] = "window/geometry";
 const char KEY_PING_SIZE[] = "window/pingSize";
-const char KEY_HISTORY_SIZE[] = "window/historySize";
+const char KEY_HISTORY_GEOMETRY[] = "window/historyGeometry";
+const char KEY_HISTORY_SPLITTER[] = "window/historySplitter";
+const char KEY_HISTORY_SUMMARIES[] = "window/historySummaries";
+const char KEY_HISTORY_EVENTS[] = "window/historyEvents";
 // Where the install puts the help, from the folder of the program.
 const char INSTALLED_HELP_FILE[] = "../share/pingala/help/help.html";
 
@@ -472,14 +475,20 @@ void AppSettings::setPingSize(const QSize &size)
     writeValue(KEY_PING_SIZE, size);
 }
 
-QSize AppSettings::historySize()
+HistoryLayout AppSettings::historyLayout()
 {
-    return readValue(KEY_HISTORY_SIZE).toSize();
+    return {readValue(KEY_HISTORY_GEOMETRY).toByteArray(),
+            readValue(KEY_HISTORY_SPLITTER).toByteArray(),
+            readValue(KEY_HISTORY_SUMMARIES).toByteArray(),
+            readValue(KEY_HISTORY_EVENTS).toByteArray()};
 }
 
-void AppSettings::setHistorySize(const QSize &size)
+void AppSettings::setHistoryLayout(const HistoryLayout &layout)
 {
-    writeValue(KEY_HISTORY_SIZE, size);
+    writeValue(KEY_HISTORY_GEOMETRY, layout.geometry);
+    writeValue(KEY_HISTORY_SPLITTER, layout.splitter);
+    writeValue(KEY_HISTORY_SUMMARIES, layout.summaries);
+    writeValue(KEY_HISTORY_EVENTS, layout.events);
 }
 
 } // namespace pingala

@@ -9,6 +9,7 @@
 #include <QDateEdit>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QHash>
 #include <QSet>
@@ -79,10 +80,10 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent,
     filter->addWidget(m_node);
     filter->addStretch();
 
-    QSplitter *tables = new QSplitter(Qt::Vertical);
-    tables->addWidget(m_summaries);
-    tables->addWidget(m_table);
-    tables->setStretchFactor(1, 2);
+    m_tables = new QSplitter(Qt::Vertical);
+    m_tables->addWidget(m_summaries);
+    m_tables->addWidget(m_table);
+    m_tables->setStretchFactor(1, 2);
 
     QPalette errorPalette = m_errors->palette();
     errorPalette.setColor(QPalette::WindowText, stateStyle(NodeState::Down).color);
@@ -95,7 +96,7 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent,
 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addLayout(filter);
-    layout->addWidget(tables, 1);
+    layout->addWidget(m_tables, 1);
     layout->addWidget(m_errors);
     layout->addWidget(buttons);
 
@@ -116,8 +117,35 @@ HistoryDialog::HistoryDialog(const QString &folder, QWidget *parent,
 void HistoryDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
-    fitColumns(m_summaries);
-    fitColumns(m_table, EVENT_COLUMNS);
+    fit(m_summaries);
+    fit(m_table);
+}
+
+void HistoryDialog::restoreLayout(const HistoryLayout &layout)
+{
+    m_kept = layout;
+    restoreGeometry(layout.geometry);
+    m_tables->restoreState(layout.splitter);
+    m_summaries->horizontalHeader()->restoreState(layout.summaries);
+    m_table->horizontalHeader()->restoreState(layout.events);
+}
+
+HistoryLayout HistoryDialog::layout() const
+{
+    const auto columns = [](const QTableWidget *table, const QByteArray &kept) {
+        return table->rowCount() > 0 ? table->horizontalHeader()->saveState() : kept;
+    };
+    return {saveGeometry(), m_tables->saveState(), columns(m_summaries, m_kept.summaries),
+            columns(m_table, m_kept.events)};
+}
+
+void HistoryDialog::fit(QTableWidget *table)
+{
+    const bool events = table == m_table;
+    if (!(events ? m_kept.events : m_kept.summaries).isEmpty())
+        matchHeaderFont(table);
+    else
+        fitColumns(table, events ? EVENT_COLUMNS : QList<double>());
 }
 
 std::optional<HistoryPlace> HistoryDialog::chosenNode() const
@@ -218,7 +246,7 @@ void HistoryDialog::showSummaries(const QList<NodeSummary> &summaries)
         m_summaries->setItem(row, 4, new QTableWidgetItem(StateText::duration(
                                          summary.downSeconds * MS_PER_SECOND)));
     }
-    fitColumns(m_summaries);
+    fit(m_summaries);
 }
 
 void HistoryDialog::showEvents()
@@ -252,7 +280,7 @@ void HistoryDialog::showEvents()
                                          event.lastedSeconds * MS_PER_SECOND)));
         m_table->setItem(row, 7, new QTableWidgetItem(StateText::reason(event.reason)));
     }
-    fitColumns(m_table, EVENT_COLUMNS);
+    fit(m_table);
 }
 
 } // namespace pingala

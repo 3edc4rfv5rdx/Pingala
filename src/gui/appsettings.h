@@ -11,6 +11,18 @@
 
 namespace pingala {
 
+// How the window of the history was left; a part is empty when not kept yet.
+struct HistoryLayout
+{
+    // Of the window: where it was and how large.
+    QByteArray geometry;
+    // Between the two tables.
+    QByteArray splitter;
+    // The columns of the upper and of the lower table.
+    QByteArray summaries;
+    QByteArray events;
+};
+
 // The settings of the program, in settings.ini, and the places of the user's
 // files.
 class AppSettings
@@ -78,8 +90,8 @@ public:
     // not valid before that.
     static QSize pingSize();
     static void setPingSize(const QSize &size);
-    static QSize historySize();
-    static void setHistorySize(const QSize &size);
+    static HistoryLayout historyLayout();
+    static void setHistoryLayout(const HistoryLayout &layout);
 };
 
 } // namespace pingala

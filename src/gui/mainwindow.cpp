@@ -529,10 +529,11 @@ void MainWindow::showHistory(const std::optional<HistoryPlace> &node)
 {
     HistoryDialog dialog(AppSettings::historyFolder(), this, node);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
-    const QSize kept = AppSettings::historySize();
-    dialog.resize(kept.isValid() ? kept : size() * HISTORY_SHARE);
+    // The size of the first time; what was kept takes its place.
+    dialog.resize(size() * HISTORY_SHARE);
+    dialog.restoreLayout(AppSettings::historyLayout());
     execDialog(dialog);
-    AppSettings::setHistorySize(dialog.size());
+    AppSettings::setHistoryLayout(dialog.layout());
 }
 
 void MainWindow::applyAlarmConfig(const AlarmConfig &config)

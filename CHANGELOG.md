@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The window of the history keeps its place and the layout of its columns
 - E: The headers of the tables are as large as their lines
 - F: Open is back in the main menu
 - F: The columns of the history events have set widths

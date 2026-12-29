@@ -19,10 +19,14 @@ QTableWidget *newDataTable(const QStringList &headers)
     return table;
 }
 
+void matchHeaderFont(QTableWidget *table)
+{
+    table->horizontalHeader()->setFont(table->font());
+}
+
 void fitColumns(QTableWidget *table, const QList<double> &least)
 {
-    // Left to itself a header may keep a smaller font than its table.
-    table->horizontalHeader()->setFont(table->font());
+    matchHeaderFont(table);
     table->resizeColumnsToContents();
     const int room = table->fontMetrics().height();
     const int digit = table->fontMetrics().horizontalAdvance(QLatin1Char('0'));
