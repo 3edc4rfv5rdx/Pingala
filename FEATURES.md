@@ -12,7 +12,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - The picture glides a little once a minute, so that it does not burn into the screen.
 - A click on a node tells what is known of it.
 - Counts of nodes by state and a clock in the corner.
-- Several maps in one folder, chosen in the main menu; Reload maps reads files changed by another program.
+- Several maps in one folder, chosen in the main menu; Open reads a map from anywhere; Reload maps reads files changed by another program.
 
 ## States
 

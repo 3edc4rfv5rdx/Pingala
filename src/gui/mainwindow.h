@@ -357,6 +357,7 @@ private:
     QAction *m_newAction = nullptr;
     QAction *m_renameAction = nullptr;
     QAction *m_reloadAction = nullptr;
+    QAction *m_openAction = nullptr;
     QAction *m_fitAction = nullptr;
     QAction *m_fullScreenAction = nullptr;
     QAction *m_quitAction = nullptr;

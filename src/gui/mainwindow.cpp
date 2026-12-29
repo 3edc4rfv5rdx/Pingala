@@ -823,10 +823,9 @@ void MainWindow::createMenus()
     m_mainMenu = new QMenu(this);
     m_mapListMenu = m_mainMenu->addMenu(QString());
     connect(m_mainMenu, &QMenu::aboutToShow, this, &MainWindow::listMaps);
-    // By its keys only: the maps of the maps folder are chosen from the list.
-    QAction *open = new QAction(this);
-    open->setShortcut(QKeySequence(QKeySequence::Open));
-    connect(open, &QAction::triggered, this, &MainWindow::browseForMap);
+    // Any file; the list above has the maps of the maps folder only.
+    m_openAction = m_mainMenu->addAction(QString(), this, &MainWindow::browseForMap);
+    m_openAction->setShortcut(QKeySequence(QKeySequence::Open));
     m_newAction = m_mainMenu->addAction(QString(), this, &MainWindow::createMap);
     m_newAction->setShortcut(QKeySequence(QKeySequence::New));
     m_renameAction = m_mainMenu->addAction(QString(), this, &MainWindow::renameMap);
@@ -850,7 +849,7 @@ void MainWindow::createMenus()
     connect(m_acknowledgeAction, &QAction::triggered, m_alarms, &Alarms::acknowledge);
     m_acknowledgeAction->setShortcut(QKeySequence(Qt::Key_Space));
     m_acknowledgeAction->setEnabled(false);
-    addActions({open, m_fitAction, m_acknowledgeAction});
+    addActions({m_fitAction, m_acknowledgeAction});
     m_findAction = m_mainMenu->addAction(QString(), this, &MainWindow::findNode);
     // Ctrl+F is Fit.
     m_findAction->setShortcut(QKeySequence(Qt::Key_F3));
@@ -1200,6 +1199,7 @@ QPoint MainWindow::historyButtonPlace() const
 void MainWindow::retranslate()
 {
     m_mapListMenu->setTitle(tr("&Choose"));
+    m_openAction->setText(tr("&Open"));
     m_newAction->setText(tr("&New"));
     m_renameAction->setText(tr("&Rename"));
     m_reloadAction->setText(tr("Re&load maps"));

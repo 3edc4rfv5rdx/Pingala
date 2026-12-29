@@ -118,6 +118,10 @@
         <translation>карта пуста</translation>
     </message>
     <message>
+        <source>&amp;Open</source>
+        <translation>&amp;Открыть</translation>
+    </message>
+    <message>
         <source>&amp;Choose</source>
         <translation>Вы&amp;брать</translation>
     </message>
