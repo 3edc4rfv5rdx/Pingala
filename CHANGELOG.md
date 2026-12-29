@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: The settings test passes the switch of the addresses
 - N: Show IP addresses in the settings keeps the addresses on the map, in lilac
 - F: The example map is laid out anew
 - F: The window of the history keeps its place and the layout of its columns

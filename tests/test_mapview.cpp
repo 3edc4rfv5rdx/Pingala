@@ -646,7 +646,7 @@ private slots:
         MonitorConfig before;
         before.graceMs = 45000;
         SettingsDialog dialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("uk"),
-                              false, true, false, false, false, QString(), WebConfig());
+                              false, true, false, false, false, false, QString(), WebConfig());
         QVERIFY(!dialog.confirmQuit());
         QVERIFY(!dialog.thinLinks());
         QVERIFY(!dialog.oneCopy());
@@ -742,7 +742,7 @@ private slots:
 
         // Not known: as the system.
         QVERIFY(SettingsDialog(before, AlarmConfig(), ScreenSchedule(), QStringLiteral("xx"),
-                               true, false, true, true, true, QString(), WebConfig())
+                               true, false, true, false, true, true, QString(), WebConfig())
                     .language()
                     .isEmpty());
     }
