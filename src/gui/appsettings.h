@@ -67,6 +67,9 @@ public:
     static bool syslogSend();
     static void setSyslogSend(bool send);
     static void setThinLinks(bool thin);
+    // Whether the addresses are on the locked map too.
+    static bool showAddresses();
+    static void setShowAddresses(bool show);
     // The web page of the map.
     static WebConfig webConfig();
     static void setWebConfig(const WebConfig &config);

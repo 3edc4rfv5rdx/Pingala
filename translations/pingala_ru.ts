@@ -704,6 +704,10 @@
         <translation>Не пинговать</translation>
     </message>
     <message>
+        <source>Show IP addresses</source>
+        <translation>Показывать IP-адреса</translation>
+    </message>
+    <message>
         <source>Thin links when up</source>
         <translation>Тонкие исправные связи</translation>
     </message>

@@ -21,6 +21,7 @@ const char KEY_CURRENT_MAP[] = "map/current";
 const char KEY_LANGUAGE[] = "interface/language";
 const char KEY_CONFIRM_QUIT[] = "interface/confirmQuit";
 const char KEY_THIN_LINKS[] = "interface/thinLinks";
+const char KEY_SHOW_ADDRESSES[] = "interface/showAddresses";
 const char KEY_ONE_COPY[] = "interface/oneCopy";
 const char KEY_SYSLOG_SERVER[] = "syslog/server";
 const char KEY_SYSLOG_SEND[] = "syslog/send";
@@ -310,6 +311,16 @@ bool AppSettings::thinLinks()
 void AppSettings::setThinLinks(bool thin)
 {
     writeValue(KEY_THIN_LINKS, thin);
+}
+
+bool AppSettings::showAddresses()
+{
+    return readValue(KEY_SHOW_ADDRESSES).toBool();
+}
+
+void AppSettings::setShowAddresses(bool show)
+{
+    writeValue(KEY_SHOW_ADDRESSES, show);
 }
 
 WebConfig AppSettings::webConfig()

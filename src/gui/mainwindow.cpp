@@ -191,6 +191,8 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     connect(&m_alarms->sound(), &AlarmSound::errorChanged, this, &MainWindow::showCondition);
     m_pingPaused = AppSettings::pingPaused();
     m_view->mapScene()->setThinLinks(AppSettings::thinLinks());
+    m_showAddresses = AppSettings::showAddresses();
+    showAddresses();
     m_alarms->setConfig(AppSettings::alarmConfig());
     showSound();
     connect(m_screenKeeper, &ScreenKeeper::screensaverChanged, this,
@@ -321,10 +323,15 @@ void MainWindow::nameLockAction()
     m_lockAction->setText(m_editor->isLocked() ? tr("Unlock") : tr("Lock"));
 }
 
+void MainWindow::showAddresses()
+{
+    m_view->mapScene()->setAllAddressesShown(m_showAddresses || !m_editor->isLocked());
+}
+
 void MainWindow::lockMap(bool locked)
 {
     m_editor->setLocked(locked);
-    m_view->mapScene()->setAllAddressesShown(!locked);
+    showAddresses();
     m_view->mapScene()->setUplinkLinesShown(!locked);
     m_lockButton->setVisible(!locked);
     nameLockAction();
@@ -397,7 +404,7 @@ void MainWindow::editSettings()
     const QString language = AppSettings::language();
     SettingsDialog dialog(m_monitor->config(), m_alarms->config(), m_screenKeeper->schedule(),
                           language, AppSettings::confirmQuit(), m_pingPaused,
-                          AppSettings::thinLinks(),
+                          AppSettings::thinLinks(), m_showAddresses,
                           AppSettings::oneCopy(), AppSettings::syslogSend(),
                           AppSettings::syslogServer(), AppSettings::webConfig(), this);
     setTextPixels(&dialog, EDIT_TEXT_PIXELS);
@@ -423,6 +430,9 @@ void MainWindow::editSettings()
     AppSettings::setOneCopy(dialog.oneCopy());
     AppSettings::setThinLinks(dialog.thinLinks());
     m_view->mapScene()->setThinLinks(dialog.thinLinks());
+    m_showAddresses = dialog.showAddresses();
+    AppSettings::setShowAddresses(m_showAddresses);
+    showAddresses();
     if (dialog.language() != language) {
         AppSettings::setLanguage(dialog.language());
         installLanguage();

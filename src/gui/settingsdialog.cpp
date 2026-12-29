@@ -28,6 +28,7 @@ namespace pingala {
 SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                                const ScreenSchedule &schedule, const QString &language,
                                bool confirmQuit, bool pingPaused, bool thinLinks,
+                               bool showAddresses,
                                bool oneCopy, bool syslogSend, const QString &syslogServer,
                                const WebConfig &web, QWidget *parent)
     : FormDialog(parent)
@@ -50,6 +51,7 @@ SettingsDialog::SettingsDialog(const MonitorConfig &config, const AlarmConfig &a
     m_oneCopy = addSwitch(tr("One copy only"), oneCopy);
     m_pingPaused = addSwitch(tr("Do not ping"), pingPaused);
     m_thinLinks = addSwitch(tr("Thin links when up"), thinLinks);
+    m_showAddresses = addSwitch(tr("Show IP addresses"), showAddresses);
     addPage(tr("Ping"));
 
     const MonitorConfig usual;
@@ -377,6 +379,11 @@ bool SettingsDialog::confirmQuit() const
 bool SettingsDialog::pingPaused() const
 {
     return m_pingPaused->isChecked();
+}
+
+bool SettingsDialog::showAddresses() const
+{
+    return m_showAddresses->isChecked();
 }
 
 bool SettingsDialog::thinLinks() const

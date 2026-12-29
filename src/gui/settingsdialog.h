@@ -31,6 +31,7 @@ public:
     SettingsDialog(const MonitorConfig &config, const AlarmConfig &alarms,
                    const ScreenSchedule &schedule, const QString &language,
                    bool confirmQuit, bool pingPaused, bool thinLinks,
+                   bool showAddresses,
                    bool oneCopy, bool syslogSend, const QString &syslogServer,
                    const WebConfig &web,
                    QWidget *parent = nullptr);
@@ -42,6 +43,7 @@ public:
     bool confirmQuit() const;
     bool pingPaused() const;
     bool thinLinks() const;
+    bool showAddresses() const;
     bool oneCopy() const;
     bool syslogSend() const;
     QString syslogServer() const;
@@ -88,6 +90,7 @@ private:
     QCheckBox *m_oneCopy;
     QCheckBox *m_pingPaused;
     QCheckBox *m_thinLinks;
+    QCheckBox *m_showAddresses;
     QLineEdit *m_interval;
     QLineEdit *m_timeout;
     QLineEdit *m_downAfter;

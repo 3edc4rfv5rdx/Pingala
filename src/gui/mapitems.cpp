@@ -713,7 +713,7 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         drawSign(painter, maintenanceSign().translated(maintenanceShift), color::TEXT);
     drawText(painter, m_noteRect, m_note, mapFont(HOST_SIZE, false));
     if (m_addressShown)
-        drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false));
+        drawText(painter, m_hostRect, m_host, mapFont(HOST_SIZE, false), color::ADDRESS);
     if (!m_pill.isNull() || m_rttRect.isNull())
         return;
     // Its patch is as wide as the text of now: m_rttRect would cut a link

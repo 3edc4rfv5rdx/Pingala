@@ -23,6 +23,8 @@ extern const QColor QUESTION;
 // The names of the round-the-clock nodes; the drawing keeps the colour of
 // the state.
 extern const QColor ROUND_THE_CLOCK;
+// The addresses of the nodes; no colour of a state.
+extern const QColor ADDRESS;
 // Behind a message that the monitoring itself does not work.
 extern const QColor NO_NETWORK_FRAME;
 // What the background flashes with; dark, so that the map stays readable.

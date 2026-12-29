@@ -132,6 +132,8 @@ private:
     bool isDownIn(int index) const;
     // Nothing of a locked map can be changed but the marks of nodes.
     void lockMap(bool locked);
+    // All of them while the map is edited, or when the settings say so.
+    void showAddresses();
     // Buttons over the map.
     void createOverlays();
     // Of the nodes of the joined map, by number.
@@ -305,6 +307,8 @@ private:
     bool m_autoShown = false;
     // The setting, kept here since watchedMap() is asked for often.
     bool m_pingPaused = false;
+    // The addresses are on the locked map too.
+    bool m_showAddresses = false;
     // Started to draw maps: it does not ping, whatever the setting.
     const bool m_drawOnly;
     // The window closes to be opened by a new build: that was agreed to.

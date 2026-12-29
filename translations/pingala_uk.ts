@@ -704,6 +704,10 @@
         <translation>Не пінгувати</translation>
     </message>
     <message>
+        <source>Show IP addresses</source>
+        <translation>Показувати IP-адреси</translation>
+    </message>
+    <message>
         <source>Thin links when up</source>
         <translation>Тонкі справні зв'язки</translation>
     </message>
