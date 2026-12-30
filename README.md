@@ -64,3 +64,7 @@ Settings, maps and history are in `~/.Pingala`. When there is a `settings.ini` o
 ## License
 
 GPL-3.0, see `LICENSE`.
+
+## Author
+
+[3edc4rfv5rdx.pages.dev](https://3edc4rfv5rdx.pages.dev) · <3edc4rfv5rdx@gmail.com>

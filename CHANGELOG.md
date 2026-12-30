@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: README links the author's site and email
 ## v0.9.156 (2026-12-29)
 - I: Screenshots in the README
 - E: The address of a node with parts is under them, not behind
