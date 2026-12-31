@@ -429,6 +429,33 @@ private slots:
         QVERIFY(tracker.state(3) == NodeState::Down);
     }
 
+    void oneUnroutedNodeFirstIsNoLostNetwork()
+    {
+        NetworkMap map;
+        map.root = 1;
+        for (int id : {1, 2}) {
+            MapNode node;
+            node.id = id;
+            node.host = QString::number(id);
+            map.nodes.append(node);
+        }
+
+        StateTracker tracker;
+        tracker.setMap(map, 0);
+        tracker.setAsked(1, true);
+        tracker.setAsked(2, true);
+        tracker.addNoNetwork(1, 1000, 1000);
+        QVERIFY(tracker.isOnline());
+        tracker.addReply(2, 1, 1000, 1000);
+        QVERIFY(tracker.isOnline());
+
+        map.nodes.removeLast();
+        tracker.setMap(map, 0);
+        tracker.setAsked(1, true);
+        tracker.addNoNetwork(1, 1000, 1000);
+        QVERIFY(!tracker.isOnline());
+    }
+
     void noNetworkIsNobodysFailure()
     {
         Network network(TREE);

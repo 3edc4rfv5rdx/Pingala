@@ -309,6 +309,10 @@ void StateTracker::evaluate(qint64 now)
 {
     bool heardAny = false;
     bool sentAny = false;
+    // Some are still to be heard from, and no node has missed enough of what
+    // could not leave: one without a route is no lost network.
+    bool awaiting = false;
+    bool silentUnsent = false;
     qint64 lostAt = -1;
     for (const Node &node : std::as_const(m_nodes))
         lostAt = std::max(lostAt, node.noNetworkSince);
@@ -319,8 +323,13 @@ void StateTracker::evaluate(qint64 now)
         const bool current =
             node.config.intervalMs <= m_config.intervalMs || node.lastSent >= lostAt;
         sentAny = sentAny || (node.heard && node.noNetworkSince < 0 && current);
+        // Not one asked seldom: the loss of the network is told soon.
+        awaiting = awaiting
+                   || (isAwaited(node) && node.config.intervalMs <= m_config.intervalMs);
+        silentUnsent =
+            silentUnsent || (node.noNetworkSince >= 0 && node.health == Health::Silent);
     }
-    m_online = sentAny || !heardAny;
+    m_online = sentAny || !heardAny || (m_online && awaiting && !silentUnsent);
 
     for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
         Node &node = it.value();
