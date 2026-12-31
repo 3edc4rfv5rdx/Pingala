@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Nodes behind a seldom asked switch no longer alarm on their own at start and after a sleep
 - E: The time the computer slept is not counted as downtime
 - E: A mark set on a branch the program opened by itself is no longer lost
 - F: A second click on a node closes its window
