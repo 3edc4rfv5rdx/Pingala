@@ -19,7 +19,8 @@ class MapScene;
 // Shows the map. It is kept fitted to the window until the user zooms it or
 // drags it with the right or the middle button; fitMap() fits it again. On a
 // locked map a click on a node shows what is known of it in a small window
-// beside it, until it is closed, Esc is pressed or the map clicked elsewhere;
+// beside it, until it is closed, Esc is pressed, the node clicked again or the
+// map clicked elsewhere;
 // on a door of the scene the click goes to another map instead.
 class MapView : public QGraphicsView
 {

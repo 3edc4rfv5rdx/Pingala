@@ -426,11 +426,13 @@ void MapView::clickAt(const QPointF &position)
         emit doorClicked(door);
         return;
     }
-    m_infoNode = m_scene->nodeAt(position);
-    if (m_infoNode == NO_NODE) {
+    const int node = m_scene->nodeAt(position);
+    // A second click on the node of the window closes it.
+    if (node == NO_NODE || node == m_infoNode) {
         hideInfo();
         return;
     }
+    m_infoNode = node;
     m_infoText->clear(); // said anew
     refreshInfo();
     m_info->show();

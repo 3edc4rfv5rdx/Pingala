@@ -10,7 +10,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - Links with labels and bends, areas with titles.
 - Zoom with the wheel, drag with the right or middle button, Fit, full screen.
 - The picture glides a little once a minute, so that it does not burn into the screen.
-- A click on a node tells what is known of it.
+- A click on a node tells what is known of it, a second click closes that.
 - IP addresses under a switch in the settings, always on the map.
 - Counts of nodes by state and a clock in the corner.
 - Several maps in one folder, chosen in the main menu; Open reads a map from anywhere; Reload maps reads files changed by another program.
