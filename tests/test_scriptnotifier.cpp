@@ -80,6 +80,18 @@ private slots:
         QVERIFY(notifier.error().isEmpty());
     }
 
+    void sendsAgainWhatWasNotSent()
+    {
+        QTemporaryDir folder;
+        ScriptNotifier notifier(QUICK_MS, nullptr, QUICK_MS);
+        notifier.setScript(writeScript(folder, "exit 3\n"));
+        notifier.add(QStringLiteral("lost"));
+        QTRY_VERIFY(!notifier.error().isEmpty());
+        writeScript(folder, "exit 0\n");
+        QTRY_VERIFY(notifier.error().isEmpty());
+        QVERIFY(sentBy(folder).endsWith("1|Pingala\nlost\n"));
+    }
+
     void tellsOfFailure()
     {
         QTemporaryDir folder;

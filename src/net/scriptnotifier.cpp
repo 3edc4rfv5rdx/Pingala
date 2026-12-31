@@ -4,6 +4,8 @@
 
 #include <QDateTime>
 
+#include <algorithm>
+
 namespace pingala {
 
 namespace {
@@ -23,10 +25,14 @@ void muteStreams(QProcess &process)
 
 } // namespace
 
-ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent)
+ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent, int retryMs)
     : QObject(parent)
+    , m_retryMs(retryMs)
+    , m_waitMs(retryMs)
     , m_process(new QProcess)
 {
+    m_retryTimer.setSingleShot(true);
+    connect(&m_retryTimer, &QTimer::timeout, this, &ScriptNotifier::send);
     m_gatherTimer.setSingleShot(true);
     m_gatherTimer.setInterval(gatherMs);
     connect(&m_gatherTimer, &QTimer::timeout, this, &ScriptNotifier::send);
@@ -40,6 +46,7 @@ ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent)
         if (error != QProcess::FailedToStart)
             return;
         m_killTimer.stop();
+        end(false);
         setError(withPlace(m_process->program(), tr("cannot be run")));
         emit finished();
     });
@@ -47,6 +54,7 @@ ScriptNotifier::ScriptNotifier(int gatherMs, QObject *parent)
             [this](int exitCode, QProcess::ExitStatus status) {
                 m_killTimer.stop();
                 const bool sent = status == QProcess::NormalExit && exitCode == 0;
+                end(sent);
                 setError(sent ? QString()
                               : withPlace(m_process->program(), tr("the message was not sent")));
                 emit finished();
@@ -87,6 +95,13 @@ void ScriptNotifier::setScript(const QString &path)
         return;
     m_script = path;
     setError(QString());
+    // What waits is for the new script.
+    m_retryTimer.stop();
+    m_waitMs = m_retryMs;
+    if (m_script.isEmpty())
+        m_lines.clear();
+    else if (!m_lines.isEmpty())
+        m_gatherTimer.start();
 }
 
 void ScriptNotifier::add(const QString &line)
@@ -108,6 +123,12 @@ void ScriptNotifier::send()
         m_gatherTimer.start(); // still busy with the message before
         return;
     }
+    // One of the timers may find that the other has sent all.
+    m_gatherTimer.stop();
+    m_retryTimer.stop();
+    if (m_lines.isEmpty())
+        return;
+    m_sending = m_lines;
     run(takeMessage());
 }
 
@@ -124,6 +145,21 @@ void ScriptNotifier::run(const QString &message)
     // Run as it is, with no shell: names out of the map cannot be commands.
     m_killTimer.start();
     m_process->start(m_script, {message});
+}
+
+void ScriptNotifier::end(bool sent)
+{
+    if (sent) {
+        m_waitMs = m_retryMs;
+        m_retryTimer.stop();
+    } else if (!m_sending.isEmpty()) {
+        m_lines = m_sending + m_lines;
+        if (m_lines.size() > MOST_LINES)
+            m_lines = m_lines.mid(m_lines.size() - MOST_LINES);
+        m_retryTimer.start(m_waitMs);
+        m_waitMs = std::min(2 * m_waitMs, std::max(m_retryMs, MOST_RETRY_MS));
+    }
+    m_sending.clear();
 }
 
 void ScriptNotifier::setError(const QString &error)

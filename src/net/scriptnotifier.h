@@ -9,15 +9,22 @@
 namespace pingala {
 
 // Sends messages by running a script of the user with the text as its only
-// argument. Lines that come close together go as one message.
+// argument. Lines that come close together go as one message. Those of a
+// message that was not sent go again, later each time, or with the next lines.
 class ScriptNotifier : public QObject
 {
     Q_OBJECT
 
 public:
     static constexpr int GATHER_MS = 10000;
+    // Before a message is sent again: at first, and at the most.
+    static constexpr int RETRY_MS = 60000;
+    static constexpr int MOST_RETRY_MS = 60 * RETRY_MS;
+    // So many lines wait to be sent; the oldest go first.
+    static constexpr int MOST_LINES = 100;
 
-    explicit ScriptNotifier(int gatherMs = GATHER_MS, QObject *parent = nullptr);
+    explicit ScriptNotifier(int gatherMs = GATHER_MS, QObject *parent = nullptr,
+                            int retryMs = RETRY_MS);
     // What is gathered is sent at once, and a script that runs may finish.
     ~ScriptNotifier() override;
 
@@ -39,14 +46,22 @@ signals:
 private:
     void send();
     void run(const QString &message);
+    // The script has ended with the message sent, or not.
+    void end(bool sent);
     // The lines gathered as one text; there are none then.
     QString takeMessage();
     void setError(const QString &error);
 
     QString m_script;
     QStringList m_lines;
+    // Those of the message the script has now; none for a test.
+    QStringList m_sending;
     QString m_error;
     QTimer m_gatherTimer;
+    QTimer m_retryTimer;
+    int m_retryMs;
+    // Before the next retry.
+    int m_waitMs;
     QTimer m_killTimer;
     // Deleted in the destructor, but not while it runs.
     QProcess *m_process;
