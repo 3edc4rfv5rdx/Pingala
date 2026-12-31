@@ -41,6 +41,9 @@ class WebServer;
 struct NodeRow;
 struct WebStatus;
 
+// Of the command line: started by the copy it takes the place of.
+inline constexpr char RESTARTED_OPTION[] = "restarted";
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT

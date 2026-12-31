@@ -523,7 +523,7 @@ void MainWindow::restartWith(const QString &program)
         QGuiApplication::setQuitOnLastWindowClosed(quitOnLast);
         return;
     }
-    QStringList arguments;
+    QStringList arguments{QLatin1String("--") + QLatin1String(RESTARTED_OPTION)};
     if (fullScreen)
         arguments.append(QStringLiteral("--fullscreen"));
     if (m_drawOnly)

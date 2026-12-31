@@ -13,6 +13,12 @@
 #include <QStandardPaths>
 #include <QStringList>
 
+namespace {
+
+const int RESTART_WAIT_MS = 30000;
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
@@ -39,6 +45,9 @@ int main(int argc, char *argv[])
         QStringLiteral("draw"),
         QCoreApplication::translate("main", "Draw maps: ping nothing and keep no settings"));
     parser.addOption(drawOnly);
+    QCommandLineOption restarted{QLatin1String(pingala::RESTARTED_OPTION)};
+    restarted.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(restarted);
     parser.addPositionalArgument(QStringLiteral("map"),
                                  QCoreApplication::translate("main", "A map to show this time only"));
     parser.process(app);
@@ -57,7 +66,11 @@ int main(int argc, char *argv[])
     QLockFile instanceLock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)
                            + QStringLiteral("/pingala.lock"));
     instanceLock.setStaleLockTime(0);
-    if (!parser.isSet(drawOnly) && !instanceLock.tryLock() && pingala::AppSettings::oneCopy())
+    // The copy that has started this one may not have ended yet: it holds the
+    // lock, and the port of the web page.
+    const int lockWaitMs = parser.isSet(restarted) ? RESTART_WAIT_MS : 0;
+    if (!parser.isSet(drawOnly) && !instanceLock.tryLock(lockWaitMs)
+        && pingala::AppSettings::oneCopy())
         return 0;
 
     pingala::MainWindow window(parser.isSet(drawOnly));
