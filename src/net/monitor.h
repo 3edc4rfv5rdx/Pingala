@@ -4,6 +4,7 @@
 #include "pinger.h"
 #include "statetracker.h"
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QList>
@@ -50,6 +51,9 @@ signals:
     void conditionChanged();
     // All that has changed at once has been told of.
     void reported();
+    // Nothing was asked after 'lastSeen' for long, as while the computer
+    // slept; what is known is forgotten, and told of after this.
+    void heldUp(const QDateTime &lastSeen);
 
 private:
     // A node requests are sent to.

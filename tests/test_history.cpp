@@ -421,6 +421,27 @@ private slots:
         QCOMPARE(events.at(1), started);
     }
 
+    void downtimeEndsWhereWatchingStopped()
+    {
+        const QDateTime nine(QDate(2026, 12, 21), QTime(9, 0));
+        const QHash<int, HistoryPlace> places{
+            {1, {QStringLiteral("Main"), QStringLiteral("SW"), QStringLiteral("10.0.0.1")}}};
+        HistoryRecorder recorder;
+        recorder.update({{1, NodeState::Up}}, places, nine);
+        QList<HistoryEvent> events =
+            recorder.update({{1, NodeState::Down}}, places, nine.addSecs(10));
+        // Asleep from a minute later till the night is over.
+        events += recorder.interrupt(nine.addSecs(70));
+        const QDateTime wake = nine.addSecs(14 * 3600);
+        events += recorder.update({{1, NodeState::Unknown}}, places, wake);
+        events += recorder.update({{1, NodeState::Down}}, places, wake.addSecs(30));
+        events += recorder.update({{1, NodeState::Up}}, places, wake.addSecs(90));
+        const QList<NodeSummary> summaries = summarize(events, nine, wake.addSecs(100));
+        QCOMPARE(summaries.size(), 1);
+        QCOMPARE(summaries.at(0).falls, 2);
+        QCOMPARE(summaries.at(0).downSeconds, 60 + 60);
+    }
+
     void keepsThirtyDays()
     {
         QTemporaryDir temporary;

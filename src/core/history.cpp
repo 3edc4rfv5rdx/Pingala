@@ -323,6 +323,21 @@ QList<HistoryEvent> HistoryRecorder::update(const QHash<int, NodeState> &states,
     return ends + changes;
 }
 
+QList<HistoryEvent> HistoryRecorder::interrupt(const QDateTime &lastSeen)
+{
+    QList<HistoryEvent> ends;
+    for (Seen &last : m_seen) {
+        if (!isDown(last.state))
+            continue;
+        const QDateTime end = std::max(last.since, lastSeen);
+        ends.append(changeAt(last.place, last.state, NodeState::Unknown, last.since, end));
+        last.state = NodeState::Unknown;
+        last.since = end;
+    }
+    sortByPlace(ends);
+    return ends;
+}
+
 QList<NodeSummary> summarize(const QList<HistoryEvent> &events, const QDateTime &begin,
                              const QDateTime &end)
 {

@@ -183,6 +183,7 @@ void Monitor::askNext()
         m_requests.clear();
         m_tracker.reset(m_clock.elapsed());
         spreadRequests();
+        emit heldUp(QDateTime::fromMSecsSinceEpoch(m_wakeAt));
         report();
     }
 

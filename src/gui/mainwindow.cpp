@@ -186,6 +186,11 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent, std::unique_ptr<Pinger> p
     connect(m_view, &MapView::markClicked, this, &MainWindow::goToMark);
     connect(m_monitor, &Monitor::conditionChanged, this, &MainWindow::showCondition);
     connect(m_monitor, &Monitor::reported, this, &MainWindow::reviewAlarms);
+    connect(m_monitor, &Monitor::heldUp, this, [this](const QDateTime &lastSeen) {
+        const QList<HistoryEvent> ends = m_history.interrupt(lastSeen);
+        for (const HistoryEvent &end : ends)
+            writeHistory(end);
+    });
     connect(m_alarms, &Alarms::pendingChanged, this, &MainWindow::showAlarms);
     connect(m_alarms, &Alarms::backgroundChanged, m_view, &MapView::setFlash);
     connect(m_alarms, &Alarms::blinked, m_view->mapScene(), &MapScene::setDim);

@@ -82,6 +82,9 @@ public:
     QList<HistoryEvent> update(const QHash<int, NodeState> &states,
                                const QHash<int, HistoryPlace> &places, const QDateTime &now,
                                const QHash<int, StateReason> &reasons = {});
+    // Nobody has watched since 'lastSeen', as while the computer slept: those
+    // down become unknown then, and go down anew when found so again.
+    QList<HistoryEvent> interrupt(const QDateTime &lastSeen);
 
 private:
     struct Seen
