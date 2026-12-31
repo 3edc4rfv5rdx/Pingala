@@ -33,6 +33,7 @@ The full list of what Pingala does. How to use it is told by Help in the main me
 - The alarm repeats until acknowledged.
 - Sounds of a fall, a rise and a warning (three short beeps), built in or WAV files of your own, each with its own switch, and a choice of the output and the volume.
 - A script of yours is run with a message when a node goes down or works again, out of work hours or at any time.
+- A message the script fails to send is sent again later.
 
 ## Editor
 

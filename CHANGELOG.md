@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: A message the notification script fails to send is sent again later
 - E: A node with no route no longer raises No network at start
 - E: Nodes behind a seldom asked switch no longer alarm on their own at start and after a sleep
 - E: The time the computer slept is not counted as downtime
