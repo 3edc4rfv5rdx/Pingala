@@ -88,6 +88,8 @@ public:
     void enlargeItems(int steps);
     // The map is the root of its branches, or not; a step that can be undone.
     void setMain(bool main);
+    // Undoes the last step for good, as one that has failed: not to be redone.
+    void takeBack();
 
     void paintGrid(QPainter *painter, const QRectF &visible, double unitsPerPixel) const;
     // The selection and what is being dragged, over the map.

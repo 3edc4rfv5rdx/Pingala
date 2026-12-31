@@ -1406,7 +1406,7 @@ void MainWindow::createBranch(int node)
     // Nothing is left of a branch that no saved map leads to.
     const QString error =
         m_saveError.isEmpty() ? m_set.problems().join(QLatin1Char('\n')) : m_saveError;
-    m_editor->undo();
+    m_editor->takeBack();
     QFile::remove(path);
     warn(this, title, error);
 }

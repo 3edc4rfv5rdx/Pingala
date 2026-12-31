@@ -74,6 +74,21 @@ private slots:
         QVERIFY(editor.undoStack().isClean());
     }
 
+    void takenBackStepIsNotRedone()
+    {
+        MapEditor editor;
+        editor.open(sampleMap());
+        drag(editor, QPointF(3, 3), QPointF(3 + 108, 3 + 51));
+        const NetworkMap moved = editor.map();
+        editor.setMain(!moved.isMain);
+        editor.takeBack();
+        QCOMPARE(editor.map().isMain, moved.isMain);
+        QVERIFY(!editor.undoStack().canRedo());
+        QCOMPARE(editor.undoStack().count(), 1);
+        editor.undo(); // the steps before stay
+        QCOMPARE(editor.map().nodes.at(0).position, sampleMap().nodes.at(0).position);
+    }
+
     void movesOnGridAndUndoes()
     {
         MapEditor editor;

@@ -114,8 +114,15 @@ public:
     {
     }
 
-    void undo() override { m_editor->show(m_before, m_selectionBefore); }
+    void undo() override
+    {
+        m_editor->show(m_before, m_selectionBefore);
+        // The stack drops an obsolete step.
+        if (m_forget)
+            setObsolete(true);
+    }
     void redo() override { m_editor->show(m_after, m_selectionAfter); }
+    void forget() { m_forget = true; }
 
 private:
     MapEditor *m_editor;
@@ -123,6 +130,7 @@ private:
     NetworkMap m_after;
     MapSelection m_selectionBefore;
     MapSelection m_selectionAfter;
+    bool m_forget = false;
 };
 
 MapEditor::MapEditor(QObject *parent)
@@ -160,6 +168,16 @@ void MapEditor::setLocked(bool locked)
 void MapEditor::commit(const NetworkMap &after, const MapSelection &selection)
 {
     m_undoStack.push(new Step(this, after, selection)); // shows 'after'
+}
+
+void MapEditor::takeBack()
+{
+    const QUndoCommand *last = m_undoStack.command(m_undoStack.index() - 1);
+    if (!last)
+        return;
+    // All commands of this stack are steps.
+    static_cast<Step *>(const_cast<QUndoCommand *>(last))->forget();
+    m_undoStack.undo();
 }
 
 void MapEditor::show(const NetworkMap &map, const MapSelection &selection)
