@@ -58,6 +58,9 @@ public:
     void openMap(const QString &path, const QString &top = QString());
     // Shows the map chosen last, or the first one in the maps folder.
     void openCurrentMap();
+    // Closes the window as the system asks: nothing is asked, and nothing is
+    // waited for.
+    void endBySystem();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -316,6 +319,8 @@ private:
     const bool m_drawOnly;
     // The window closes to be opened by a new build: that was agreed to.
     bool m_restarting = false;
+    // Set by endBySystem().
+    bool m_systemEnd = false;
     // The files of the set that have their backups since it was opened.
     QSet<QString> m_backedUp;
     // The map shown as its file has it.

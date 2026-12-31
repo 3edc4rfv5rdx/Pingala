@@ -1768,6 +1768,22 @@ private slots:
         QVERIFY(ukrainian != quit());
     }
 
+    void endBySystemAsksNothing()
+    {
+        AppSettings::setConfirmQuit(true);
+        MainWindow window;
+        window.show();
+        window.endBySystem(); // a question would stop the test
+        AppSettings::setConfirmQuit(false);
+        QVERIFY(!window.isVisible());
+        const QDate today = QDate::currentDate();
+        QStringList errors;
+        const QList<HistoryEvent> events =
+            HistoryFiles::read(AppSettings::historyFolder(), today, today, errors);
+        QVERIFY(!events.isEmpty());
+        QVERIFY(events.last().kind == HistoryEvent::Kind::Stopped);
+    }
+
     void markOnAutoShownBranchIsSaved()
     {
         QTemporaryDir folder;

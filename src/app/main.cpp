@@ -1,6 +1,7 @@
 #include "appsettings.h"
 #include "language.h"
 #include "mainwindow.h"
+#include "systemend.h"
 #include "theme.h"
 #include "version.h"
 
@@ -68,5 +69,10 @@ int main(int argc, char *argv[])
         window.showFullScreen(); // on the monitor the window was on last
     else
         window.show();
+    watchSystemEnd(&window, [&window] {
+        window.endBySystem();
+        // Also out of the dialogs that run a loop of their own.
+        QCoreApplication::exit(0);
+    });
     return app.exec();
 }

@@ -2189,9 +2189,19 @@ bool MainWindow::mayQuit()
     return execDialog(question) == QMessageBox::Yes;
 }
 
+void MainWindow::endBySystem()
+{
+    m_systemEnd = true;
+    close();
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (!mayQuit() || !leaveMap()) {
+    if (m_systemEnd) {
+        // One more try; what cannot be saved is not asked about.
+        if (!m_saveError.isEmpty())
+            saveMap();
+    } else if (!mayQuit() || !leaveMap()) {
         event->ignore();
         return;
     }
