@@ -113,8 +113,16 @@ QCheckBox *FormDialog::addSwitch(const QString &label, bool on)
 
 QLineEdit *FormDialog::addNumber(const QString &label, int value, int usual, double scale)
 {
+    QLineEdit *field = makeNumber(value, usual, scale);
+    field->setMinimumWidth(FIELD_WIDTH);
+    addRow(label, field);
+    return field;
+}
+
+QLineEdit *FormDialog::makeNumber(int value, int usual, double scale)
+{
     QLineEdit *field =
-        addField(label, value == COMMON_LIMIT ? QString() : numberText(value, scale));
+        new QLineEdit(value == COMMON_LIMIT ? QString() : numberText(value, scale));
     field->setPlaceholderText(numberText(usual, scale));
     return field;
 }
@@ -168,8 +176,13 @@ QString FormDialog::slowLabel()
 bool FormDialog::refuse(QWidget *field, const QString &reason)
 {
     const QLabel *label = nullptr;
+    // A field that stands in a row of several makes the whole row red.
+    QWidget *row = field;
     for (const QFormLayout *form : std::as_const(m_forms)) {
-        if (QWidget *found = form->labelForField(field)) {
+        QWidget *found = form->labelForField(field);
+        if (!found && (found = form->labelForField(field->parentWidget())))
+            row = field->parentWidget();
+        if (found) {
             label = qobject_cast<QLabel *>(found);
             break;
         }
@@ -183,7 +196,7 @@ bool FormDialog::refuse(QWidget *field, const QString &reason)
     }
     m_hint->setText(withPlace(label ? label->text() : QString(), reason));
     m_hint->show();
-    markWrong(field, true);
+    markWrong(row, true);
     field->setFocus();
     if (QLineEdit *edit = qobject_cast<QLineEdit *>(field))
         edit->selectAll();

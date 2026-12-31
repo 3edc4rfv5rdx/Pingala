@@ -2,9 +2,12 @@
 
 #include "mapedit.h"
 #include "mapeditor.h"
+#include "toggleswitch.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 
 #include <algorithm>
@@ -54,13 +57,22 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
 {
     m_name = addField(tr("Name"), node.name);
     m_host = addField(tr("Address"), node.host);
-    m_https = addSwitch(QStringLiteral("HTTPS"), node.https);
-    m_webPort = addNumber(tr("Web port"),
-                          node.webPort == USUAL_PORT ? COMMON_LIMIT : node.webPort,
-                          usualWebPort(node.https));
+    QWidget *web = new QWidget;
+    QHBoxLayout *webLayout = new QHBoxLayout(web);
+    webLayout->setContentsMargins(0, 0, 0, 0);
+    m_webPort = makeNumber(node.webPort == USUAL_PORT ? COMMON_LIMIT : node.webPort,
+                           usualWebPort(node.https));
+    webLayout->addWidget(m_webPort, 1);
+    webLayout->addWidget(new QLabel(QStringLiteral("HTTPS")));
+    m_https = new ToggleSwitch;
+    m_https->setChecked(node.https);
+    m_https->setAccessibleName(QStringLiteral("HTTPS"));
     connect(m_https, &QCheckBox::toggled, this, [this](bool on) {
         m_webPort->setPlaceholderText(QString::number(usualWebPort(on)));
     });
+    webLayout->addWidget(m_https);
+    web->setFocusProxy(m_webPort);
+    addRow(tr("Web port"), web);
     m_kind = new QComboBox;
     m_kind->addItem(tr("Router"), int(NodeKind::Router));
     m_kind->addItem(tr("Wi-Fi router"), int(NodeKind::WifiRouter));

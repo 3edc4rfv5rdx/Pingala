@@ -40,6 +40,8 @@ protected:
     // The field left empty stands for the usual one, shown in it faintly; it
     // begins empty when the value is COMMON_LIMIT.
     QLineEdit *addNumber(const QString &label, int value, int usual, double scale = 1.0);
+    // The field of such a number alone, to be put into a row of several.
+    static QLineEdit *makeNumber(int value, int usual, double scale = 1.0);
 
     // False when there is no number within the range, and the user has been
     // told; an empty field gives 'absent'.
