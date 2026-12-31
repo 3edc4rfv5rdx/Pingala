@@ -401,6 +401,34 @@ private slots:
         QVERIFY(tracker.state(2) == NodeState::Down);
     }
 
+    void waitsForTheFirstOutcomeOfTheWay()
+    {
+        NetworkMap map;
+        map.root = 1;
+        for (int id : {1, 2, 3}) {
+            MapNode node;
+            node.id = id;
+            node.host = QString::number(id);
+            map.nodes.append(node);
+        }
+        map.links = {MapLink{1, 2, QString()}, MapLink{2, 3, QString()}};
+        map.nodes[1].limits.intervalMs = 600000;
+
+        StateTracker tracker;
+        tracker.setMap(map, 0);
+        for (int id : {1, 2, 3})
+            tracker.setAsked(id, true);
+        for (qint64 time = 1000; time <= 5000; time += 1000) {
+            tracker.addReply(1, 1, time, time);
+            tracker.addMiss(3, time, time);
+        }
+        QVERIFY(tracker.state(3) == NodeState::Unknown);
+        // One whose name is not found is looked past.
+        tracker.setAsked(2, false);
+        tracker.addMiss(3, 6000, 6000);
+        QVERIFY(tracker.state(3) == NodeState::Down);
+    }
+
     void noNetworkIsNobodysFailure()
     {
         Network network(TREE);

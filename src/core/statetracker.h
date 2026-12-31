@@ -76,6 +76,10 @@ public:
     void updateMap(const NetworkMap &map, qint64 now);
     // Forgets all outcomes: nothing is known of the time that has passed.
     void reset(qint64 now);
+    // Whether requests are sent to the node, as none are while its name is not
+    // found. Till the first outcome of one that is asked, what is behind it
+    // waits.
+    void setAsked(int id, bool asked);
 
     void addReply(int id, double rttMs, qint64 sentAt, qint64 now);
     void addMiss(int id, qint64 sentAt, qint64 now);
@@ -111,6 +115,8 @@ private:
         // How long it may stay silent after the way to it is back.
         int graceMs = 0;
         bool hasAddress = false;
+        // As told by setAsked().
+        bool asked = false;
         // Of a node with no address: the nearest nodes with one behind it.
         QList<int> witnesses;
 
@@ -159,6 +165,9 @@ private:
     // Those of the node's witnesses that requests are sent to.
     QList<int> heardWitnesses(const Node &node) const;
     Path pathTo(const Node &node, qint64 since) const;
+    // Whether the first outcome of the node is still to come.
+    static bool isAwaited(const Node &node) { return node.asked && !node.heard; }
+    bool hasAwaitedWitness(const Node &node) const;
     // Whether the node has answered a request sent at 'since' or later, and
     // none was missed after that.
     bool isAliveSince(const Node &node, qint64 since) const;

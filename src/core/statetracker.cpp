@@ -109,6 +109,13 @@ void StateTracker::reset(qint64 now)
     }
 }
 
+void StateTracker::setAsked(int id, bool asked)
+{
+    const auto it = m_nodes.find(id);
+    if (it != m_nodes.end())
+        it->asked = asked;
+}
+
 StateTracker::Node *StateTracker::outcomeOf(int id, qint64 sentAt)
 {
     const auto it = m_nodes.find(id);
@@ -354,7 +361,7 @@ NodeState StateTracker::stateWithAddress(Node &node, qint64 now) const
 NodeState StateTracker::stateWithoutAddress(Node &node, qint64 now) const
 {
     const QList<int> witnesses = heardWitnesses(node);
-    bool allSilent = witnesses.size() > 1;
+    bool allSilent = witnesses.size() > 1 && !hasAwaitedWitness(node);
     qint64 since = 0;
     for (int id : witnesses) {
         const Node &witness = *m_nodes.constFind(id);
@@ -398,6 +405,12 @@ QList<int> StateTracker::heardWitnesses(const Node &node) const
     return heard;
 }
 
+bool StateTracker::hasAwaitedWitness(const Node &node) const
+{
+    return std::any_of(node.witnesses.cbegin(), node.witnesses.cend(),
+                       [this](int id) { return isAwaited(*m_nodes.constFind(id)); });
+}
+
 bool StateTracker::isAliveSince(const Node &node, qint64 since) const
 {
     return node.health == Health::Alive && node.missesInRow == 0 && node.lastAnswered >= since;
@@ -408,7 +421,10 @@ StateTracker::Path StateTracker::pathTo(const Node &node, qint64 since) const
     for (int id = node.parent; id != NO_NODE; id = m_nodes.constFind(id)->parent) {
         const Node &before = *m_nodes.constFind(id);
         if (before.hasAddress) {
-            // One whose name is not resolved tells nothing; look past it.
+            // One that is not asked, its name not found, tells nothing: look
+            // past it.
+            if (isAwaited(before))
+                return Path::Pending;
             if (!before.heard)
                 continue;
             if (before.health == Health::Silent)
@@ -417,9 +433,10 @@ StateTracker::Path StateTracker::pathTo(const Node &node, qint64 since) const
         }
         // With a single witness it cannot be told which of the two fell.
         const QList<int> witnesses = heardWitnesses(before);
-        if (witnesses.size() < 2)
+        const bool awaited = hasAwaitedWitness(before);
+        if (witnesses.size() < 2 && !awaited)
             continue;
-        bool allSilent = true;
+        bool allSilent = !awaited;
         for (int witnessId : witnesses) {
             const Node &witness = *m_nodes.constFind(witnessId);
             if (isAliveSince(witness, since))

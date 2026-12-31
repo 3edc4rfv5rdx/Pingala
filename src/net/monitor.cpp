@@ -93,6 +93,7 @@ void Monitor::takeTargets(const NetworkMap &map)
             }
         }
         unresolved = unresolved || target.address == 0;
+        m_tracker.setAsked(node.id, target.address != 0);
         m_targets.append(target);
     }
     // An answer to a request to the former address says nothing of the node.
@@ -150,8 +151,10 @@ void Monitor::resolveNames()
                 return;
             // The name service may be what is down: an address known before
             // stays in use.
-            if (const quint32 address = firstIpv4(info))
+            if (const quint32 address = firstIpv4(info)) {
                 m_targets[i].address = address;
+                m_tracker.setAsked(m_targets.at(i).id, true);
+            }
         });
     }
 }
