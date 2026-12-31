@@ -136,7 +136,7 @@ QLabel *messageLabel(int margin)
 
 } // namespace
 
-MainWindow::MainWindow(bool drawOnly, QWidget *parent)
+MainWindow::MainWindow(bool drawOnly, QWidget *parent, std::unique_ptr<Pinger> pinger)
     : QMainWindow(parent)
     , m_screens(new QStackedWidget(this))
     , m_screensaver(new Screensaver)
@@ -144,7 +144,8 @@ MainWindow::MainWindow(bool drawOnly, QWidget *parent)
     , m_view(new MapView)
     , m_message(messageLabel(MESSAGE_MARGIN))
     , m_banner(messageLabel(0))
-    , m_monitor(new Monitor(AppSettings::monitorConfig(), Pinger::create(), this))
+    , m_monitor(new Monitor(AppSettings::monitorConfig(),
+                            pinger ? std::move(pinger) : Pinger::create(), this))
     , m_alarms(new Alarms(this))
     , m_screenKeeper(new ScreenKeeper(AppSettings::screenSchedule(), this))
     , m_screenAwake(ScreenAwake::create())
@@ -963,7 +964,9 @@ QHash<int, NodeState> MainWindow::nodeStates() const
 void MainWindow::reviewAlarms()
 {
     reviewStates();
-    followFalls();
+    // Later: this may run inside a step of the editor, and another map must
+    // not be opened before the step is saved and done with.
+    QMetaObject::invokeMethod(this, &MainWindow::followFalls, Qt::QueuedConnection);
 }
 
 void MainWindow::reviewStates()

@@ -2,6 +2,7 @@
 #include "alarmsound.h"
 #include "appsettings.h"
 #include "dialogs.h"
+#include "fakepinger.h"
 #include "historydialog.h"
 #include "jsonio.h"
 #include "language.h"
@@ -1765,6 +1766,64 @@ private slots:
         QVERIFY(russian != ukrainian);
         QVERIFY(russian != quit());
         QVERIFY(ukrainian != quit());
+    }
+
+    void markOnAutoShownBranchIsSaved()
+    {
+        QTemporaryDir folder;
+        const QString mainPath = writeBranchedMaps(folder);
+        const QString branchPath = folder.filePath(QStringLiteral("5.Branch.json"));
+        NetworkMap branch;
+        QString error;
+        QVERIFY2(MapFile::read(branchPath, branch, error), qPrintable(error));
+        branch.nodes[1].host = QStringLiteral("127.0.0.2");
+        QVERIFY2(MapFile::write(branchPath, branch, error), qPrintable(error));
+        const MonitorConfig usual = AppSettings::monitorConfig();
+        MonitorConfig quick = usual;
+        quick.intervalMs = INTERVAL_MS_RANGE.least;
+        quick.timeoutMs = INTERVAL_MS_RANGE.least;
+        quick.downAfter = DOWN_AFTER_RANGE.least;
+        AppSettings::setMonitorConfig(quick);
+        auto pinger = std::make_unique<FakePinger>();
+        pinger->outcome = PingOutcome::Timeout;
+        MainWindow window(false, nullptr, std::move(pinger));
+        AppSettings::setMonitorConfig(usual);
+        window.openMap(mainPath);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        MapView *view = window.findChild<MapView *>();
+        MapEditor *editor = window.findChild<MapEditor *>();
+        QVERIFY(view && editor);
+        // The node of the branch falls, and the branch is shown for it.
+        QTRY_COMPARE(window.windowTitle(), QStringLiteral("Branch - Pingala"));
+
+        QTimer::singleShot(300, [] {
+            QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            if (!menu)
+                return;
+            const QList<QAction *> actions = menu->actions();
+            for (QAction *action : actions) {
+                if (action->text() == QStringLiteral("Start maintenance"))
+                    menu->setActiveAction(action);
+            }
+            QTest::keyClick(menu, Qt::Key_Return);
+        });
+        QTimer::singleShot(3000, [] {
+            if (QWidget *menu = QApplication::activePopupWidget())
+                menu->close(); // not chosen: the test must not stop here
+        });
+        QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                          view->mapFromScene(QPointF(400, 0)));
+
+        // Nothing is down any more: the main map is back, with no step of the
+        // branch to be undone on it.
+        QTRY_COMPARE(window.windowTitle(), QStringLiteral("Main - Pingala"));
+        QVERIFY(!editor->undoStack().canUndo());
+        QVERIFY2(MapFile::read(branchPath, branch, error), qPrintable(error));
+        QVERIFY(branch.nodes.at(1).maintenance);
+        NetworkMap main;
+        QVERIFY2(MapFile::read(mainPath, main, error), qPrintable(error));
+        QCOMPARE(main.nodes.at(1).branch, 5);
     }
 
 private:

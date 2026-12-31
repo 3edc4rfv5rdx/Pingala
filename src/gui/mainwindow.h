@@ -6,6 +6,7 @@
 #include "mapset.h"
 #include "networkmap.h"
 #include "nodestate.h"
+#include "pinger.h"
 #include "syslog.h"
 
 #include <QHash>
@@ -46,8 +47,10 @@ class MainWindow : public QMainWindow
 
 public:
     // With 'drawOnly', for drawing maps, this run asks no node and writes no history, whatever the
-    // settings, and leaves them as they are.
-    explicit MainWindow(bool drawOnly = false, QWidget *parent = nullptr);
+    // settings, and leaves them as they are. 'pinger' takes the place of that
+    // of the system.
+    explicit MainWindow(bool drawOnly = false, QWidget *parent = nullptr,
+                        std::unique_ptr<Pinger> pinger = nullptr);
     ~MainWindow() override;
 
     // Shows the map of this file, or in its place what is wrong with it, and
