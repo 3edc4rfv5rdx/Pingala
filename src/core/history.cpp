@@ -149,6 +149,14 @@ struct DaysFile
     QDate last;
 };
 
+// Whether the file has something after the end of its last line.
+bool endsInLine(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) && file.size() > 0 && file.seek(file.size() - 1)
+           && file.read(1) != "\n";
+}
+
 // In the order of their days; the file of a month comes before those of its
 // days, which were begun after it.
 QList<DaysFile> daysFilesIn(const QString &folder)
@@ -412,6 +420,9 @@ bool HistoryFiles::append(const QString &folder, const HistoryEvent &event, QStr
 {
     QDir().mkpath(folder); // if it fails, the file tells why
     const QString path = pathFor(folder, event.time.date());
+    // A write cut off, as by a loss of power, leaves a line with no end: the
+    // next one is not to be glued to it.
+    const bool cutOff = endsInLine(path);
     QFile file(path);
     if (!file.open(QIODevice::Append | QIODevice::Text)) {
         error = JsonFile::cannotWrite(path, file.errorString());
@@ -421,6 +432,8 @@ bool HistoryFiles::append(const QString &folder, const HistoryEvent &event, QStr
     const bool isNew = file.size() == 0;
     if (isNew)
         out << HEADER << '\n';
+    else if (cutOff)
+        out << '\n';
     out << csvLine(fieldsOf(event)) << '\n';
     out.flush();
     if (file.error() != QFileDevice::NoError) {

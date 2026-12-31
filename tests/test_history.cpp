@@ -442,6 +442,26 @@ private slots:
         QCOMPARE(summaries.at(0).downSeconds, 60 + 60);
     }
 
+    void writesAfterACutOffLine()
+    {
+        QTemporaryDir temporary;
+        const QDateTime time(QDate(2026, 12, 29), QTime(9, 0));
+        QFile file(HistoryFiles::pathFor(temporary.path(), time.date()));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("time,event,map,node,address,from,to,lasted_s,reason\n2026-12-29 08:00:00,state,Ma");
+        file.close();
+        QString error;
+        QVERIFY2(HistoryFiles::append(temporary.path(),
+                                      program(time, HistoryEvent::Kind::Started), error),
+                 qPrintable(error));
+        QStringList errors;
+        const QList<HistoryEvent> events =
+            HistoryFiles::read(temporary.path(), time.date(), time.date(), errors);
+        QCOMPARE(events.size(), 1);
+        QVERIFY(events.first() == program(time, HistoryEvent::Kind::Started));
+        QCOMPARE(errors.size(), 1);
+    }
+
     void keepsThirtyDays()
     {
         QTemporaryDir temporary;
