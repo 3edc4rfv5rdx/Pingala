@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: An event written after a line cut off by a power loss is no longer lost
 - E: A message the notification script fails to send is sent again later
 - E: A node with no route no longer raises No network at start
 - E: Nodes behind a seldom asked switch no longer alarm on their own at start and after a sleep
