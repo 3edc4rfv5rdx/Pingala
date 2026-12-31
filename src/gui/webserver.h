@@ -14,7 +14,7 @@ class QTcpSocket;
 
 namespace pingala {
 
-inline constexpr Range WEB_PORT_RANGE{1, 65535};
+inline constexpr Range WEB_PORT_RANGE = PORT_RANGE;
 
 struct WebConfig
 {

@@ -8,6 +8,7 @@
 #include <QPointF>
 #include <QRectF>
 #include <QString>
+#include <QUrl>
 
 namespace pingala {
 
@@ -46,6 +47,12 @@ constexpr Range INTERVAL_MS_RANGE{200, 600000};
 constexpr Range DOWN_AFTER_RANGE{2, 100};
 constexpr Range LOSS_PERCENT_RANGE{0, 100};
 constexpr Range SLOW_MS_RANGE{1, 600000};
+constexpr Range PORT_RANGE{1, 65535};
+
+// In the place of the port of a web page: the usual one of http or https.
+constexpr int USUAL_PORT = 0;
+constexpr int HTTP_PORT = 80;
+constexpr int HTTPS_PORT = 443;
 
 // In the place of a limit: the one common to all nodes holds.
 constexpr int COMMON_LIMIT = -1;
@@ -72,6 +79,9 @@ struct MapNode
     QPointF position;
     QString note;
     NodeLimits limits;
+    // How its web page is opened.
+    bool https = false;
+    int webPort = USUAL_PORT;
     // It is being worked on: asked as always, but its failure is no alarm.
     bool maintenance = false;
     // In work, but it may go away: asked as always, and its failure is no
@@ -111,6 +121,9 @@ struct MapNode
     // Its failure is no alarm and is not counted.
     bool isSilent() const { return maintenance || noAlarm; }
 };
+
+// The address of the web page of a node that has an address.
+QUrl webUrl(const MapNode &node);
 
 // Maintenance, No alarm and Always act on the node watched. A way back is only a second
 // drawing of its pill on the map above, and a shortcut of its node: they have
@@ -176,7 +189,8 @@ inline bool operator==(const MapNode &a, const MapNode &b)
 {
     return a.id == b.id && a.name == b.name && a.host == b.host && a.kind == b.kind
            && a.position == b.position && a.note == b.note
-           && a.limits == b.limits && a.maintenance == b.maintenance
+           && a.limits == b.limits && a.https == b.https && a.webPort == b.webPort
+           && a.maintenance == b.maintenance
            && a.noAlarm == b.noAlarm
            && a.roundTheClock == b.roundTheClock && a.branch == b.branch
            && a.pillPercent == b.pillPercent && a.partOf == b.partOf && a.key == b.key

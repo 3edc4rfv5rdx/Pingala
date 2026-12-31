@@ -1841,10 +1841,7 @@ void MainWindow::openWebPage(int id)
 {
     const NetworkMap &map = m_editor->map();
     const MapNode &node = map.nodes.at(nodeIndex(map, id));
-    // Devices that want https send the browser there themselves.
-    QUrl url;
-    url.setScheme(QStringLiteral("http"));
-    url.setHost(node.host);
+    const QUrl url = webUrl(node);
     if (url.isValid() && QDesktopServices::openUrl(url))
         return;
     warn(this, node.name, tr("Cannot open the browser") + QStringLiteral(": ") + node.host);

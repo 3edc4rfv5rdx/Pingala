@@ -301,6 +301,16 @@ private slots:
         QVERIFY(again.nodes.at(1).maintenance && again.nodes.at(1).roundTheClock);
     }
 
+    void makesWebAddresses()
+    {
+        MapNode node;
+        node.host = QStringLiteral("10.0.0.1");
+        QCOMPARE(webUrl(node).toString(), QStringLiteral("http://10.0.0.1"));
+        node.https = true;
+        node.webPort = 8006;
+        QCOMPARE(webUrl(node).toString(), QStringLiteral("https://10.0.0.1:8006"));
+    }
+
     void writesMap()
     {
         QTemporaryDir folder;
@@ -328,6 +338,8 @@ private slots:
         map.itemPercent = 150;
         map.nodes[1].limits.intervalMs = 10000;
         map.nodes[1].limits.lossPercent = 0;
+        map.nodes[1].https = true;
+        map.nodes[1].webPort = 8006;
         QVERIFY(!map.nodes.at(1).maintenance);
         map.nodes[1].maintenance = true;
         QVERIFY(!map.nodes.at(1).roundTheClock);

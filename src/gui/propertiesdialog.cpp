@@ -11,6 +11,15 @@
 
 namespace pingala {
 
+namespace {
+
+int usualWebPort(bool https)
+{
+    return https ? HTTPS_PORT : HTTP_PORT;
+}
+
+} // namespace
+
 PropertiesDialog::PropertiesDialog(MapEditor *editor, const MonitorConfig &common,
                                    const QHash<QString, QString> &taken, QWidget *parent)
     : FormDialog(parent)
@@ -45,6 +54,13 @@ void PropertiesDialog::addNodeFields(const MapNode &node, bool isRoot, const Mon
 {
     m_name = addField(tr("Name"), node.name);
     m_host = addField(tr("Address"), node.host);
+    m_https = addSwitch(QStringLiteral("HTTPS"), node.https);
+    m_webPort = addNumber(tr("Web port"),
+                          node.webPort == USUAL_PORT ? COMMON_LIMIT : node.webPort,
+                          usualWebPort(node.https));
+    connect(m_https, &QCheckBox::toggled, this, [this](bool on) {
+        m_webPort->setPlaceholderText(QString::number(usualWebPort(on)));
+    });
     m_kind = new QComboBox;
     m_kind->addItem(tr("Router"), int(NodeKind::Router));
     m_kind->addItem(tr("Wi-Fi router"), int(NodeKind::WifiRouter));
@@ -152,6 +168,9 @@ bool PropertiesDialog::applyNode()
     const bool isUplink = node.kind == NodeKind::Uplink;
     if (isUplink)
         node.host.clear();
+    node.https = m_https->isChecked();
+    if (!readNumber(m_webPort, PORT_RANGE, USUAL_PORT, node.webPort))
+        return false;
     dropUselessMarks(node);
     const QString problem = problemOf(m_host);
     if (!problem.isEmpty())

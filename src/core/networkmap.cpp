@@ -35,6 +35,8 @@ const char KEY_INTERVAL[] = "intervalMs";
 const char KEY_DOWN_AFTER[] = "downAfter";
 const char KEY_LOSS[] = "lossPercent";
 const char KEY_SLOW[] = "slowMs";
+const char KEY_HTTPS[] = "https";
+const char KEY_WEB_PORT[] = "webPort";
 const char KEY_MAINTENANCE[] = "maintenance";
 const char KEY_NO_ALARM[] = "noAlarm";
 const char KEY_ROUND_THE_CLOCK[] = "roundTheClock";
@@ -363,6 +365,16 @@ NetworkMap restingMap(const NetworkMap &map)
     return resting;
 }
 
+QUrl webUrl(const MapNode &node)
+{
+    QUrl url;
+    url.setScheme(node.https ? QStringLiteral("https") : QStringLiteral("http"));
+    url.setHost(node.host);
+    if (node.webPort != USUAL_PORT)
+        url.setPort(node.webPort);
+    return url;
+}
+
 void dropUselessMarks(MapNode &node)
 {
     if (canBeMarked(node))
@@ -427,6 +439,9 @@ QJsonObject MapFile::toJson(const NetworkMap &map)
         putLimit(object, KEY_DOWN_AFTER, node.limits.downAfter);
         putLimit(object, KEY_LOSS, node.limits.lossPercent);
         putLimit(object, KEY_SLOW, node.limits.slowMs);
+        if (node.https)
+            object.insert(QLatin1String(KEY_HTTPS), true);
+        putUnusual(object, KEY_WEB_PORT, node.webPort, USUAL_PORT);
         if (node.maintenance)
             object.insert(QLatin1String(KEY_MAINTENANCE), true);
         if (node.noAlarm)
@@ -522,6 +537,9 @@ bool MapFile::fromJson(const QJsonObject &root, NetworkMap &map, QString &error)
         node.limits.downAfter = readLimit(object, KEY_DOWN_AFTER, where, DOWN_AFTER_RANGE);
         node.limits.lossPercent = readLimit(object, KEY_LOSS, where, LOSS_PERCENT_RANGE);
         node.limits.slowMs = readLimit(object, KEY_SLOW, where, SLOW_MS_RANGE);
+        node.https = reader.optionalFlag(object, KEY_HTTPS, where);
+        node.webPort = reader.optionalInteger(object, KEY_WEB_PORT, where, PORT_RANGE.least,
+                                              PORT_RANGE.most, USUAL_PORT);
         node.maintenance = reader.optionalFlag(object, KEY_MAINTENANCE, where);
         node.noAlarm = reader.optionalFlag(object, KEY_NO_ALARM, where);
         node.roundTheClock = reader.optionalFlag(object, KEY_ROUND_THE_CLOCK, where);

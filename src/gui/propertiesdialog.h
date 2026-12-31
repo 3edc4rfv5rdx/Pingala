@@ -51,6 +51,8 @@ private:
     // Of a node.
     QLineEdit *m_name = nullptr;
     QLineEdit *m_host = nullptr;
+    QCheckBox *m_https = nullptr;
+    QLineEdit *m_webPort = nullptr;
     QComboBox *m_kind = nullptr;
     // The node this one is a half of; only an iLO or an interface is one.
     QComboBox *m_partOf = nullptr;

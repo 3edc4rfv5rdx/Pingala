@@ -557,6 +557,10 @@
 <context>
     <name>pingala::PropertiesDialog</name>
     <message>
+        <source>Web port</source>
+        <translation>Веб-порт</translation>
+    </message>
+    <message>
         <source>Name</source>
         <translation>Имя</translation>
     </message>
