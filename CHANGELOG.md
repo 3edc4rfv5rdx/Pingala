@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- E: Ctrl+C, kill or a shutdown ends the program as a quit does, not as a crash
 - E: An event written after a line cut off by a power loss is no longer lost
 - E: A message the notification script fails to send is sent again later
 - E: A node with no route no longer raises No network at start
