@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.10.162 (2026-12-31)
 - E: The help lists the Web tab of the settings
 - E: Redo no longer brings back the pill of a branch that could not be made
 - E: The restart after an update no longer leaves no program running when the old one ends slowly
